@@ -58,6 +58,40 @@ it("shows the failure modal after the server ends a standard lesson", () => {
   expect(submit(false, "failed")).toMatchObject({ phase: "out_of_hearts", hearts: 0 });
 });
 
+it("keeps the selected word and replay audio for a missed listening answer", () => {
+  const exercise = ExerciseSchema.parse({
+    id: 10,
+    order_index: 1,
+    exercise_type: "multiple_choice",
+    prompt_instruction: "Which Spanish word did you hear?",
+    prompt_text: "",
+    prompt_audio_text: "piso",
+    options: [
+      { id: 11, order_index: 1, text: "peso" },
+      { id: 12, order_index: 2, text: "piso" },
+    ],
+  });
+  const checking = {
+    ...createInitialLessonState(false),
+    phase: "checking" as const,
+    currentAnswer: { type: "multiple_choice" as const, option_id: 11 },
+  };
+  const feedback = lessonReducer(checking, {
+    type: "SUBMIT_SUCCESS",
+    currentExercise: exercise,
+    response: {
+      is_correct: false,
+      correct_display: "piso",
+      feedback_message: "",
+      hearts_remaining: 4,
+      session_status: "in_progress",
+    },
+  });
+  expect(feedback.reviewLog).toEqual([
+    { prompt: "", audioText: "piso", selectedWord: "peso", solution: "piso", correct: false },
+  ]);
+});
+
 it("shows the saved result and title when recovering after the final answer", () => {
   const completion = {
     session_id: "0917c0c5-bd0a-4a12-bbeb-a315ebbfcd1d",

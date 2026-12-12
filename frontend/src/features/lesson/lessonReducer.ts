@@ -22,6 +22,8 @@ export interface ReviewItem {
   prompt: string;
   solution: string;
   correct: boolean;
+  selectedWord?: string;
+  audioText?: string;
 }
 
 export interface LessonState {
@@ -177,6 +179,15 @@ export function lessonReducer(state: LessonState, action: LessonAction): LessonS
         solution: response.correct_display || response.feedback_message,
         correct: response.is_correct,
       };
+      if (!currentExercise.prompt_text && currentExercise.prompt_audio_text) {
+        nextReview.audioText = currentExercise.prompt_audio_text;
+        const answer = state.currentAnswer;
+        if (answer?.type === "multiple_choice") {
+          nextReview.selectedWord = currentExercise.options.find(
+            (option) => option.id === answer.option_id,
+          )?.text;
+        }
+      }
 
       return {
         ...state,

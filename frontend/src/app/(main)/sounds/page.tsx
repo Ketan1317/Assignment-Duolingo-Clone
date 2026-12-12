@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { Headphones } from "lucide-react";
+import { ArrowRight, Headphones, Turtle } from "lucide-react";
 import { useMeQuery } from "@/features/gamification/hooks";
 import { speakSpanish } from "@/lib/sound";
 import { useUiStore } from "@/stores/uiStore";
@@ -201,8 +201,9 @@ export default function SoundsPage() {
             type="button"
             aria-pressed={slowMode}
             onClick={() => setSlowMode((slow) => !slow)}
-            className="min-h-10 rounded-full border-2 border-[rgb(var(--color-swan))] px-3 text-sm font-bold text-[rgb(var(--color-wolf))] hover:bg-[rgb(var(--color-polar))] aria-pressed:border-[rgb(var(--color-sky-border))] aria-pressed:bg-[rgb(var(--color-iguana))] aria-pressed:text-[rgb(var(--color-macaw))]"
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl border-2 border-[rgb(var(--color-swan))] px-3 text-sm font-bold text-[rgb(var(--color-wolf))] hover:bg-[rgb(var(--color-polar))] aria-pressed:border-[rgb(var(--color-sky-border))] aria-pressed:bg-[rgb(var(--color-iguana))] aria-pressed:text-[rgb(var(--color-macaw))]"
           >
+            <Turtle aria-hidden="true" className="size-4" />
             Slow audio
           </button>
         ) : (
@@ -217,14 +218,27 @@ export default function SoundsPage() {
 
       <Link
         href="/lesson/listening"
-        className="flex items-center gap-3 rounded-xl border-2 border-b-4 border-[rgb(var(--color-sky-border))] bg-[rgb(var(--color-iguana))] px-4 py-3 font-black text-[rgb(var(--color-eel))] hover:border-[rgb(var(--color-macaw))]"
+        className="group block rounded-2xl border-2 border-b-4 border-[rgb(var(--color-sky-border))] bg-[rgb(var(--color-iguana))] p-4 hover:border-[rgb(var(--color-macaw))] active:translate-y-px sm:p-5"
       >
-        <Headphones
-          aria-hidden="true"
-          className="h-5 w-5 shrink-0 text-[rgb(var(--color-macaw))]"
-        />
-        <span>Start listening challenge</span>
-        <span className="ml-auto shrink-0 text-sm">+10 XP</span>
+        <div className="flex items-center gap-3">
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[rgb(var(--color-snow))] text-[rgb(var(--color-macaw))] sm:size-14">
+            <Headphones aria-hidden="true" className="size-6" />
+          </span>
+          <div>
+            <h2 className="text-lg leading-tight font-black">Listening challenge</h2>
+            <p className="mt-1 text-sm font-bold text-[rgb(var(--color-wolf))]">
+              Hear a word and choose what you heard.
+            </p>
+          </div>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[rgb(var(--color-sky-border))]/40 pt-3">
+          <span className="text-sm font-black text-[rgb(var(--color-eel))]">
+            5 questions · +10 XP
+          </span>
+          <span className="inline-flex items-center gap-2 rounded-lg bg-[rgb(var(--color-snow))] px-3 py-2 text-sm font-black text-[rgb(var(--color-eel))] group-hover:text-[rgb(var(--color-macaw))]">
+            Start challenge <ArrowRight aria-hidden="true" className="size-4" />
+          </span>
+        </div>
       </Link>
 
       {SOUND_GROUPS.map(({ title, sounds }) => (

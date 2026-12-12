@@ -1,7 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Check, Clock, Flag, RotateCcw, ShieldCheck, ThumbsDown, ThumbsUp, X } from "lucide-react";
+import {
+  Check,
+  Clock,
+  Flag,
+  Flame,
+  Headphones,
+  RotateCcw,
+  ShieldCheck,
+  ThumbsDown,
+  ThumbsUp,
+  X,
+} from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import React, { useCallback, useEffect, useReducer, useRef, useState } from "react";
 
@@ -13,6 +24,7 @@ import {
   TargetBullseyeIcon,
 } from "@/components/icons/DuoIcons";
 import { OutOfHeartsModal } from "@/components/modals/OutOfHeartsModal";
+import { LessonReviewModal } from "@/components/lesson/LessonReviewModal";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { ProgressBar } from "@/components/ui/ProgressBar";
@@ -620,120 +632,107 @@ export function LessonPlayer({
           </div>
         </footer>
 
-        <Modal
+        <LessonReviewModal
+          items={state.reviewLog}
           open={state.reviewOpen}
           onClose={() => dispatch({ type: "SET_REVIEW_OPEN", open: false })}
-          maxWidthClassName="max-w-lg max-h-[80vh] overflow-y-auto"
-          ariaLabel="Review Lesson"
-        >
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-black text-[rgb(var(--color-black-text))]">
-              Review Lesson ({state.reviewLog.length} answers)
-            </h2>
-            <button
-              type="button"
-              onClick={() => dispatch({ type: "SET_REVIEW_OPEN", open: false })}
-              className="p-2 rounded-xl hover:bg-[rgb(var(--color-polar))] text-[rgb(var(--color-wolf))] cursor-pointer"
-              aria-label="Close review"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-          <div className="space-y-2.5">
-            {state.reviewLog.map((item, i) => (
-              <div
-                key={i}
-                className={`rounded-2xl border-2 p-3.5 ${
-                  item.correct
-                    ? "border-[rgb(var(--color-owl))] bg-[rgb(var(--color-sea-sponge))]"
-                    : "border-[rgb(var(--color-cardinal))] bg-[rgb(var(--color-walking-fish))]"
-                }`}
-              >
-                <p className="text-sm font-extrabold text-[rgb(var(--color-black-text))]">
-                  {item.prompt}
-                </p>
-                <p className="text-xs font-bold text-[rgb(var(--color-eel))] mt-0.5">
-                  {item.solution}
-                </p>
-              </div>
-            ))}
-          </div>
-        </Modal>
+          soundEnabled={soundEnabled}
+        />
       </div>
     );
   }
 
   return (
     <div className="min-h-dvh flex flex-col justify-between bg-[rgb(var(--color-snow))]">
-      <header className="max-w-[1000px] w-full mx-auto px-4 sm:px-8 pt-6 pb-3 flex items-center gap-4">
+      <header className="mx-auto grid w-full max-w-[1000px] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 pt-5 pb-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-4 sm:px-8">
         <button
           type="button"
           onClick={() => dispatch({ type: "SET_QUIT_CONFIRM", open: true })}
           aria-label="Quit lesson"
-          className="p-2 -ml-2 rounded-xl text-[rgb(var(--color-hare))] hover:text-[rgb(var(--color-black-text))] hover:bg-[rgb(var(--color-polar))] cursor-pointer"
+          className="grid size-10 cursor-pointer place-items-center rounded-xl border-2 border-[rgb(var(--color-swan))] text-[rgb(var(--color-wolf))] hover:bg-[rgb(var(--color-polar))]"
         >
-          <X className="w-6 h-6" strokeWidth={2.8} />
+          <X className="size-5" aria-hidden="true" />
         </button>
 
-        <div className="flex-1">
+        <div className="order-last col-span-2 flex min-w-0 items-center gap-3 sm:order-none sm:col-span-1">
           <ProgressBar
-            percent={Math.max(progressPct, 4)}
+            percent={progressPct}
             barColor={state.comboCount >= 3 ? "rgb(var(--color-bee))" : "rgb(var(--color-owl))"}
             ariaLabel="Lesson progress"
+            heightClassName="h-3"
           />
+          <span
+            className="shrink-0 text-xs font-black tabular-nums text-[rgb(var(--color-wolf))]"
+            aria-hidden="true"
+          >
+            {state.completedUniqueIds.length}/{state.totalUnique}
+          </span>
         </div>
 
-        {state.comboCount >= 3 && (
-          <motion.span
-            initial={{ scale: 0.8, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            className="hidden sm:inline-block px-2 py-0.5 rounded-lg bg-[#FFF4CC] text-[#B45309] font-black text-xs uppercase tracking-wider shrink-0"
-          >
-            {state.comboCount}x Streak
-          </motion.span>
-        )}
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+          {state.comboCount >= 3 && (
+            <motion.span
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              className="inline-flex items-center gap-1 rounded-lg bg-amber-100 px-2 py-1 text-xs font-black text-amber-800 dark:bg-amber-950 dark:text-amber-200"
+            >
+              <Flame aria-hidden="true" className="size-3.5" />
+              {state.comboCount}× streak
+            </motion.span>
+          )}
 
-        {mode !== "standard" ? (
-          <div className="flex items-center gap-2 shrink-0">
-            {state.secondsLeft !== null && (
-              <span
-                role="timer"
-                aria-label="Time remaining"
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl font-black text-xs ${
-                  state.secondsLeft <= 10
-                    ? "bg-[rgb(var(--color-walking-fish))] text-[rgb(var(--color-cardinal))] motion-safe:animate-pulse"
-                    : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200"
-                }`}
-              >
-                <Clock className="w-3.5 h-3.5" />
-                <motion.span
-                  key={state.secondsLeft}
-                  initial={{ opacity: 0.65 }}
-                  animate={{ opacity: 1 }}
+          {mode !== "standard" ? (
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {state.secondsLeft !== null && (
+                <span
+                  role="timer"
+                  aria-label="Time remaining"
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl font-black text-xs ${
+                    state.secondsLeft <= 10
+                      ? "bg-[rgb(var(--color-walking-fish))] text-[rgb(var(--color-cardinal))] motion-safe:animate-pulse"
+                      : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200"
+                  }`}
                 >
-                  {state.secondsLeft}s
-                </motion.span>
-              </span>
-            )}
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#EBF8FF] text-[#1899D6] font-extrabold text-xs uppercase tracking-wider">
-              <ShieldCheck className="w-4 h-4" />
-              <span>Practice</span>
+                  <Clock className="w-3.5 h-3.5" />
+                  <motion.span
+                    key={state.secondsLeft}
+                    initial={{ opacity: 0.65 }}
+                    animate={{ opacity: 1 }}
+                  >
+                    {state.secondsLeft}s
+                  </motion.span>
+                </span>
+              )}
+              <div className="flex items-center gap-1.5 rounded-lg bg-[rgb(var(--color-iguana))] px-2.5 py-1 text-xs font-black text-[rgb(var(--color-eel))]">
+                {listening ? (
+                  <Headphones
+                    aria-hidden="true"
+                    className="size-4 text-[rgb(var(--color-macaw))]"
+                  />
+                ) : (
+                  <ShieldCheck
+                    aria-hidden="true"
+                    className="size-4 text-[rgb(var(--color-macaw))]"
+                  />
+                )}
+                <span>{listening ? "Listening" : timed ? "XP Blitz" : "Practice"}</span>
+              </div>
             </div>
-          </div>
-        ) : (
-          <motion.div
-            key={state.hearts}
-            initial={{ scale: 1.25, rotate: -10 }}
-            animate={{ scale: 1, rotate: 0 }}
-            transition={{ type: "spring", stiffness: 320, damping: 16 }}
-            className="flex items-center gap-1.5 shrink-0"
-          >
-            <HeartIcon filled={state.hearts > 0} className="w-7 h-7" />
-            <span className="font-black text-base text-[rgb(var(--color-cardinal))]">
-              {state.hearts}
-            </span>
-          </motion.div>
-        )}
+          ) : (
+            <motion.div
+              key={state.hearts}
+              initial={{ scale: 1.25, rotate: -10 }}
+              animate={{ scale: 1, rotate: 0 }}
+              transition={{ type: "spring", stiffness: 320, damping: 16 }}
+              className="flex items-center gap-1.5 shrink-0"
+            >
+              <HeartIcon filled={state.hearts > 0} className="w-7 h-7" />
+              <span className="font-black text-base text-[rgb(var(--color-cardinal))]">
+                {state.hearts}
+              </span>
+            </motion.div>
+          )}
+        </div>
       </header>
 
       <main
