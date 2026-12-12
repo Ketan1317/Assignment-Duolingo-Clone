@@ -1,10 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { Shield, Sparkles, Zap } from "lucide-react";
+import React from "react";
 
+import {
+  LeagueShieldIcon,
+  LightningBoltIcon,
+  SuperDuoMascot,
+  TreasureChestIcon,
+} from "@/components/icons/DuoIcons";
 import { TopStatsBar } from "@/components/layout/TopStatsBar";
-import { DuoButton } from "@/components/ui/DuoButton";
 import type { LeaderboardResponse, UserSummary } from "@/types/api";
 
 export function RightRail({
@@ -21,85 +26,105 @@ export function RightRail({
   const userRank = leaderboard?.entries.find((e) => e.is_current_user)?.rank;
 
   return (
-    <aside className="hidden min-[1054px]:flex flex-col gap-5 w-[368px] shrink-0 sticky top-0 h-screen py-6 pr-6 pl-4 overflow-y-auto">
+    <aside className="hidden min-[1054px]:flex flex-col gap-5 w-[368px] shrink-0 sticky top-0 h-screen py-6 pr-6 pl-4">
       <TopStatsBar user={user} />
 
-      {/* Daily XP Goal Card */}
+      {/* 1. Try Super for free — matching reference screenshot top card */}
       <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-5">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="font-extrabold text-[17px] text-[rgb(var(--color-black-text))]">Daily Quests</h3>
-          <Link href="/quests" className="text-xs font-extrabold uppercase tracking-wider text-[rgb(var(--color-macaw))] hover:underline">
-            View All
-          </Link>
+        <div className="flex items-start justify-between gap-2 mb-4">
+          <div className="flex-1">
+            <span className="inline-block px-2 py-0.5 rounded-md bg-gradient-to-r from-[#58CC02] via-[#1CB0F6] to-[#CE82FF] text-white text-[11px] font-black uppercase tracking-wider mb-2.5">
+              SUPER
+            </span>
+            <h3 className="font-black text-[18px] text-[rgb(var(--color-black-text))] leading-snug mb-1.5">
+              Try Super for free
+            </h3>
+            <p className="text-[14px] text-[rgb(var(--color-wolf))] font-semibold leading-snug">
+              No ads, personalized practice, and unlimited Legendary!
+            </p>
+          </div>
+          <SuperDuoMascot size={80} className="shrink-0 -mr-1 -mt-1" />
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-[#FFF4CC] flex items-center justify-center shrink-0">
-            <Zap className="w-6 h-6 text-[#FF9600] fill-[#FFC700]" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between text-sm font-bold mb-1.5">
-              <span className="text-[rgb(var(--color-eel))]">Earn {dailyGoal} XP</span>
-              <span className="text-[rgb(var(--color-wolf))]">
-                {dailyEarned} / {dailyGoal}
-              </span>
-            </div>
-            <div className="relative h-4 w-full rounded-full bg-[rgb(var(--color-swan))] overflow-hidden">
-              <div
-                className="h-full rounded-full bg-[#FFC700] transition-all duration-500"
-                style={{ width: `${goalPct}%` }}
-              />
-              <div
-                className="absolute top-1 left-2 h-[3px] rounded-full bg-white/40 transition-all duration-500"
-                style={{ width: `calc(${Math.max(goalPct - 6, 0)}%)` }}
-              />
-            </div>
-          </div>
-        </div>
+        <Link
+          href="/shop"
+          className="duo-btn-3d w-full h-12 bg-[#4A47F5] text-white border-b-4 border-[#3330C7] hover:brightness-110 text-[14px]"
+        >
+          START MY FREE MONTH
+        </Link>
       </div>
 
-      {/* Leaderboard Card */}
+      {/* 2. Silver League Card */}
       <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-5">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="font-extrabold text-[17px] text-[rgb(var(--color-black-text))]">
+        <div className="flex items-center justify-between mb-3.5">
+          <h3 className="font-black text-[18px] text-[rgb(var(--color-black-text))]">
             {user?.league_name ?? "Silver League"}
           </h3>
-          <Link href="/leaderboard" className="text-xs font-extrabold uppercase tracking-wider text-[rgb(var(--color-macaw))] hover:underline">
+          <Link
+            href="/leaderboard"
+            className="text-xs font-black uppercase tracking-wider text-[rgb(var(--color-macaw))] hover:underline"
+          >
             View League
           </Link>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-[#EBF8FF] flex items-center justify-center shrink-0">
-            <Shield className="w-6 h-6 text-[#1CB0F6] fill-[#84D8FF]" />
-          </div>
+        <div className="flex items-center gap-4">
+          <LeagueShieldIcon color="#94A3B8" accent="#CBD5E1" className="w-11 h-12 shrink-0" />
           <div className="text-sm">
             <p className="font-extrabold text-[rgb(var(--color-black-text))]">
               {userRank ? `You're ranked #${userRank}!` : "Competing this week"}
             </p>
-            <p className="text-[rgb(var(--color-wolf))] font-semibold">
+            <p className="text-[rgb(var(--color-wolf))] font-bold mt-0.5">
               {user?.weekly_xp ?? 0} XP earned this week
             </p>
           </div>
         </div>
       </div>
 
-      {/* Super Duolingo Placeholder */}
-      <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-gradient-to-br from-[#2B1F5C] to-[#1A2A4A] text-white p-5">
-        <div className="flex items-center gap-2 mb-1.5">
-          <span className="px-2 py-0.5 rounded-md bg-gradient-to-r from-[#58CC02] via-[#1CB0F6] to-[#CE82FF] text-[11px] font-black uppercase tracking-wider">
-            SUPER
-          </span>
-          <Sparkles className="w-4 h-4 text-[#CE82FF]" />
+      {/* 3. Daily Quests Card */}
+      <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-5">
+        <div className="flex items-center justify-between mb-3.5">
+          <h3 className="font-black text-[18px] text-[rgb(var(--color-black-text))]">Daily Quests</h3>
+          <Link
+            href="/quests"
+            className="text-xs font-black uppercase tracking-wider text-[rgb(var(--color-macaw))] hover:underline"
+          >
+            View All
+          </Link>
         </div>
-        <h3 className="font-extrabold text-base mb-1">Try Super for free</h3>
-        <p className="text-xs text-white/80 font-semibold mb-4">
-          Unlimited hearts, personalized mistake review, and zero ads. (Coming Soon)
-        </p>
-        <Link href="/shop" className="block">
-          <DuoButton variant="blue" fullWidth className="h-11 text-xs">
-            Explore Shop
-          </DuoButton>
-        </Link>
+
+        <div className="flex items-center gap-3.5">
+          <LightningBoltIcon className="w-9 h-9 shrink-0" />
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-extrabold text-[rgb(var(--color-black-text))] mb-2">
+              Earn {dailyGoal} XP
+            </p>
+            <div className="flex items-center">
+              <div className="relative h-5 flex-1 rounded-l-full bg-[rgb(var(--color-swan))] overflow-hidden">
+                <div
+                  className="h-full rounded-l-full bg-[#FFC700] transition-all duration-500"
+                  style={{ width: `${goalPct}%` }}
+                />
+                <span
+                  className={`absolute inset-0 flex items-center justify-center text-[11px] font-black ${
+                    goalPct >= 45 ? "text-[#3C3C3C]" : "text-[rgb(var(--color-wolf))]"
+                  }`}
+                >
+                  {dailyEarned} / {dailyGoal}
+                </span>
+              </div>
+              <TreasureChestIcon unlocked={dailyEarned >= dailyGoal} className="w-9 h-8 -ml-1.5 shrink-0 z-10" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Subtle Footer Links */}
+      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1.5 px-4 pt-1 text-[11px] font-black uppercase tracking-wider text-[rgb(var(--color-hare))]">
+        <Link href="/profile" className="hover:text-[rgb(var(--color-wolf))]">Profile</Link>
+        <Link href="/practice" className="hover:text-[rgb(var(--color-wolf))]">Practice</Link>
+        <Link href="/quests" className="hover:text-[rgb(var(--color-wolf))]">Quests</Link>
+        <Link href="/shop" className="hover:text-[rgb(var(--color-wolf))]">Shop</Link>
+        <Link href="/settings" className="hover:text-[rgb(var(--color-wolf))]">Settings</Link>
       </div>
     </aside>
   );

@@ -20,7 +20,7 @@ interface UiState {
 }
 
 export const useUiStore = create<UiState>((set) => ({
-  darkMode: false,
+  darkMode: true,
   setDarkMode: (dark) => {
     if (typeof window !== "undefined") {
       localStorage.setItem("duo_dark_mode", dark ? "1" : "0");
