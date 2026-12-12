@@ -23,7 +23,7 @@ from app.services.hearts_service import HeartsService
 from app.services.leaderboard_service import LeaderboardService
 from app.services.lesson_service import LessonService
 from app.services.path_service import PathService
-from app.services.speech_service import DeepgramSpeechTranscriber, SpeechTranscriber
+from app.services.speech_service import DeepgramSpeechTranscriber, SpeechService, SpeechTranscriber
 from app.services.streak_service import StreakService
 
 
@@ -58,7 +58,6 @@ def get_leaderboard_repo(db: Session = Depends(get_db)) -> LeaderboardRepository
 
 
 def get_current_learner(user_repo: UserRepository = Depends(get_user_repo)) -> User:
-    """Identity seam: resolve the default active learner (replaceable with JWT auth later)."""
     learner = user_repo.get_default_learner()
     if not learner:
         raise NotFoundError("Default learner not found; seed database first.")
@@ -122,6 +121,26 @@ def get_speech_transcriber() -> SpeechTranscriber:
     return DeepgramSpeechTranscriber(api_key=settings.deepgram_api_key)
 
 
+def get_speech_service(
+    db: Session = Depends(get_db),
+    attempt_repo: AttemptRepository = Depends(get_attempt_repo),
+    course_repo: CourseRepository = Depends(get_course_repo),
+    gamification_repo: GamificationRepository = Depends(get_gamification_repo),
+    transcriber: SpeechTranscriber = Depends(get_speech_transcriber),
+) -> SpeechService:
+    return SpeechService(
+        db=db,
+        attempt_repo=attempt_repo,
+        course_repo=course_repo,
+        gamification_repo=gamification_repo,
+        clock=SystemClock(),
+        transcriber=transcriber,
+        model=settings.deepgram_model,
+        daily_transcription_limit=settings.speech_daily_transcription_limit,
+        learner_daily_limit=settings.speech_learner_daily_limit,
+    )
+
+
 def get_lesson_service(
     db: Session = Depends(get_db),
     course_repo: CourseRepository = Depends(get_course_repo),
@@ -132,7 +151,7 @@ def get_lesson_service(
     gamification_service: GamificationService = Depends(get_gamification_service),
     achievement_service: AchievementService = Depends(get_achievement_service),
     clock: Clock = Depends(get_clock),
-    speech_transcriber: SpeechTranscriber = Depends(get_speech_transcriber),
+    speech_service: SpeechService = Depends(get_speech_service),
 ) -> LessonService:
     return LessonService(
         db=db,
@@ -144,6 +163,5 @@ def get_lesson_service(
         gamification_service=gamification_service,
         achievement_service=achievement_service,
         clock=clock,
-        speech_transcriber=speech_transcriber,
-        deepgram_model=settings.deepgram_model,
+        speech_service=speech_service,
     )

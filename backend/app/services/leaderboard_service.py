@@ -15,7 +15,7 @@ from app.core.constants import (
 )
 from app.models.user import User
 from app.repositories.leaderboard_repo import LeaderboardRepository
-from app.schemas.gamification import LeaderboardEntry, LeaderboardResponse
+from app.schemas.gamification import LeaderboardEntry, LeaderboardResponse, LeaderboardZone
 from app.schemas.user import parse_avatar_config
 
 
@@ -77,7 +77,7 @@ class LeaderboardService:
         entries: list[LeaderboardEntry] = []
         for idx, (member, rolling_xp) in enumerate(rows, start=bounded_offset + 1):
             if idx <= LEADERBOARD_PROMOTION_TOP_N:
-                zone = "promotion"
+                zone: LeaderboardZone = "promotion"
             elif total >= LEADERBOARD_DEMOTION_MIN_TOTAL and idx > total - LEADERBOARD_DEMOTION_BOTTOM_N:
                 zone = "demotion"
             else:

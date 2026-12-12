@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import type { ProfileResponse } from "@/features/profile/types";
 import { useUiStore } from "@/stores/uiStore";
 import { gamificationApi } from "./api";
 import type { AvatarConfig, UserSettingsUpdate } from "./types";
@@ -36,9 +37,11 @@ export function useUpdateAvatarMutation(onSaved: () => void) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: AvatarConfig) => gamificationApi.updateAvatar(payload),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["me"] });
-      void queryClient.invalidateQueries({ queryKey: ["profile"] });
+    onSuccess: (user) => {
+      queryClient.setQueryData(["me"], user);
+      queryClient.setQueryData<ProfileResponse>(["profile"], (profile) =>
+        profile ? { ...profile, user } : undefined,
+      );
       void queryClient.invalidateQueries({ queryKey: ["leaderboard"] });
       onSaved();
     },

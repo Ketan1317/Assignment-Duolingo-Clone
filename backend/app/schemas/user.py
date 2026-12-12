@@ -68,6 +68,9 @@ class UserSummary(BaseModel):
     league_name: str
     timezone: str
     sound_enabled: bool
+    animations_enabled: bool
+    motivational_messages_enabled: bool
+    listening_exercises_enabled: bool
 
 
 class UserSettingsUpdate(BaseModel):
@@ -75,6 +78,9 @@ class UserSettingsUpdate(BaseModel):
 
     daily_xp_goal: Literal[10, 20, 30, 50] | None = None
     sound_enabled: bool | None = None
+    animations_enabled: bool | None = None
+    motivational_messages_enabled: bool | None = None
+    listening_exercises_enabled: bool | None = None
     timezone: str | None = Field(default=None, min_length=1, max_length=64)
 
     @field_validator("daily_xp_goal")

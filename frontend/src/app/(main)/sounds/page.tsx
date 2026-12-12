@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Turtle } from "lucide-react";
+import { ArtworkIcon } from "@/components/icons/ArtworkIcon";
 import { useMeQuery } from "@/features/gamification/hooks";
 import { speakSpanish } from "@/lib/sound";
 import { useUiStore } from "@/stores/uiStore";
@@ -183,6 +184,7 @@ const SOUND_GROUPS = [
 export default function SoundsPage() {
   const { data: me } = useMeQuery();
   const soundEnabled = me?.sound_enabled ?? true;
+  const listeningEnabled = me?.listening_exercises_enabled ?? true;
   const pushToast = useUiStore((state) => state.pushToast);
   const [slowMode, setSlowMode] = useState(false);
 
@@ -201,11 +203,24 @@ export default function SoundsPage() {
         </p>
         <Link
           href="/lesson/listening"
-          className="duo-btn-3d mx-auto mt-5 min-h-12 w-full max-w-xs rounded-xl border-b-4 border-[rgb(var(--color-whale))] bg-[rgb(var(--color-macaw))] px-4 py-2 text-sm font-black text-slate-950 hover:brightness-105 sm:mt-6"
+          aria-disabled={!listeningEnabled}
+          onClick={(event) => {
+            if (!listeningEnabled) event.preventDefault();
+          }}
+          className="duo-btn-3d mx-auto mt-5 min-h-12 w-full max-w-xs gap-2 rounded-xl border-b-4 border-[rgb(var(--color-whale))] bg-[rgb(var(--color-macaw))] px-4 py-2 text-sm font-black text-[#777777] hover:brightness-105 sm:mt-6"
           aria-label="Start Spanish listening challenge, earn 10 XP"
         >
-          Start · +10 XP
+          <ArtworkIcon name="path-listening" className="size-5 shrink-0 brightness-0" />
+          {listeningEnabled ? "Start · +10 XP" : "Listening exercises are off"}
         </Link>
+        {!listeningEnabled && (
+          <Link
+            href="/settings"
+            className="mt-2 text-sm font-bold text-[rgb(var(--color-macaw))] underline"
+          >
+            Enable listening exercises in Settings
+          </Link>
+        )}
         {soundEnabled ? (
           <button
             type="button"

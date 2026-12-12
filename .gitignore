@@ -10,7 +10,7 @@ backend/.env
 
 # Node / Frontend
 frontend/node_modules/
-frontend/.next/
+frontend/.next*/
 frontend/out/
 frontend/.env*.local
 
@@ -32,3 +32,4 @@ dist/
 *.db
 *.db-shm
 *.db-wal
+*.db-journal

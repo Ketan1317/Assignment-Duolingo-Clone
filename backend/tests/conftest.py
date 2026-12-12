@@ -5,6 +5,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.core.database import Base, get_db
+from app.core.rate_limit import RequestLimits
 from app.main import app
 from app.seed import seed_database
 
@@ -29,8 +30,9 @@ def db_session():
 
 @pytest.fixture()
 def client(db_session, monkeypatch):
-    monkeypatch.setattr("app.main.engine", db_session.get_bind())
     monkeypatch.setattr("app.main.settings.auto_seed", False)
+    monkeypatch.setattr("app.core.rate_limit.request_limits", RequestLimits())
+    monkeypatch.setattr("app.core.rate_limit.monotonic", lambda: 60.0)
 
     def override_get_db():
         try:

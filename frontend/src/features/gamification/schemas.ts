@@ -49,11 +49,17 @@ export const UserSummarySchema = z.object({
   league_name: z.string(),
   timezone: z.string(),
   sound_enabled: z.boolean(),
+  animations_enabled: z.boolean(),
+  motivational_messages_enabled: z.boolean(),
+  listening_exercises_enabled: z.boolean(),
 });
 
 export const UserSettingsUpdateSchema = z.object({
   daily_xp_goal: DailyGoalOptionSchema.optional(),
   sound_enabled: z.boolean().optional(),
+  animations_enabled: z.boolean().optional(),
+  motivational_messages_enabled: z.boolean().optional(),
+  listening_exercises_enabled: z.boolean().optional(),
   timezone: z.string().min(1).max(64).optional(),
 });
 

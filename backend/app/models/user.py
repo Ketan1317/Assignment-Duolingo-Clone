@@ -12,6 +12,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -31,6 +32,12 @@ class User(Base):
         CheckConstraint("hearts >= 0 AND hearts <= 5", name="ck_user_hearts"),
         CheckConstraint("gems >= 0", name="ck_user_gems"),
         Index("idx_users_weekly_xp", "weekly_xp"),
+        Index(
+            "uq_users_single_default",
+            "is_default_learner",
+            unique=True,
+            sqlite_where=text("is_default_learner = 1"),
+        ),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -56,6 +63,9 @@ class User(Base):
     league_week: Mapped[date | None] = mapped_column(Date, nullable=True)
     timezone: Mapped[str] = mapped_column(String(64), nullable=False, default="UTC")
     sound_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    animations_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    motivational_messages_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    listening_exercises_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())
 
     lesson_progress: Mapped[list["UserLessonProgress"]] = relationship(

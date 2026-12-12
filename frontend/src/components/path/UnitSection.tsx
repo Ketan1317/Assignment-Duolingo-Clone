@@ -1,22 +1,51 @@
 "use client";
 
-import React from "react";
+import Image from "next/image";
 
-import { CompanionCharacter, MascotWithConfetti } from "@/components/icons/DuoIcons";
+import { ArtworkIcon } from "@/components/icons/ArtworkIcon";
 import { LessonNode } from "@/components/path/LessonNode";
+import { getLevelTheme } from "@/features/path/level-theme";
 import type { UnitPath } from "@/features/path/types";
 
-const ZIGZAG_OFFSETS = [0, -42, -66, -42, 0, 42, 66, 42];
+const ZIGZAG_OFFSETS = [0, -32, -56, -32, 0, 32, 56, 32];
+const LEVEL_CHARACTERS = [
+  null,
+  "path-character-6",
+  "path-character-5",
+  "path-character-2",
+  "path-character-4",
+] as const;
+const CHAPTER_ICONS = ["path-star", "path-listening", "path-chest", "book"] as const;
+function PathCharacter({ level, offsetX }: { level: number; offsetX: number }) {
+  const character = LEVEL_CHARACTERS[level - 1];
+  const side = offsetX > 0 ? "left-2" : "right-2";
+
+  return (
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none absolute top-1/2 w-[min(8rem,38.4%)] -translate-y-1/2 select-none sm:w-[min(16rem,44.8%)] ${side}`}
+      style={{ maxWidth: `calc(50% + ${Math.abs(offsetX)}px - 3rem)` }}
+    >
+      {character ? (
+        <ArtworkIcon name={character} className="aspect-square h-auto w-full" />
+      ) : (
+        <Image src="/mascot.png" alt="" width={4656} height={3697} className="h-auto w-full" />
+      )}
+    </div>
+  );
+}
 
 export function UnitSection({
   unit,
-  showDivider = false,
+  showMascot,
+  activeLessonId,
   openLessonId,
   setOpenLessonId,
   userHearts,
 }: {
   unit: UnitPath;
-  showDivider?: boolean;
+  showMascot: boolean;
+  activeLessonId?: number;
   openLessonId: number | null;
   setOpenLessonId: (id: number | null) => void;
   userHearts: number;
@@ -27,61 +56,57 @@ export function UnitSection({
       skill,
     })),
   );
+  const activeNode = flatNodes.find(({ lesson }) => lesson.status === "available");
+  const completedNode = flatNodes.find(({ lesson }) => lesson.status === "completed");
+  const firstNode = flatNodes[0];
+  const chapterNode = activeNode ?? completedNode ?? firstNode;
+  if (!chapterNode) return null;
+
+  const { lesson, skill } = chapterNode;
+  const levelJump =
+    unit.chapter === 1 && firstNode
+      ? {
+          level: unit.level,
+          lesson: firstNode.lesson,
+          chapterCompleted: unit.completed_lessons === unit.total_lessons,
+        }
+      : null;
+  const { themeColor, shadowColor } = getLevelTheme(unit.level);
+  const offsetX = ZIGZAG_OFFSETS[(unit.order_index - 1) % ZIGZAG_OFFSETS.length];
+  const reviewLessons = flatNodes
+    .filter((node) => node.lesson.status === "completed" && node.lesson.id !== lesson.id)
+    .map((node) => ({
+      lesson: node.lesson,
+      legendaryAvailable:
+        node.lesson.order_index === 1 &&
+        node.skill.progress_percent === 100 &&
+        node.lesson.crown_level < 2,
+    }));
 
   return (
-    <section data-unit-order={unit.order_index} className="mb-8 scroll-mt-32">
-      {/* Clean horizontal divider with unit title replacing repeated heavy banners */}
-      {showDivider && (
-        <div className="flex items-center gap-4 my-7 px-2 max-w-[540px] mx-auto">
-          <div className="h-[2px] flex-1 bg-[rgb(var(--color-swan))]" />
-          <span className="text-[13px] font-extrabold text-[rgb(var(--color-hare))] tracking-wide text-center">
-            {unit.subtitle}
-          </span>
-          <div className="h-[2px] flex-1 bg-[rgb(var(--color-swan))]" />
-        </div>
-      )}
-
-      {/* Continuous Sinusoidal Zigzag Lesson Path */}
-      <div className="relative flex flex-col items-center gap-[22px] py-2">
-        {flatNodes.map(({ lesson, skill }, index) => {
-          const offsetX = ZIGZAG_OFFSETS[index % ZIGZAG_OFFSETS.length];
-          return (
-            <React.Fragment key={lesson.id}>
-              {index === 1 && unit.order_index === 1 && (
-                <div className="hidden sm:flex flex-col items-center absolute right-4 min-[1280px]:right-6 top-28 pointer-events-none select-none">
-                  <MascotWithConfetti size={108} className="relative z-10" />
-                  <div className="w-16 h-3 -mt-2.5 rounded-full bg-[rgb(var(--color-swan))] border-b-4 border-[rgb(var(--color-locked-lip))]" />
-                </div>
-              )}
-              {index === 1 && unit.order_index === 2 && (
-                <div className="hidden sm:flex flex-col items-center absolute left-4 min-[1280px]:left-6 top-28 pointer-events-none select-none">
-                  <CompanionCharacter variant="lily" size={98} className="relative z-10" />
-                  <div className="w-16 h-3 -mt-2.5 rounded-full bg-[rgb(var(--color-swan))] border-b-4 border-[rgb(var(--color-locked-lip))]" />
-                </div>
-              )}
-              {index === 1 && unit.order_index === 3 && (
-                <div className="hidden sm:flex flex-col items-center absolute right-4 min-[1280px]:right-6 top-28 pointer-events-none select-none">
-                  <CompanionCharacter variant="zari" size={94} className="relative z-10" />
-                  <div className="w-16 h-3 -mt-2.5 rounded-full bg-[rgb(var(--color-swan))] border-b-4 border-[rgb(var(--color-locked-lip))]" />
-                </div>
-              )}
-
-              <LessonNode
-                lesson={lesson}
-                skillTitle={skill.title}
-                skillProgressPct={skill.progress_percent}
-                totalInSkill={skill.total_lessons}
-                themeColor={unit.theme_color}
-                shadowColor={unit.shadow_color}
-                offsetX={offsetX}
-                isOpen={openLessonId === lesson.id}
-                onToggle={() => setOpenLessonId(openLessonId === lesson.id ? null : lesson.id)}
-                userHearts={userHearts}
-              />
-            </React.Fragment>
-          );
-        })}
+    <div
+      data-unit-order={unit.order_index}
+      className="relative flex flex-col items-center gap-3 scroll-mt-32"
+    >
+      {showMascot && <PathCharacter level={unit.level} offsetX={offsetX} />}
+      <div className="relative flex w-full justify-center">
+        <LessonNode
+          lesson={lesson}
+          reviewLessons={reviewLessons}
+          levelJump={levelJump}
+          isActive={lesson.id === activeLessonId}
+          chapterIcon={CHAPTER_ICONS[(unit.order_index - 1) % CHAPTER_ICONS.length]}
+          skillTitle={skill.title}
+          skillProgressPct={skill.progress_percent}
+          totalInSkill={skill.total_lessons}
+          themeColor={themeColor}
+          shadowColor={shadowColor}
+          offsetX={offsetX}
+          isOpen={openLessonId === lesson.id}
+          onToggle={() => setOpenLessonId(openLessonId === lesson.id ? null : lesson.id)}
+          userHearts={userHearts}
+        />
       </div>
-    </section>
+    </div>
   );
 }

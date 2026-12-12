@@ -5,18 +5,16 @@ import random
 import uuid
 from datetime import timedelta
 from math import ceil
+from typing import cast
 
 from sqlalchemy.orm import Session
 
 from app.core.clock import Clock
 from app.core.constants import (
+    CHAPTERS_PER_LEVEL,
     LEGENDARY_XP,
     PERFECT_LESSON_BONUS_XP,
     PRACTICE_LESSON_XP,
-    SPEECH_ALLOWED_CONTENT_TYPES,
-    SPEECH_MAX_AUDIO_BYTES,
-    SPEECH_MAX_TRANSCRIPTIONS_PER_ATTEMPT,
-    SPEECH_MIN_AUDIO_BYTES,
     TIMED_PRACTICE_BONUS_XP,
     TIMED_PRACTICE_SECONDS,
 )
@@ -26,10 +24,6 @@ from app.core.errors import (
     LessonLockedError,
     NotFoundError,
     OutOfHeartsError,
-    SpeechNotConfiguredError,
-    SpeechPayloadTooLargeError,
-    SpeechRateLimitError,
-    SpeechValidationError,
     ValidationDomainError,
 )
 from app.models.course import Exercise
@@ -45,8 +39,12 @@ from app.schemas.lesson import (
     CompleteLessonResponse,
     ExerciseOptionOut,
     ExerciseOut,
+    ExerciseType,
     LessonStartResponse,
+    LessonType,
+    OptionSide,
     SessionResumeResponse,
+    SessionStatus,
     SkipSpeakingResponse,
     SpeechTranscribeResponse,
     attempt_exercises,
@@ -55,7 +53,7 @@ from app.services.achievement_service import AchievementService
 from app.services.exercise_checkers import evaluate_answer
 from app.services.gamification_service import GamificationService
 from app.services.hearts_service import HeartsService
-from app.services.speech_service import SpeechTranscriber, resolve_course_speech_params
+from app.services.speech_service import SpeechService
 
 LISTENING_TITLE = "Spanish listening challenge"
 
@@ -75,6 +73,7 @@ def xp_for_attempt(
 
 
 def _serialize_exercise(exercise: Exercise, hide_hints: bool = False) -> ExerciseOut:
+    # Database check constraints keep these persisted enum values within the API literals.
     opts = sorted(exercise.options, key=lambda o: o.order_index)
     if exercise.exercise_type == "match_pairs":
         lefts = [o for o in opts if o.side == "left"]
@@ -86,7 +85,7 @@ def _serialize_exercise(exercise: Exercise, hide_hints: bool = False) -> Exercis
     return ExerciseOut(
         id=exercise.id,
         order_index=exercise.order_index,
-        exercise_type=exercise.exercise_type,
+        exercise_type=cast(ExerciseType, exercise.exercise_type),
         prompt_instruction=exercise.prompt_instruction,
         prompt_text=exercise.prompt_text,
         prompt_audio_text=None if hide_hints else exercise.prompt_audio_text,
@@ -96,7 +95,7 @@ def _serialize_exercise(exercise: Exercise, hide_hints: bool = False) -> Exercis
                 id=o.id,
                 order_index=position,
                 text=o.text,
-                side=o.side,
+                side=cast(OptionSide | None, o.side),
                 icon_hint=o.icon_hint,
             )
             for position, o in enumerate(opts, start=1)
@@ -118,8 +117,7 @@ class LessonService:
         gamification_service: GamificationService,
         achievement_service: AchievementService,
         clock: Clock,
-        speech_transcriber: SpeechTranscriber | None = None,
-        deepgram_model: str = "nova-2",
+        speech_service: SpeechService,
     ) -> None:
         self._db = db
         self._course_repo = course_repo
@@ -130,19 +128,28 @@ class LessonService:
         self._gamification = gamification_service
         self._achievements = achievement_service
         self._clock = clock
-        self._speech_transcriber = speech_transcriber
-        self._deepgram_model = deepgram_model
+        self._speech = speech_service
 
-    def start_lesson(self, user: User, lesson_id: int, legendary: bool = False) -> LessonStartResponse:
+    def start_lesson(
+        self, user: User, lesson_id: int, legendary: bool = False, level_jump: bool = False
+    ) -> LessonStartResponse:
         self._hearts.regenerate_if_due(user)
 
         lesson = self._course_repo.get_lesson_with_exercises(lesson_id)
-        if not lesson:
+        if not lesson or lesson.skill.unit.course_id != user.active_course_id:
             raise NotFoundError("Lesson not found.")
+
+        if level_jump and (
+            legendary
+            or (lesson.skill.unit.order_index - 1) % CHAPTERS_PER_LEVEL != 0
+            or lesson.skill.order_index != 1
+            or lesson.order_index != 1
+        ):
+            raise LessonLockedError("You can only jump to the first lesson of a level.")
 
         progress = self._user_repo.get_lesson_progress(user.id, lesson_id)
         status = progress.status if progress else ("available" if lesson.global_order == 1 else "locked")
-        if status == "locked":
+        if status == "locked" and not level_jump:
             raise LessonLockedError()
 
         if user.hearts <= 0:
@@ -186,7 +193,7 @@ class LessonService:
             session_id=session_id,
             lesson_id=lesson.id,
             lesson_title=f"Legendary: {lesson.title}" if legendary else lesson.title,
-            lesson_type="legendary" if legendary else lesson.lesson_type,
+            lesson_type=cast(LessonType, "legendary" if legendary else lesson.lesson_type),
             is_practice_mode=False,
             hearts=user.hearts,
             max_hearts=user.max_hearts,
@@ -197,6 +204,8 @@ class LessonService:
         self, user: User, timed: bool = False, *, listening: bool = False
     ) -> LessonStartResponse:
         self._hearts.regenerate_if_due(user)
+        if listening and not user.listening_exercises_enabled:
+            raise ValidationDomainError("Listening exercises are turned off in learner settings.")
 
         first_lesson = self._course_repo.get_first_lesson()
         if not first_lesson:
@@ -303,8 +312,8 @@ class LessonService:
             if session.is_legendary
             else "standard"
             if session.is_practice_mode
-            else (lesson.lesson_type if lesson else "standard"),
-            status=session.status,
+            else cast(LessonType, lesson.lesson_type if lesson else "standard"),
+            status=cast(SessionStatus, session.status),
             is_practice_mode=session.is_practice_mode,
             hearts=user.hearts,
             max_hearts=user.max_hearts,
@@ -329,7 +338,7 @@ class LessonService:
                 correct_display=existing.correct_display,
                 feedback_message=existing.feedback_message,
                 hearts_remaining=user.hearts,
-                session_status=session.status,
+                session_status=cast(SessionStatus, session.status),
             )
 
         if session.status != "in_progress":
@@ -379,7 +388,7 @@ class LessonService:
             correct_display=result.correct_display,
             feedback_message=result.feedback_message,
             hearts_remaining=user.hearts,
-            session_status=session.status,
+            session_status=cast(SessionStatus, session.status),
         )
 
     def transcribe_speaking_audio(
@@ -390,10 +399,6 @@ class LessonService:
         audio_bytes: bytes,
         content_type: str,
     ) -> SpeechTranscribeResponse:
-        """Validate session, enforce size/rate limits, and transcribe audio via backend Deepgram."""
-        if self._speech_transcriber is None:
-            raise SpeechNotConfiguredError()
-
         session = self._attempt_repo.get_session_for_user(session_id, user.id, with_attempts=False)
         if not session:
             raise NotFoundError("Lesson attempt not found.")
@@ -402,48 +407,11 @@ class LessonService:
         if session.status != "in_progress":
             raise AttemptNotActiveError(f"Attempt is already {session.status}.")
 
-        session_ex_ids: list[int] = attempt_exercises.validate_json(session.exercise_ids_json, strict=True)
-        if exercise_id not in session_ex_ids:
-            raise ValidationDomainError("Exercise does not belong to this lesson attempt.")
-
-        exercise = self._course_repo.get_exercise_with_options(exercise_id)
-        if not exercise or exercise.exercise_type != "speaking":
-            raise ValidationDomainError("Speech transcription is only valid for speaking exercises.")
-
-        base_type = content_type.split(";")[0].strip().lower()
-        if base_type not in SPEECH_ALLOWED_CONTENT_TYPES:
-            raise SpeechValidationError(
-                code="SPEECH_UNSUPPORTED_FORMAT",
-                message="Unsupported audio format. Please record using your microphone.",
-            )
-
-        if len(audio_bytes) < SPEECH_MIN_AUDIO_BYTES:
-            raise SpeechValidationError(
-                code="SPEECH_EMPTY_AUDIO",
-                message="No audio recorded. Speak clearly into your microphone and try again.",
-            )
-
-        if len(audio_bytes) > SPEECH_MAX_AUDIO_BYTES:
-            raise SpeechPayloadTooLargeError()
-
-        request_count = self._attempt_repo.reserve_speech_request(
-            session.id, SPEECH_MAX_TRANSCRIPTIONS_PER_ATTEMPT
-        )
-        if request_count is None:
-            raise SpeechRateLimitError()
-
-        self._db.commit()
-
-        flag_code, target_language = self._course_repo.get_course_language_for_exercise(exercise_id)
-        model, language = resolve_course_speech_params(flag_code, target_language, self._deepgram_model)
-        result = self._speech_transcriber.transcribe(audio_bytes, base_type, model, language)
-
-        return SpeechTranscribeResponse(
-            transcript=result.transcript,
-            confidence=result.confidence,
-            language=result.language,
-            model=result.model,
-            remaining_attempts=SPEECH_MAX_TRANSCRIPTIONS_PER_ATTEMPT - request_count,
+        return self._speech.transcribe_speaking_audio(
+            session=session,
+            exercise_id=exercise_id,
+            audio_bytes=audio_bytes,
+            content_type=content_type,
         )
 
     def skip_speaking_exercise(
@@ -467,7 +435,11 @@ class LessonService:
 
         session_ex_ids: list[int] = attempt_exercises.validate_json(session.exercise_ids_json, strict=True)
         if exercise_id not in session_ex_ids:
-            return SkipSpeakingResponse(skipped=True, exercise_id=exercise_id, session_status=session.status)
+            return SkipSpeakingResponse(
+                skipped=True,
+                exercise_id=exercise_id,
+                session_status=cast(SessionStatus, session.status),
+            )
 
         remaining_ids = [eid for eid in session_ex_ids if eid != exercise_id]
         if not remaining_ids:
@@ -475,7 +447,11 @@ class LessonService:
 
         session.exercise_ids_json = json.dumps(remaining_ids)
         self._db.commit()
-        return SkipSpeakingResponse(skipped=True, exercise_id=exercise_id, session_status=session.status)
+        return SkipSpeakingResponse(
+            skipped=True,
+            exercise_id=exercise_id,
+            session_status=cast(SessionStatus, session.status),
+        )
 
     def complete_lesson(self, user: User, session_id: str) -> CompleteLessonResponse:
         session = self._attempt_repo.get_session_for_user(session_id, user.id, with_attempts=True)
@@ -571,11 +547,8 @@ class LessonService:
                 self._db.rollback()
                 raise LessonAlreadyCompletedError("Legendary challenge already completed.")
         elif session.is_practice_mode:
-            if not session.is_listening_practice and user.hearts < user.max_hearts:
-                user.hearts += 1
-                hearts_restored = 1
-                if user.hearts >= user.max_hearts:
-                    user.last_heart_lost_at = None
+            if not session.is_listening_practice:
+                hearts_restored = int(self._hearts.restore_after_completed_practice(user))
         else:
             prog = self._user_repo.get_lesson_progress(user.id, lesson.id)
             if not prog:

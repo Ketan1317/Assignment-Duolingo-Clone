@@ -18,6 +18,7 @@ jobs:
         working-directory: backend
         run: |
           pip install -r requirements.txt -r requirements-dev.txt
+          python -m pip check
       - name: Ruff lint and format check
         working-directory: backend
         run: |
@@ -26,9 +27,12 @@ jobs:
       - name: Mypy type check
         working-directory: backend
         run: mypy app
-      - name: Pytest suite
+      - name: Fresh and upgrade migration tests
         working-directory: backend
-        run: pytest -v
+        run: pytest -v tests/test_migrations.py
+      - name: Backend behavior tests
+        working-directory: backend
+        run: pytest -v --ignore=tests/test_migrations.py
 
   frontend:
     runs-on: ubuntu-latest
@@ -44,6 +48,8 @@ jobs:
         run: npm ci
       - name: Lint, typecheck, format, unit tests, and production build
         working-directory: frontend
+        env:
+          NEXT_PUBLIC_API_BASE_URL: https://api.example.com
         run: |
           npm run lint
           npm run typecheck

@@ -37,7 +37,9 @@ export default function AvatarSettingsPage() {
         >
           <ArrowLeft className="w-5 h-5" />
         </Link>
-        <h1 className="text-[22px] font-black text-[rgb(var(--color-wolf))]">Create Avatar</h1>
+        <h1 className="text-2xl font-black">
+          {me.avatar_config ? "Edit avatar" : "Create avatar"}
+        </h1>
       </header>
 
       <AvatarEditor

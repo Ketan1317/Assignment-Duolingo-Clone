@@ -28,10 +28,11 @@ router = APIRouter(prefix="/api", tags=["lesson-engine"])
 def start_lesson_attempt(
     lesson_id: int,
     legendary: bool = Query(default=False),
+    level_jump: bool = Query(default=False),
     user: User = Depends(get_current_learner),
     service: LessonService = Depends(get_lesson_service),
 ) -> LessonStartResponse:
-    return service.start_lesson(user, lesson_id, legendary=legendary)
+    return service.start_lesson(user, lesson_id, legendary=legendary, level_jump=level_jump)
 
 
 @router.post("/practice/attempts", response_model=LessonStartResponse)

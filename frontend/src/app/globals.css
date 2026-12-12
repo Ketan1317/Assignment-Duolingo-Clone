@@ -9,8 +9,8 @@
   --color-swan: 229, 229, 229;
   --color-hare: 175, 175, 175;
   --color-wolf: 119, 119, 119;
-  --color-eel: 75, 75, 75;
-  --color-black-text: 60, 60, 60;
+  --color-eel: var(--color-wolf);
+  --color-black-text: var(--color-wolf);
   --color-locked-lip: 175, 175, 175;
 
   --color-owl: 88, 204, 2;
@@ -31,6 +31,11 @@
   --color-fox: 255, 150, 0;
   --color-beetle: 206, 130, 255;
   --color-unit-teal: 0, 205, 156;
+  --color-level-green: 88, 204, 2;
+  --color-level-purple: 206, 130, 255;
+  --color-level-teal: 0, 205, 156;
+  --color-level-blue: 28, 176, 246;
+  --color-level-red: 255, 75, 75;
 }
 
 .dark {
@@ -56,6 +61,18 @@
   --color-fire-ant: 216, 72, 72;
   --color-walking-fish: 56, 28, 34;
   --color-fox: 255, 171, 51;
+}
+
+@layer base {
+  :where(:root:not(.dark)) :where(h1, h2, h3, h4, h5, h6, [role="heading"]) {
+    --color-eel: 75, 75, 75;
+    --color-black-text: 60, 60, 60;
+  }
+
+  :where(:root:not(.dark))
+    :where(h1, h2, h3, h4, h5, h6, [role="heading"]):not(:where(.text-white *, .text-slate-950 *)) {
+    color: rgb(var(--color-black-text));
+  }
 }
 
 @theme inline {
@@ -138,4 +155,13 @@ body {
   .duo-card-tactile {
     transition: none;
   }
+}
+
+html.animations-disabled *,
+html.animations-disabled *::before,
+html.animations-disabled *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+  transition-duration: 0.01ms !important;
 }

@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.clock import Clock
 from app.core.constants import HEART_REGEN_MINUTES, MAX_HEARTS, REFILL_GEM_COST
-from app.core.errors import InsufficientGemsError, ValidationDomainError
+from app.core.errors import InsufficientGemsError, PracticeRefillRequiredError, ValidationDomainError
 from app.models.user import User
 
 
@@ -46,14 +46,17 @@ class HeartsService:
         self._clock = clock
         self._regen_minutes = regen_minutes
 
-    def regenerate_if_due(self, user: User) -> datetime | None:
-        new_hearts, new_anchor, next_at = regenerate_hearts_pure(
+    def preview_regeneration(self, user: User) -> tuple[int, datetime | None, datetime | None]:
+        return regenerate_hearts_pure(
             hearts=user.hearts,
             max_hearts=user.max_hearts or MAX_HEARTS,
             last_heart_lost_at=user.last_heart_lost_at,
             now_utc=self._clock.now_utc(),
             regen_minutes=self._regen_minutes,
         )
+
+    def regenerate_if_due(self, user: User) -> datetime | None:
+        new_hearts, new_anchor, next_at = self.preview_regeneration(user)
         if new_hearts != user.hearts or new_anchor != user.last_heart_lost_at:
             user.hearts = new_hearts
             user.last_heart_lost_at = new_anchor
@@ -71,14 +74,19 @@ class HeartsService:
         self._db.flush()
         return True
 
-    def restore_one_heart(self, user: User) -> datetime | None:
+    def refill(self, user: User, method: str, gem_cost: int = REFILL_GEM_COST) -> datetime | None:
+        if method == "practice":
+            raise PracticeRefillRequiredError()
+        return self.refill_with_gems(user, gem_cost=gem_cost)
+
+    def restore_after_completed_practice(self, user: User) -> bool:
         self.regenerate_if_due(user)
-        user.hearts = min(user.max_hearts, user.hearts + 1)
+        if user.hearts >= user.max_hearts:
+            return False
+        user.hearts += 1
         if user.hearts >= user.max_hearts:
             user.last_heart_lost_at = None
-        self._db.commit()
-        self._db.refresh(user)
-        return self.regenerate_if_due(user)
+        return True
 
     def refill_with_gems(self, user: User, gem_cost: int = REFILL_GEM_COST) -> datetime | None:
         self.regenerate_if_due(user)

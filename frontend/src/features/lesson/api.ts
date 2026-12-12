@@ -25,9 +25,13 @@ import type {
 } from "./types";
 
 export const lessonApi = {
-  startLesson: async (lessonId: number, legendary = false): Promise<LessonStartResponse> =>
+  startLesson: async (
+    lessonId: number,
+    legendary = false,
+    levelJump = false,
+  ): Promise<LessonStartResponse> =>
     apiRequest({
-      path: `/api/lessons/${validateInput(LessonIdSchema, lessonId)}/attempts?legendary=${validateInput(TimedSchema, legendary)}`,
+      path: `/api/lessons/${validateInput(LessonIdSchema, lessonId)}/attempts?legendary=${validateInput(TimedSchema, legendary)}&level_jump=${validateInput(TimedSchema, levelJump)}`,
       method: "POST",
       body: {},
       outputSchema: LessonStartResponseSchema,

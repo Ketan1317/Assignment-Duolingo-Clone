@@ -5,10 +5,12 @@ from typing import Any
 
 from pydantic import TypeAdapter
 from sqlalchemy import func, select
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
+from app.chapter_content import CHAPTER_CONTENT
 from app.core.clock import SystemClock, utc_to_local_date
-from app.core.database import Base, SessionLocal, engine
+from app.core.database import SessionLocal
 from app.models.course import Course, Exercise, ExerciseOption, Lesson, Skill, Unit
 from app.models.gamification import Achievement, DailyActivity, SystemClockState, UserAchievement
 from app.models.user import User, UserLessonProgress
@@ -167,7 +169,11 @@ SPEAKING_BY_LESSON_GLOBAL: dict[int, tuple[str, list[str], str]] = {
     ),
     5: ("Tengo dos hermanos", ["Tengo dos hermanos", "Tengo 2 hermanos"], "I have two siblings"),
     8: ("La cuenta, por favor", ["La cuenta, por favor", "La cuenta por favor"], "The check, please"),
-    10: ("¿Dónde está el museo?", ["¿Dónde está el museo?", "Donde esta el museo"], "Where is the museum?"),
+    10: (
+        "¿Dónde está el museo?",
+        ["¿Dónde está el museo?", "Donde esta el museo"],
+        "Where is the museum?",
+    ),
 }
 
 
@@ -962,10 +968,160 @@ LEADERBOARD_RIVALS = [
 ]
 
 
+def _add_exercises(db: Session, lesson_id: int, exercises: list[tuple[Any, ...]]) -> None:
+    for ex_idx, ex_tuple in enumerate(exercises, start=1):
+        kind = ex_tuple[0]
+        if kind == "mc":
+            _, instr, prompt, opts, audio = ex_tuple
+            _SEED_EXERCISE_ADAPTER.validate_python(
+                SeedMultipleChoiceExercise(
+                    type="multiple_choice",
+                    instruction=instr,
+                    prompt=prompt,
+                    audio=audio,
+                    options=[
+                        SeedMultipleChoiceOption(text=t, is_correct=ok, icon_hint=icon)
+                        for t, ok, icon in opts
+                    ],
+                )
+            )
+            ex = _mc(lesson_id, ex_idx, instr, prompt, opts, audio)
+        elif kind == "wb":
+            _, instr, prompt, ans, dist, audio = ex_tuple
+            _SEED_EXERCISE_ADAPTER.validate_python(
+                SeedWordBankExercise(
+                    type="word_bank",
+                    instruction=instr,
+                    prompt=prompt,
+                    audio=audio,
+                    tokens=ans + dist,
+                    accepted=[ans],
+                )
+            )
+            ex = _wb(lesson_id, ex_idx, instr, prompt, ans, dist, audio)
+        elif kind == "fitb":
+            _, prompt, hint, opts, audio = ex_tuple
+            _SEED_EXERCISE_ADAPTER.validate_python(
+                SeedMultipleChoiceExercise(
+                    type="fill_in_blank",
+                    instruction="Complete the sentence",
+                    prompt=prompt,
+                    audio=audio,
+                    hint=hint,
+                    options=[SeedMultipleChoiceOption(text=t, is_correct=ok) for t, ok in opts],
+                )
+            )
+            ex = _fitb(lesson_id, ex_idx, prompt, hint, opts, audio)
+        elif kind == "mp":
+            _, pairs = ex_tuple
+            _SEED_EXERCISE_ADAPTER.validate_python(
+                SeedMatchPairsExercise(
+                    type="match_pairs",
+                    instruction="Select the matching pairs",
+                    prompt="Tap each Spanish word and its English meaning.",
+                    pairs=pairs,
+                )
+            )
+            ex = _mp(lesson_id, ex_idx, pairs)
+        else:
+            _, instr, prompt, accepted, hint, audio = ex_tuple
+            _SEED_EXERCISE_ADAPTER.validate_python(
+                SeedTypeAnswerExercise(
+                    type="type_answer",
+                    instruction=instr,
+                    prompt=prompt,
+                    audio=audio,
+                    hint=hint,
+                    accepted=accepted,
+                )
+            )
+            ex = _ta(lesson_id, ex_idx, instr, prompt, accepted, hint, audio)
+        db.add(ex)
+
+
+def _ensure_chapters(db: Session, course_id: int) -> None:
+    existing = set(db.scalars(select(Unit.order_index).where(Unit.course_id == course_id)))
+    for order, chapter in enumerate(CHAPTER_CONTENT, start=4):
+        if order in existing:
+            continue
+        title, sentence, translation, cloze, correct, wrong_a, wrong_b, vocabulary = chapter
+        first, second, _ = vocabulary
+        unit = Unit(
+            course_id=course_id,
+            order_index=order,
+            title=title,
+            subtitle=title,
+            theme_color="#58CC02",
+            shadow_color="#58A700",
+        )
+        skill = Skill(
+            unit=unit,
+            order_index=1,
+            title=title,
+            icon_name="sparkles",
+            guidebook_tip=f"{sentence} — {translation}",
+        )
+        lesson = Lesson(
+            skill=skill,
+            order_index=1,
+            global_order=order + 9,
+            title=title,
+            lesson_type="standard",
+            xp_reward=15,
+        )
+        db.add(unit)
+        db.flush()
+        rotation = order % 3
+        cloze_words = (wrong_a, correct, wrong_b)
+        choices = [(word, word == correct) for word in cloze_words[rotation:] + cloze_words[:rotation]]
+        vocabulary_options = [(word, word == first[0], None) for word, _ in vocabulary]
+        _add_exercises(
+            db,
+            lesson.id,
+            [
+                (
+                    "mc",
+                    "Select the Spanish word",
+                    first[1],
+                    vocabulary_options[rotation:] + vocabulary_options[:rotation],
+                    None,
+                ),
+                (
+                    "wb",
+                    "Translate into Spanish",
+                    translation,
+                    sentence.strip("¿¡.?!").split(),
+                    [wrong_a, wrong_b],
+                    sentence,
+                ),
+                ("fitb", cloze, None, choices, None),
+                ("mp", list(vocabulary)),
+                ("ta", "Type the Spanish word", second[1], [second[0]], None, None),
+            ],
+        )
+        if order == 4:
+            # Existing learners who finished the original course can continue immediately.
+            previous_id = db.scalar(select(Lesson.id).where(Lesson.global_order == 12))
+            learners = db.scalars(
+                select(UserLessonProgress.user_id).where(
+                    UserLessonProgress.lesson_id == previous_id,
+                    UserLessonProgress.status == "completed",
+                )
+            )
+            for user_id in learners:
+                db.execute(
+                    sqlite_insert(UserLessonProgress)
+                    .values(user_id=user_id, lesson_id=lesson.id, status="available")
+                    .on_conflict_do_nothing(index_elements=["user_id", "lesson_id"])
+                )
+
+
 def seed_database(db: Session) -> bool:
     """Idempotently seed Spanish curriculum, default learner, rivals, and achievements."""
-    existing_courses = db.scalar(select(func.count(Course.id))) or 0
-    if existing_courses > 0:
+    existing_course = db.scalar(select(Course).where(Course.code == "es-en"))
+    if existing_course is not None:
+        _ensure_chapters(db, existing_course.id)
+        db.commit()
         _ensure_speaking_exercises(db)
         _ensure_listening_exercises(db)
         return False
@@ -1017,74 +1173,7 @@ def seed_database(db: Session) -> bool:
                 db.flush()
                 all_lessons.append(lesson)
 
-                for ex_idx, ex_tuple in enumerate(lesson_spec["exercises"], start=1):
-                    kind = ex_tuple[0]
-                    if kind == "mc":
-                        _, instr, prompt, opts, audio = ex_tuple
-                        _SEED_EXERCISE_ADAPTER.validate_python(
-                            SeedMultipleChoiceExercise(
-                                type="multiple_choice",
-                                instruction=instr,
-                                prompt=prompt,
-                                audio=audio,
-                                options=[
-                                    SeedMultipleChoiceOption(text=t, is_correct=ok, icon_hint=icon)
-                                    for t, ok, icon in opts
-                                ],
-                            )
-                        )
-                        ex = _mc(lesson.id, ex_idx, instr, prompt, opts, audio)
-                    elif kind == "wb":
-                        _, instr, prompt, ans, dist, audio = ex_tuple
-                        _SEED_EXERCISE_ADAPTER.validate_python(
-                            SeedWordBankExercise(
-                                type="word_bank",
-                                instruction=instr,
-                                prompt=prompt,
-                                audio=audio,
-                                tokens=ans + dist,
-                                accepted=[ans],
-                            )
-                        )
-                        ex = _wb(lesson.id, ex_idx, instr, prompt, ans, dist, audio)
-                    elif kind == "fitb":
-                        _, prompt, hint, opts, audio = ex_tuple
-                        _SEED_EXERCISE_ADAPTER.validate_python(
-                            SeedMultipleChoiceExercise(
-                                type="fill_in_blank",
-                                instruction="Complete the sentence",
-                                prompt=prompt,
-                                audio=audio,
-                                hint=hint,
-                                options=[SeedMultipleChoiceOption(text=t, is_correct=ok) for t, ok in opts],
-                            )
-                        )
-                        ex = _fitb(lesson.id, ex_idx, prompt, hint, opts, audio)
-                    elif kind == "mp":
-                        _, pairs = ex_tuple
-                        _SEED_EXERCISE_ADAPTER.validate_python(
-                            SeedMatchPairsExercise(
-                                type="match_pairs",
-                                instruction="Select the matching pairs",
-                                prompt="Tap each Spanish word and its English meaning.",
-                                pairs=pairs,
-                            )
-                        )
-                        ex = _mp(lesson.id, ex_idx, pairs)
-                    else:
-                        _, instr, prompt, accepted, hint, audio = ex_tuple
-                        _SEED_EXERCISE_ADAPTER.validate_python(
-                            SeedTypeAnswerExercise(
-                                type="type_answer",
-                                instruction=instr,
-                                prompt=prompt,
-                                audio=audio,
-                                hint=hint,
-                                accepted=accepted,
-                            )
-                        )
-                        ex = _ta(lesson.id, ex_idx, instr, prompt, accepted, hint, audio)
-                    db.add(ex)
+                _add_exercises(db, lesson.id, lesson_spec["exercises"])
 
     db.flush()
 
@@ -1116,14 +1205,15 @@ def seed_database(db: Session) -> bool:
     db.add(SystemClockState(id=1, offset_days=0))
     db.flush()
 
-    # Seed lesson progress: Lessons 1-2 completed, Lesson 3 available, Lessons 4-12 locked
+    chapter_one_lesson_count = sum(len(skill["lessons"]) for skill in CURRICULUM_SPEC[0]["skills"])
+    # Start the sample learner at the first lesson of Chapter 2.
     for lesson in all_lessons:
-        if lesson.global_order <= 2:
+        if lesson.global_order <= chapter_one_lesson_count:
             status = "completed"
             acc = 92 if lesson.global_order == 1 else 88
             crown = 1
-            comp_at = now - timedelta(days=3 - lesson.global_order)
-        elif lesson.global_order == 3:
+            comp_at = now - timedelta(days=chapter_one_lesson_count + 1 - lesson.global_order)
+        elif lesson.global_order == chapter_one_lesson_count + 1:
             status = "available"
             acc = 0
             crown = 0
@@ -1221,7 +1311,8 @@ def seed_database(db: Session) -> bool:
         elif code == "streak_7":
             prog_val, unlocked_at = 7, now - timedelta(days=10)
         elif code == "unit_1_master":
-            prog_val = 2
+            prog_val = chapter_one_lesson_count
+            unlocked_at = now - timedelta(days=1)
 
         db.add(
             UserAchievement(
@@ -1232,6 +1323,7 @@ def seed_database(db: Session) -> bool:
             )
         )
 
+    _ensure_chapters(db, course.id)
     db.commit()
     _ensure_speaking_exercises(db)
     _ensure_listening_exercises(db)
@@ -1240,7 +1332,6 @@ def seed_database(db: Session) -> bool:
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    Base.metadata.create_all(bind=engine)
     with SessionLocal() as session:
         seeded = seed_database(session)
         logger.info("Database seeded" if seeded else "Database already populated; skipped seeding.")

@@ -7,7 +7,6 @@ import React, { Suspense } from "react";
 
 import {
   GemIcon,
-  LeaderboardShieldsTrio,
   LeagueShieldIcon,
   LightningBoltIcon,
   TreasureChestIcon,
@@ -146,7 +145,7 @@ function DailyQuestsCard({
               />
               <span
                 className={`absolute inset-0 flex items-center justify-center text-[10px] font-black ${
-                  goalPct >= 45 ? "text-[#3C3C3C]" : "text-[rgb(var(--color-wolf))]"
+                  goalPct >= 45 ? "text-[#777777]" : "text-[rgb(var(--color-wolf))]"
                 }`}
               >
                 {dailyEarned} / {dailyGoal}
@@ -186,17 +185,12 @@ export function RightRail({
     if (pathname.startsWith("/leaderboard")) {
       return (
         <>
-          <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-4 min-[1280px]:p-5">
-            <div className="flex flex-col items-center text-center">
-              <LeaderboardShieldsTrio className="w-36 h-22 mb-1.5" />
-              <h3 className="font-black text-[16px] text-[rgb(var(--color-black-text))]">
-                {userRank ? `Ranked #${userRank} this week` : "Weekly League"}
-              </h3>
-              <p className="text-[12.5px] font-semibold text-[rgb(var(--color-wolf))] mt-1">
-                Top 3 advance to Gold League • {leaderboard?.resets_in_days ?? 3} days left
-              </p>
-            </div>
-          </div>
+          <section className="rounded-2xl border-2 border-[rgb(var(--color-swan))] p-4">
+            <h2 className="font-black">Weekly standings</h2>
+            <p className="mt-1 text-sm font-semibold text-[rgb(var(--color-wolf))]">
+              Earn XP to climb the rankings before the weekly reset.
+            </p>
+          </section>
           <DailyQuestsCard dailyEarned={dailyEarned} dailyGoal={dailyGoal} goalPct={goalPct} />
         </>
       );

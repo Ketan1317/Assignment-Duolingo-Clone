@@ -1,13 +1,23 @@
 """Learning path hierarchy, progression state, and skill crown calculation."""
 
+from typing import cast
+
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.core.constants import CHAPTERS_PER_LEVEL
 from app.core.errors import DatabaseUnavailableError, NotFoundError
 from app.models.user import User
 from app.repositories.course_repo import CourseRepository
 from app.repositories.user_repo import UserRepository
 from app.schemas.common import HealthResponse
-from app.schemas.path import LearningPathResponse, LessonNodeOut, SkillPathOut, UnitPathOut
+from app.schemas.lesson import LessonType
+from app.schemas.path import (
+    LearningPathResponse,
+    LessonNodeOut,
+    LessonNodeStatus,
+    SkillPathOut,
+    UnitPathOut,
+)
 
 
 class PathService:
@@ -58,9 +68,9 @@ class PathService:
                             order_index=lesson.order_index,
                             global_order=lesson.global_order,
                             title=lesson.title,
-                            lesson_type=lesson.lesson_type,
+                            lesson_type=cast(LessonType, lesson.lesson_type),
                             xp_reward=lesson.xp_reward,
-                            status=status,
+                            status=cast(LessonNodeStatus, status),
                             best_accuracy=prog.best_accuracy if prog else 0,
                             crown_level=prog.crown_level if prog else 0,
                         )
@@ -88,6 +98,8 @@ class PathService:
                 UnitPathOut(
                     id=unit.id,
                     order_index=unit.order_index,
+                    level=(unit.order_index - 1) // CHAPTERS_PER_LEVEL + 1,
+                    chapter=(unit.order_index - 1) % CHAPTERS_PER_LEVEL + 1,
                     title=unit.title,
                     subtitle=unit.subtitle,
                     theme_color=unit.theme_color,
@@ -104,5 +116,8 @@ class PathService:
             course_code=course.code,
             course_title=course.title,
             flag_code=course.flag_code,
+            current_level=(self._user_repo.furthest_unlocked_chapter(user.id, course.id) - 1)
+            // CHAPTERS_PER_LEVEL
+            + 1,
             units=units_out,
         )

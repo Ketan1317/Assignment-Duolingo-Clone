@@ -31,9 +31,10 @@ class CourseRepository:
             select(Lesson)
             .where(Lesson.id == lesson_id)
             .options(
+                selectinload(Lesson.skill).selectinload(Skill.unit),
                 selectinload(Lesson.exercises.and_(Exercise.is_listening_practice.is_(False))).selectinload(
                     Exercise.options
-                )
+                ),
             )
             .execution_options(populate_existing=True)
         )

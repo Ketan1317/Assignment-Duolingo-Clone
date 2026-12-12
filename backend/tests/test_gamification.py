@@ -1,7 +1,11 @@
 from datetime import date, datetime, timedelta
 
+import pytest
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+
 from app.core.clock import OffsetClock
-from app.core.config import settings
+from app.core.config import Settings, settings
 from app.core.dependencies import get_clock
 from app.main import app
 from app.models.gamification import Achievement, DailyActivity
@@ -65,15 +69,68 @@ def test_pure_heart_regeneration_and_streak_and_xp_rules():
     assert xp_for_attempt(15, is_practice_mode=True, timed=True, incorrect_count=0) == (20, 5)
 
 
+def test_production_cors_requires_a_public_https_origin():
+    Settings(environment="production", cors_origins="https://app.example.com")
+    for origin in (
+        "http://app.example.com",
+        "https://localhost:3000",
+        "https://192.168.1.10",
+        "https://app.example.com:invalid",
+        "*",
+    ):
+        with pytest.raises(ValueError):
+            Settings(environment="production", cors_origins=origin)
+
+
+def test_database_allows_only_one_default_learner(db_session):
+    duplicate = User(
+        username="second_default",
+        display_name="Second Default",
+        is_default_learner=True,
+    )
+    db_session.add(duplicate)
+    with pytest.raises(IntegrityError):
+        db_session.commit()
+    db_session.rollback()
+
+    defaults = db_session.scalars(select(User).where(User.is_default_learner.is_(True))).all()
+    assert len(defaults) == 1
+
+
 def test_health_and_settings(client):
     h = client.get("/health")
     assert h.status_code == 200
     assert h.json()["course_count"] == 1
 
-    upd = client.patch("/api/me/settings", json={"daily_xp_goal": 30, "sound_enabled": False})
+    upd = client.patch(
+        "/api/me/settings",
+        json={
+            "daily_xp_goal": 30,
+            "sound_enabled": False,
+            "animations_enabled": False,
+            "motivational_messages_enabled": False,
+            "listening_exercises_enabled": False,
+        },
+    )
     assert upd.status_code == 200
     assert upd.json()["daily_xp_goal"] == 30
     assert upd.json()["sound_enabled"] is False
+    assert upd.json()["animations_enabled"] is False
+    assert upd.json()["motivational_messages_enabled"] is False
+    assert upd.json()["listening_exercises_enabled"] is False
+    assert client.get("/api/me").json()["animations_enabled"] is False
+
+
+def test_listening_preference_blocks_new_listening_sessions(client):
+    settings_response = client.patch(
+        "/api/me/settings",
+        json={"listening_exercises_enabled": False},
+    )
+    assert settings_response.status_code == 200
+
+    start = client.post("/api/listening/attempts")
+    assert start.status_code == 422
+    assert start.json()["error"]["code"] == "VALIDATION_ERROR"
 
 
 def test_gem_refill_and_insufficient_gems(client, db_session):
@@ -84,6 +141,11 @@ def test_gem_refill_and_insufficient_gems(client, db_session):
     me = client.get("/api/me").json()
     assert me["hearts"] == 4
     assert me["gems"] == 250
+
+    practice_refill = client.post("/api/hearts/refill", json={"method": "practice"})
+    assert practice_refill.status_code == 409
+    assert practice_refill.json()["error"]["code"] == "PRACTICE_REQUIRED"
+    assert client.get("/api/me").json()["hearts"] == 4
 
     refill = client.post("/api/hearts/refill", json={"method": "gems"})
     assert refill.status_code == 200

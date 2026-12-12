@@ -20,7 +20,11 @@ const STORAGE_PREFIX = "duo_celebrated_";
 
 function isReducedMotion(): boolean {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") return true;
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return (
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+    (typeof document !== "undefined" &&
+      document.documentElement.classList.contains("animations-disabled"))
+  );
 }
 
 export function hasCelebrated(dedupeKey: string): boolean {

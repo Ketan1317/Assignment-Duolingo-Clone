@@ -4,6 +4,17 @@ from pydantic import BaseModel, Field, PositiveInt, TypeAdapter
 
 AcceptedTexts = Annotated[list[str], Field(min_length=1)]
 AcceptedTokens = Annotated[list[AcceptedTexts], Field(min_length=1)]
+ExerciseType = Literal[
+    "multiple_choice",
+    "word_bank",
+    "match_pairs",
+    "fill_in_blank",
+    "type_answer",
+    "speaking",
+]
+LessonType = Literal["standard", "chest", "legendary"]
+SessionStatus = Literal["in_progress", "completed", "failed", "abandoned"]
+OptionSide = Literal["left", "right"]
 text_answers = TypeAdapter(AcceptedTexts)
 token_answers = TypeAdapter(AcceptedTokens)
 attempt_exercises: TypeAdapter[list[int]] = TypeAdapter(Annotated[list[PositiveInt], Field(min_length=1)])
@@ -116,7 +127,7 @@ class ExerciseOptionOut(BaseModel):
     id: int
     order_index: int
     text: str
-    side: Literal["left", "right"] | None = None
+    side: OptionSide | None = None
     icon_hint: str | None = None
 
 
@@ -126,14 +137,7 @@ class ExerciseOut(BaseModel):
     id: int
     order_index: int
     schema_version: Literal[1] = 1
-    exercise_type: Literal[
-        "multiple_choice",
-        "word_bank",
-        "match_pairs",
-        "fill_in_blank",
-        "type_answer",
-        "speaking",
-    ]
+    exercise_type: ExerciseType
     prompt_instruction: str
     prompt_text: str
     prompt_audio_text: str | None = None
@@ -145,7 +149,7 @@ class LessonStartResponse(BaseModel):
     session_id: str
     lesson_id: int
     lesson_title: str
-    lesson_type: Literal["standard", "chest", "legendary"] = "standard"
+    lesson_type: LessonType = "standard"
     is_practice_mode: bool
     time_limit_seconds: int | None = None
     hearts: int
@@ -158,8 +162,8 @@ class SessionResumeResponse(BaseModel):
     session_id: str
     lesson_id: int
     lesson_title: str
-    lesson_type: Literal["standard", "chest", "legendary"] = "standard"
-    status: Literal["in_progress", "completed", "failed", "abandoned"]
+    lesson_type: LessonType = "standard"
+    status: SessionStatus
     is_practice_mode: bool
     hearts: int
     max_hearts: int
@@ -180,7 +184,7 @@ class AnswerResponse(BaseModel):
     correct_display: str
     feedback_message: str
     hearts_remaining: int
-    session_status: Literal["in_progress", "completed", "failed", "abandoned"]
+    session_status: SessionStatus
 
 
 class SpeechTranscribeResponse(BaseModel):
@@ -194,7 +198,7 @@ class SpeechTranscribeResponse(BaseModel):
 class SkipSpeakingResponse(BaseModel):
     skipped: bool
     exercise_id: int
-    session_status: Literal["in_progress", "completed", "failed", "abandoned"]
+    session_status: SessionStatus
 
 
 class CompleteLessonResponse(BaseModel):

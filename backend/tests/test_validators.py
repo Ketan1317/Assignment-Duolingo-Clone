@@ -1,7 +1,12 @@
+import io
+import wave
+
 import pytest
 from pydantic import ValidationError
 from sqlalchemy import select
 
+from app.core.constants import SPEECH_MAX_RECORDING_SECONDS
+from app.core.errors import SpeechValidationError
 from app.models.course import Exercise
 from app.schemas.lesson import (
     FillInBlankAnswerPayload,
@@ -12,8 +17,19 @@ from app.schemas.lesson import (
     TypeAnswerPayload,
     WordBankAnswerPayload,
 )
+from app.services.audio_validation import get_audio_duration_seconds
 from app.services.exercise_checkers import evaluate_answer, normalize_text
 from app.services.speech_service import resolve_course_speech_params
+
+
+def _wav_audio(seconds: int) -> bytes:
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as wav_file:
+        wav_file.setnchannels(1)
+        wav_file.setsampwidth(2)
+        wav_file.setframerate(8_000)
+        wav_file.writeframes(b"\x00\x00" * 8_000 * seconds)
+    return buffer.getvalue()
 
 
 def test_shared_normalization_edge_cases():
@@ -128,3 +144,15 @@ def test_course_speech_model_and_language_mapping():
     assert resolve_course_speech_params("es", "Spanish") == ("nova-2", "es")
     assert resolve_course_speech_params("fr", "French") == ("nova-2", "fr")
     assert resolve_course_speech_params(None, None) == ("nova-2", "es")
+
+
+def test_audio_validation_checks_signature_and_real_duration():
+    assert get_audio_duration_seconds(_wav_audio(1), "audio/wav") == pytest.approx(1.0)
+
+    with pytest.raises(SpeechValidationError) as invalid:
+        get_audio_duration_seconds(b"not-a-wave-file", "audio/wav")
+    assert invalid.value.code == "SPEECH_INVALID_AUDIO"
+
+    with pytest.raises(SpeechValidationError) as too_long:
+        get_audio_duration_seconds(_wav_audio(SPEECH_MAX_RECORDING_SECONDS + 1), "audio/wav")
+    assert too_long.value.code == "SPEECH_AUDIO_TOO_LONG"

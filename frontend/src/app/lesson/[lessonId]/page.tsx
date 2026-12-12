@@ -12,6 +12,11 @@ export default async function LessonPage({
   const { lessonId } = await params;
   const { mode } = await searchParams;
   return (
-    <LessonPlayer mode="standard" lessonId={Number(lessonId)} legendary={mode === "legendary"} />
+    <LessonPlayer
+      mode="standard"
+      lessonId={Number(lessonId)}
+      legendary={mode === "legendary"}
+      levelJump={mode === "jump"}
+    />
   );
 }

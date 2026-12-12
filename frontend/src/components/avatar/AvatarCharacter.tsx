@@ -89,11 +89,14 @@ export function AvatarCharacter({
   const glassesFill = config.glasses === "sunglasses" ? "#26282E" : "#FFFFFF";
 
   const body = BODY_SHAPES[config.body];
-  const viewBox = variant === "head" ? "26 16 188 162" : variant === "badge" ? "34 20 172 172" : "0 0 240 240";
+  const viewBox =
+    variant === "head" ? "26 16 188 162" : variant === "badge" ? "34 20 172 172" : "0 0 240 240";
 
   return (
     <svg viewBox={viewBox} className={className} fill="none" aria-hidden="true">
-      {!transparentBg && <rect x="0" y="0" width="240" height="240" fill={config.background_color} />}
+      {!transparentBg && (
+        <rect x="0" y="0" width="240" height="240" fill={config.background_color} />
+      )}
 
       {/* Back Hair Layer */}
       {config.hairstyle === "bob" && (
@@ -121,13 +124,24 @@ export function AvatarCharacter({
           <path d={body.handRight} fill={config.skin_tone} />
           <path d={body.shirtPath} fill={shirtLight} />
           <path d={body.bibPath} fill={overallsDark} />
-          <line x1="120" y1="224" x2="120" y2="242" stroke={overallsPocket} strokeWidth="3.5" strokeLinecap="round" />
+          <line
+            x1="120"
+            y1="224"
+            x2="120"
+            y2="242"
+            stroke={overallsPocket}
+            strokeWidth="3.5"
+            strokeLinecap="round"
+          />
           <rect x="103" y="206" width="5" height="10" rx="2" fill={overallsPocket} />
           <rect x="132" y="206" width="5" height="10" rx="2" fill={overallsPocket} />
         </g>
       )}
       {variant === "head" && (
-        <path d="M98 152C98 148 106 146 120 146C134 146 142 148 142 152L150 184H90L98 152Z" fill={shirtLight} />
+        <path
+          d="M98 152C98 148 106 146 120 146C134 146 142 148 142 152L150 184H90L98 152Z"
+          fill={shirtLight}
+        />
       )}
 
       {/* Neck & Ears */}
@@ -191,31 +205,60 @@ export function AvatarCharacter({
       )}
 
       {/* Nose */}
-      <path d="M121 98C125 106 127 110 124 114C121 116 116 115 115 112C115 108 118 103 121 98Z" fill={skinDark} />
+      <path
+        d="M121 98C125 106 127 110 124 114C121 116 116 115 115 112C115 108 118 103 121 98Z"
+        fill={skinDark}
+      />
 
       {/* Mouth / Expression */}
       {config.expression === "smile" && (
-        <path d="M107 122C112 128 122 129 127 124" stroke={skinDark} strokeWidth="4.5" strokeLinecap="round" />
+        <path
+          d="M107 122C112 128 122 129 127 124"
+          stroke={skinDark}
+          strokeWidth="4.5"
+          strokeLinecap="round"
+        />
       )}
       {config.expression === "grin" && (
-        <path d="M105 120H135C134 130 128 134 120 134C112 134 106 130 105 120Z" fill="#FFFFFF" stroke={skinDark} strokeWidth="2.5" />
+        <path
+          d="M105 120H135C134 130 128 134 120 134C112 134 106 130 105 120Z"
+          fill="#FFFFFF"
+          stroke={skinDark}
+          strokeWidth="2.5"
+        />
       )}
       {config.expression === "happy" && (
         <path d="M106 120C111 131 129 131 134 120Z" fill="#9E2A3B" />
       )}
       {config.expression === "smirk" && (
-        <path d="M111 124C117 125 124 123 129 119" stroke={skinDark} strokeWidth="4.5" strokeLinecap="round" />
+        <path
+          d="M111 124C117 125 124 123 129 119"
+          stroke={skinDark}
+          strokeWidth="4.5"
+          strokeLinecap="round"
+        />
       )}
       {config.expression === "surprised" && (
         <ellipse cx="120" cy="126" rx="6" ry="7.5" fill="#7D2432" />
       )}
       {config.expression === "calm" && (
-        <line x1="110" y1="125" x2="128" y2="125" stroke={skinDark} strokeWidth="4" strokeLinecap="round" />
+        <line
+          x1="110"
+          y1="125"
+          x2="128"
+          y2="125"
+          stroke={skinDark}
+          strokeWidth="4"
+          strokeLinecap="round"
+        />
       )}
 
       {/* Goatee & Mustache Over Mouth Edge */}
       {config.facial_hair === "goatee" && (
-        <path d="M111 136C111 132 129 132 129 136C129 144 125 149 120 149C115 149 111 144 111 136Z" fill={config.facial_hair_color} />
+        <path
+          d="M111 136C111 132 129 132 129 136C129 144 125 149 120 149C115 149 111 144 111 136Z"
+          fill={config.facial_hair_color}
+        />
       )}
       {config.facial_hair === "mustache" && (
         <path
@@ -291,8 +334,14 @@ export function AvatarCharacter({
       )}
       {config.glasses === "half_rim" && (
         <g stroke={config.glasses_color} strokeWidth="4.5" fill="none">
-          <path d="M83 80H114V96C114 101 110 104 105 104H92C87 104 83 101 83 96V80Z" strokeWidth="3" />
-          <path d="M126 80H157V96C157 101 153 104 148 104H135C130 104 126 101 126 96V80Z" strokeWidth="3" />
+          <path
+            d="M83 80H114V96C114 101 110 104 105 104H92C87 104 83 101 83 96V80Z"
+            strokeWidth="3"
+          />
+          <path
+            d="M126 80H157V96C157 101 153 104 148 104H135C130 104 126 101 126 96V80Z"
+            strokeWidth="3"
+          />
           <line x1="82" y1="79" x2="115" y2="79" strokeWidth="5.5" strokeLinecap="round" />
           <line x1="125" y1="79" x2="158" y2="79" strokeWidth="5.5" strokeLinecap="round" />
           <line x1="115" y1="81" x2="125" y2="81" strokeWidth="4" />
@@ -300,11 +349,47 @@ export function AvatarCharacter({
       )}
       {config.glasses === "sunglasses" && (
         <g>
-          <rect x="81" y="75" width="35" height="28" rx="8" fill={glassesFill} stroke={config.glasses_color} strokeWidth="4.5" />
-          <rect x="124" y="75" width="35" height="28" rx="8" fill={glassesFill} stroke={config.glasses_color} strokeWidth="4.5" />
+          <rect
+            x="81"
+            y="75"
+            width="35"
+            height="28"
+            rx="8"
+            fill={glassesFill}
+            stroke={config.glasses_color}
+            strokeWidth="4.5"
+          />
+          <rect
+            x="124"
+            y="75"
+            width="35"
+            height="28"
+            rx="8"
+            fill={glassesFill}
+            stroke={config.glasses_color}
+            strokeWidth="4.5"
+          />
           <line x1="116" y1="85" x2="124" y2="85" stroke={config.glasses_color} strokeWidth="5" />
-          <line x1="88" y1="83" x2="96" y2="83" stroke="#FFFFFF" strokeOpacity="0.45" strokeWidth="3" strokeLinecap="round" />
-          <line x1="131" y1="83" x2="139" y2="83" stroke="#FFFFFF" strokeOpacity="0.45" strokeWidth="3" strokeLinecap="round" />
+          <line
+            x1="88"
+            y1="83"
+            x2="96"
+            y2="83"
+            stroke="#FFFFFF"
+            strokeOpacity="0.45"
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
+          <line
+            x1="131"
+            y1="83"
+            x2="139"
+            y2="83"
+            stroke="#FFFFFF"
+            strokeOpacity="0.45"
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
         </g>
       )}
       {config.glasses === "rectangular" && (
@@ -320,7 +405,10 @@ export function AvatarCharacter({
       {/* Headwear Layer */}
       {(config.headwear === "cap" || config.headwear === "duo_cap") && (
         <g>
-          <path d="M70 68C72 44 92 34 120 34C148 34 168 44 170 68H70Z" fill={config.headwear_color} />
+          <path
+            d="M70 68C72 44 92 34 120 34C148 34 168 44 170 68H70Z"
+            fill={config.headwear_color}
+          />
           <path d="M68 64H180C180 71 170 73 120 73C78 73 68 71 68 64Z" fill={headwearShade} />
           {config.headwear === "duo_cap" && (
             <text
@@ -339,7 +427,10 @@ export function AvatarCharacter({
       )}
       {config.headwear === "bandana" && (
         <g>
-          <path d="M70 70C70 46 92 38 120 38C148 38 170 46 170 70H70Z" fill={config.headwear_color} />
+          <path
+            d="M70 70C70 46 92 38 120 38C148 38 170 46 170 70H70Z"
+            fill={config.headwear_color}
+          />
           <rect x="68" y="61" width="104" height="12" rx="4" fill={headwearShade} />
           <path d="M168 68L182 98L168 106Z" fill={headwearShade} />
         </g>
@@ -349,14 +440,25 @@ export function AvatarCharacter({
       )}
       {config.headwear === "beanie" && (
         <g>
-          <path d="M70 68C70 41 90 30 120 30C150 30 170 41 170 68H70Z" fill={config.headwear_color} />
+          <path
+            d="M70 68C70 41 90 30 120 30C150 30 170 41 170 68H70Z"
+            fill={config.headwear_color}
+          />
           <rect x="67" y="57" width="106" height="17" rx="8" fill={headwearShade} />
         </g>
       )}
       {config.headwear === "turban" && (
         <g>
-          <path d="M68 74C65 45 92 31 120 31C148 31 175 45 172 74H68Z" fill={config.headwear_color} />
-          <path d="M74 58C96 48 134 52 168 68" stroke={headwearShade} strokeWidth="6" strokeLinecap="round" />
+          <path
+            d="M68 74C65 45 92 31 120 31C148 31 175 45 172 74H68Z"
+            fill={config.headwear_color}
+          />
+          <path
+            d="M74 58C96 48 134 52 168 68"
+            stroke={headwearShade}
+            strokeWidth="6"
+            strokeLinecap="round"
+          />
         </g>
       )}
     </svg>

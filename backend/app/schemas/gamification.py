@@ -17,6 +17,9 @@ class HeartRefillResponse(BaseModel):
     next_heart_at: datetime | None
 
 
+LeaderboardZone = Literal["promotion", "safe", "demotion"]
+
+
 class LeaderboardEntry(BaseModel):
     rank: int
     user_id: int
@@ -27,7 +30,7 @@ class LeaderboardEntry(BaseModel):
     weekly_xp: int
     current_streak: int
     is_current_user: bool
-    zone: Literal["promotion", "safe", "demotion"]
+    zone: LeaderboardZone
 
 
 class LeaderboardResponse(BaseModel):

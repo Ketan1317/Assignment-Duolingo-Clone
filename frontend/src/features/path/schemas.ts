@@ -29,6 +29,8 @@ export const SkillPathSchema = z.object({
 export const UnitPathSchema = z.object({
   id: z.number().int(),
   order_index: z.number().int(),
+  level: z.number().int().min(1),
+  chapter: z.number().int().min(1).max(7),
   title: z.string(),
   subtitle: z.string(),
   theme_color: z.string(),
@@ -44,5 +46,6 @@ export const LearningPathResponseSchema = z.object({
   course_code: z.string(),
   course_title: z.string(),
   flag_code: z.string(),
+  current_level: z.number().int().min(1),
   units: z.array(UnitPathSchema),
 });
