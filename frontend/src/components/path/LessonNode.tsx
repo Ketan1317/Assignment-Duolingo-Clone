@@ -41,7 +41,7 @@ export function LessonNode({
   const isLocked = lesson.status === "locked";
 
   const bg = isCompleted ? "#FFC700" : isAvailable ? themeColor : "rgb(var(--color-swan))";
-  const lip = isCompleted ? "#E59800" : isAvailable ? shadowColor : "rgb(var(--color-hare))";
+  const lip = isCompleted ? "#E59800" : isAvailable ? shadowColor : "rgb(var(--color-locked-lip))";
   const iconColor = isLocked ? "rgb(var(--color-hare))" : "#FFFFFF";
 
   const Icon = isCompleted
@@ -76,14 +76,14 @@ export function LessonNode({
       data-active-node={isAvailable ? "true" : undefined}
     >
       {/* Floating START tooltip above active node with crisp SVG caret */}
-      {isAvailable && (
+      {isAvailable && !isOpen && (
         <motion.div
           animate={{ y: [0, -6, 0] }}
           transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-          className="mb-1 z-10 flex flex-col items-center"
+          className="mb-1.5 z-10 flex flex-col items-center"
         >
           <div
-            className="px-3.5 py-1.5 rounded-xl bg-[rgb(var(--color-polar))] border-2 border-[rgb(var(--color-swan))] shadow-xs font-black text-[13px] uppercase tracking-wider"
+            className="px-3.5 py-2 rounded-xl bg-[rgb(var(--color-snow))] dark:bg-[rgb(var(--color-polar))] border-2 border-[rgb(var(--color-swan))] shadow-sm font-black text-[13px] uppercase tracking-wider"
             style={{ color: themeColor }}
           >
             START
@@ -91,11 +91,15 @@ export function LessonNode({
           <svg width="16" height="9" viewBox="0 0 16 9" className="-mt-[2px]">
             <path
               d="M1 0 L8 8 L15 0"
-              fill="rgb(var(--color-polar))"
+              className="fill-[rgb(var(--color-snow))] dark:fill-[rgb(var(--color-polar))]"
               stroke="rgb(var(--color-swan))"
               strokeWidth="2"
             />
-            <path d="M2 0 L14 0" stroke="rgb(var(--color-polar))" strokeWidth="2.5" />
+            <path
+              d="M2 0 L14 0"
+              className="stroke-[rgb(var(--color-snow))] dark:stroke-[rgb(var(--color-polar))]"
+              strokeWidth="2.5"
+            />
           </svg>
         </motion.div>
       )}
@@ -133,6 +137,7 @@ export function LessonNode({
 
         <motion.button
           type="button"
+          data-lesson-node-interactive="true"
           whileHover={!isLocked ? { scale: 1.04 } : undefined}
           whileTap={{ y: 4 }}
           onClick={onToggle}
@@ -140,7 +145,7 @@ export function LessonNode({
           className="relative w-[70px] h-[65px] rounded-full flex items-center justify-center cursor-pointer focus:outline-none focus:ring-4 focus:ring-[#84D8FF] overflow-visible"
           style={{
             backgroundColor: bg,
-            boxShadow: `0 6px 0 ${lip}`,
+            boxShadow: `0 7px 0 ${lip}`,
           }}
         >
           {/* Glossy crescent shine on active/completed nodes */}
@@ -171,6 +176,7 @@ export function LessonNode({
       <AnimatePresence>
         {isOpen && (
           <motion.div
+            data-lesson-node-interactive="true"
             initial={{ opacity: 0, y: -6, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.96 }}
