@@ -94,7 +94,7 @@ export function TopStatsBar({
   const todayDayIdx = new Date().getDay();
 
   return (
-    <div className="flex items-center justify-between gap-2 w-full relative flex-nowrap whitespace-nowrap">
+    <div className="flex items-center justify-between gap-2 w-full relative flex-nowrap whitespace-nowrap px-1">
       {/* 1. Course Flag Trigger + Hover Popover */}
       <div
         className="relative"
@@ -104,14 +104,14 @@ export function TopStatsBar({
         <button
           type="button"
           onClick={() => setActivePopover((p) => (p === "course" ? null : "course"))}
-          className={`flex items-center gap-2 px-1 py-1.5 rounded-xl transition-colors cursor-pointer ${
+          className={`flex items-center gap-2 px-1.5 py-1.5 rounded-xl transition-colors cursor-pointer ${
             activePopover === "course"
               ? "bg-[rgb(var(--color-polar))]"
               : "hover:bg-[rgb(var(--color-polar))]"
           }`}
           aria-label="My Courses"
         >
-          <SpanishFlagIcon className="w-8 h-6" />
+          <SpanishFlagIcon className="w-9 h-[26px]" />
         </button>
 
         <AnimatePresence>

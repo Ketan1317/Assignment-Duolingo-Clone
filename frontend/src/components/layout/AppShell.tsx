@@ -39,11 +39,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen w-full flex flex-col md:flex-row bg-[rgb(var(--color-snow))]">
       {/* Left Navigation Sidebar (Desktop 256px / Tablet 80px) */}
-      <aside className="hidden md:flex flex-col w-20 min-[1054px]:w-[256px] shrink-0 border-r-2 border-[rgb(var(--color-swan))] sticky top-0 h-screen px-3 min-[1054px]:px-4 py-6">
+      <aside className="hidden md:flex flex-col w-20 min-[1054px]:w-[256px] shrink-0 border-r-2 border-[rgb(var(--color-swan))] sticky top-0 h-screen px-3 min-[1054px]:px-4 py-7">
         <Link
           href="/learn"
           aria-label="Learning path"
-          className="px-3 mb-6 flex items-center justify-center min-[1054px]:justify-start"
+          className="px-4 mb-6 flex items-center justify-center min-[1054px]:justify-start"
         >
           <span
             className="text-[32px] leading-none font-bold tracking-tight text-[#58CC02] hidden min-[1054px]:inline"
@@ -59,7 +59,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </span>
         </Link>
 
-        <nav className="flex flex-col gap-1.5 flex-1">
+        <nav className="flex flex-col gap-2 flex-1">
           {NAV_ITEMS.map((item) => {
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
             const isProfile = item.icon === "profile";
@@ -70,7 +70,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 aria-label={item.label}
                 aria-current={active ? "page" : undefined}
                 onClick={() => setMoreOpen(false)}
-                className={`flex items-center justify-center min-[1054px]:justify-start gap-4 px-3.5 h-[50px] rounded-xl border-2 font-extrabold text-[14px] uppercase tracking-[0.06em] transition-colors ${
+                className={`flex items-center justify-center min-[1054px]:justify-start gap-5 px-4 h-[52px] rounded-xl border-2 font-extrabold text-[15px] uppercase tracking-[0.06em] transition-colors ${
                   active
                     ? "bg-[rgb(var(--color-iguana))] border-[rgb(var(--color-sky-border))] text-[rgb(var(--color-macaw))]"
                     : "border-transparent text-[rgb(var(--color-wolf))] hover:bg-[rgb(var(--color-polar))]"
@@ -101,7 +101,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-label="More navigation"
               aria-expanded={moreOpen}
               onClick={() => setMoreOpen((v) => !v)}
-              className={`w-full flex items-center justify-center min-[1054px]:justify-start gap-4 px-3.5 h-[50px] rounded-xl border-2 font-extrabold text-[14px] uppercase tracking-[0.06em] transition-colors cursor-pointer ${
+              className={`w-full flex items-center justify-center min-[1054px]:justify-start gap-5 px-4 h-[52px] rounded-xl border-2 font-extrabold text-[15px] uppercase tracking-[0.06em] transition-colors cursor-pointer ${
                 pathname === "/settings" || moreOpen
                   ? "bg-[rgb(var(--color-iguana))] border-[rgb(var(--color-sky-border))] text-[rgb(var(--color-macaw))]"
                   : "border-transparent text-[rgb(var(--color-wolf))] hover:bg-[rgb(var(--color-polar))]"
@@ -142,20 +142,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
       </aside>
 
-      <main className="flex-1 min-w-0">
-        {/* Mobile & Tablet Top Stats Bar */}
-        <header className="min-[1054px]:hidden sticky top-0 z-30 bg-[rgb(var(--color-snow))] border-b-2 border-[rgb(var(--color-swan))] px-4 py-2.5">
-          <TopStatsBar user={me} showThemeToggle />
-        </header>
+      <div className="flex-1 min-w-0 flex flex-col min-[1054px]:flex-row min-[1054px]:justify-center min-[1054px]:gap-8 min-[1360px]:gap-12 min-[1054px]:px-5 min-[1360px]:px-6">
+        <main className="flex-1 min-w-0 max-w-[600px] mx-auto min-[1054px]:mx-0 w-full">
+          {/* Mobile & Tablet Top Stats Bar */}
+          <header className="min-[1054px]:hidden sticky top-0 z-30 bg-[rgb(var(--color-snow))] border-b-2 border-[rgb(var(--color-swan))] px-4 py-2.5">
+            <TopStatsBar user={me} showThemeToggle />
+          </header>
 
-        {/* Center Content Column */}
-        <div className="px-4 sm:px-6 py-5 min-[1054px]:pt-6 pb-24 md:pb-10">
-          <div className="max-w-[600px] mx-auto">{children}</div>
-        </div>
-      </main>
+          {/* Center Content Column */}
+          <div className="max-[1053px]:px-4 sm:max-[1053px]:px-6 py-5 min-[1054px]:py-6 pb-24 md:pb-10">
+            {children}
+          </div>
+        </main>
 
-      {/* Right Rail (Desktop >= 1054px) */}
-      <RightRail user={me} leaderboard={leaderboard} />
+        {/* Right Rail (Desktop >= 1054px) */}
+        <RightRail user={me} leaderboard={leaderboard} />
+      </div>
 
       {/* Mobile Bottom Tab Navigation */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-[rgb(var(--color-snow))] border-t-2 border-[rgb(var(--color-swan))] flex items-center justify-around px-2">
