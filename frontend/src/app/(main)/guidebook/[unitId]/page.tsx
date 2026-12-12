@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { ArrowLeft, Volume2 } from "lucide-react";
 import React from "react";
 
-import { CompanionCharacter, DuoMascot } from "@/components/icons/DuoIcons";
+import { CompanionCharacter, MascotWithConfetti } from "@/components/icons/DuoIcons";
 import { LoadError } from "@/components/ui/LoadError";
 import { useMeQuery } from "@/features/gamification/hooks";
 import { useLearningPathQuery } from "@/features/path/hooks";
@@ -64,10 +64,10 @@ export default function GuidebookPage() {
       <div className="flex flex-col sm:flex-row items-center gap-6 py-4 border-b-2 border-[rgb(var(--color-swan))]">
         <div className="flex flex-col items-center shrink-0">
           {unit.order_index === 1 ? (
-            <DuoMascot mood="happy" size={112} className="relative z-10" />
+            <MascotWithConfetti size={118} className="relative z-10" />
           ) : (
             <CompanionCharacter
-              variant={unit.order_index === 2 ? "zari" : "oscar"}
+              variant={unit.order_index === 2 ? "lily" : "oscar"}
               size={112}
               className="relative z-10"
             />

@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { HelpCircle, LogOut, Moon, Settings, Sun, X } from "lucide-react";
 import React, { useEffect, useState } from "react";
 
-import { NavIcon, TimedBlitzBadgeIcon } from "@/components/icons/DuoIcons";
+import { DuolingoWordmark, NavIcon, TimedBlitzBadgeIcon } from "@/components/icons/DuoIcons";
 import { RightRail } from "@/components/layout/RightRail";
 import { TopStatsBar } from "@/components/layout/TopStatsBar";
 import { Modal } from "@/components/ui/Modal";
@@ -59,28 +59,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen w-full flex flex-col md:flex-row bg-[rgb(var(--color-snow))]">
-      {/* Left Navigation Sidebar (Desktop 288-324px / Tablet 80px) */}
-      <aside className="hidden md:flex flex-col w-20 min-[1054px]:w-[276px] min-[1280px]:w-[296px] min-[1440px]:w-[312px] min-[1536px]:w-[324px] shrink-0 border-r-2 border-[rgb(var(--color-swan))] sticky top-0 z-30 h-screen px-3 min-[1054px]:px-5 py-7">
+      {/* Left Navigation Sidebar (Desktop 232-258px / Tablet 80px) */}
+      <aside className="hidden md:flex flex-col w-20 min-[1054px]:w-[232px] min-[1280px]:w-[248px] min-[1536px]:w-[258px] shrink-0 border-r-2 border-[rgb(var(--color-swan))] sticky top-0 z-30 h-screen px-3 min-[1054px]:px-4 py-6">
         <Link
           href="/learn"
           aria-label="Learning path"
-          className="px-4 mb-7 flex items-center justify-center min-[1054px]:justify-start"
+          className="px-3.5 mb-6 flex items-center justify-center min-[1054px]:justify-start"
         >
+          <DuolingoWordmark className="hidden min-[1054px]:inline-flex" />
           <span
-            className="text-[34px] min-[1280px]:text-[37px] leading-none font-bold tracking-tight text-[#58CC02] hidden min-[1054px]:inline"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            duolingo
-          </span>
-          <span
-            className="text-2xl font-bold text-[#58CC02] min-[1054px]:hidden"
+            className="text-xl font-bold text-[#58CC02] min-[1054px]:hidden"
             style={{ fontFamily: "var(--font-display)" }}
           >
             duo
           </span>
         </Link>
 
-        <nav className="flex flex-col gap-2.5 flex-1">
+        <nav className="flex flex-col gap-1.5 flex-1">
           {NAV_ITEMS.map((item) => {
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
             const isProfile = item.icon === "profile";
@@ -91,7 +86,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 aria-label={item.label}
                 aria-current={active ? "page" : undefined}
                 onClick={() => setMoreOpen(false)}
-                className={`flex items-center justify-center min-[1054px]:justify-start gap-5 px-4 h-[56px] min-[1280px]:h-[60px] rounded-2xl border-2 font-extrabold text-[16px] min-[1280px]:text-[17px] min-[1536px]:text-[18px] uppercase tracking-[0.06em] transition-colors ${
+                className={`flex items-center justify-center min-[1054px]:justify-start gap-4 px-3.5 h-[46px] min-[1280px]:h-[48px] rounded-xl border-2 font-extrabold text-[13.5px] min-[1280px]:text-[14px] uppercase tracking-[0.05em] transition-colors ${
                   active
                     ? "bg-[rgb(var(--color-iguana))] border-[rgb(var(--color-sky-border))] text-[rgb(var(--color-macaw))]"
                     : "border-transparent text-[rgb(var(--color-wolf))] hover:bg-[rgb(var(--color-polar))]"
@@ -99,7 +94,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               >
                 {isProfile ? (
                   <span
-                    className={`w-8 h-8 min-[1280px]:w-9 min-[1280px]:h-9 rounded-full border-2 border-dashed flex items-center justify-center text-sm font-black shrink-0 ${
+                    className={`w-7 h-7 rounded-full border-2 border-dashed flex items-center justify-center text-xs font-black shrink-0 ${
                       active
                         ? "border-[rgb(var(--color-macaw))] text-[rgb(var(--color-macaw))]"
                         : "border-[rgb(var(--color-hare))] text-[rgb(var(--color-wolf))]"
@@ -108,10 +103,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     {initial}
                   </span>
                 ) : (
-                  <NavIcon
-                    name={item.icon}
-                    className="w-8 h-8 min-[1280px]:w-9 min-[1280px]:h-9 shrink-0"
-                  />
+                  <NavIcon name={item.icon} className="w-7 h-7 shrink-0" />
                 )}
                 <span className="hidden min-[1054px]:inline">{item.label}</span>
               </Link>
@@ -125,16 +117,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-label="More navigation"
               aria-expanded={moreOpen}
               onClick={() => setMoreOpen((v) => !v)}
-              className={`w-full flex items-center justify-center min-[1054px]:justify-start gap-5 px-4 h-[56px] min-[1280px]:h-[60px] rounded-2xl border-2 font-extrabold text-[16px] min-[1280px]:text-[17px] min-[1536px]:text-[18px] uppercase tracking-[0.06em] transition-colors cursor-pointer ${
+              className={`w-full flex items-center justify-center min-[1054px]:justify-start gap-4 px-3.5 h-[46px] min-[1280px]:h-[48px] rounded-xl border-2 font-extrabold text-[13.5px] min-[1280px]:text-[14px] uppercase tracking-[0.05em] transition-colors cursor-pointer ${
                 pathname === "/settings" || moreOpen
                   ? "bg-[rgb(var(--color-iguana))] border-[rgb(var(--color-sky-border))] text-[rgb(var(--color-macaw))]"
                   : "border-transparent text-[rgb(var(--color-wolf))] hover:bg-[rgb(var(--color-polar))]"
               }`}
             >
-              <NavIcon
-                name="settings"
-                className="w-8 h-8 min-[1280px]:w-9 min-[1280px]:h-9 shrink-0"
-              />
+              <NavIcon name="settings" className="w-7 h-7 shrink-0" />
               <span className="hidden min-[1054px]:inline">More</span>
             </button>
 
@@ -207,7 +196,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
       </aside>
 
-      <div className="flex-1 min-w-0 flex flex-col min-[1054px]:flex-row min-[1054px]:gap-7 min-[1280px]:gap-9 min-[1536px]:gap-12 min-[1054px]:px-6 min-[1280px]:px-9">
+      <div className="flex-1 min-w-0 flex flex-col min-[1054px]:flex-row min-[1054px]:gap-6 min-[1280px]:gap-8 min-[1054px]:px-5 min-[1280px]:px-8">
         <main className="flex-1 min-w-0 w-full">
           {/* Mobile & Tablet Top Stats Bar */}
           <header className="min-[1054px]:hidden sticky top-0 z-30 bg-[rgb(var(--color-snow))] border-b-2 border-[rgb(var(--color-swan))] px-4 py-2.5">
@@ -215,7 +204,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </header>
 
           {/* Center Content Column */}
-          <div className="max-[1053px]:px-4 sm:max-[1053px]:px-6 py-5 min-[1054px]:py-7 pb-24 md:pb-10">
+          <div className="max-[1053px]:px-4 sm:max-[1053px]:px-6 py-5 min-[1054px]:py-6 pb-24 md:pb-10">
             {children}
           </div>
         </main>
