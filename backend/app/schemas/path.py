@@ -2,6 +2,10 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from app.schemas.lesson import LessonType
+
+LessonNodeStatus = Literal["locked", "available", "completed"]
+
 
 class LessonNodeOut(BaseModel):
     id: int
@@ -9,9 +13,9 @@ class LessonNodeOut(BaseModel):
     order_index: int
     global_order: int
     title: str
-    lesson_type: Literal["standard", "chest", "legendary"]
+    lesson_type: LessonType
     xp_reward: int
-    status: Literal["locked", "available", "completed"]
+    status: LessonNodeStatus
     best_accuracy: int
     crown_level: int
 
@@ -32,6 +36,8 @@ class SkillPathOut(BaseModel):
 class UnitPathOut(BaseModel):
     id: int
     order_index: int
+    level: int
+    chapter: int
     title: str
     subtitle: str
     theme_color: str
@@ -47,4 +53,5 @@ class LearningPathResponse(BaseModel):
     course_code: str
     course_title: str
     flag_code: str
+    current_level: int
     units: list[UnitPathOut]

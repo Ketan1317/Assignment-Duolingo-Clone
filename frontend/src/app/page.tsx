@@ -1,3 +1,5 @@
+import { ArrowRight, Globe2 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 
 import { CourseCarousel, LandingHeader } from "@/components/landing/LandingChrome";
@@ -15,101 +17,131 @@ import {
 
 import styles from "./landing.module.css";
 
-export const metadata = { title: "Duolingo — Unofficial learning demo" };
-
 const FEATURES = [
   {
     title: "free. fun. effective.",
-    description:
-      "Build real language skills with quick, bite-sized lessons. Earn points, unlock new levels, and make learning a fun part of your everyday routine.",
+    description: (
+      <>
+        Learning with Duolingo is fun, and{" "}
+        <a className={styles.researchLink} href="https://www.duolingo.com/efficacy">
+          research shows that it works
+        </a>
+        ! With quick, bite-sized lessons, you’ll earn points and unlock new levels while gaining
+        real-world communication skills.
+      </>
+    ),
     Illustration: LessonIllustration,
   },
   {
-    title: "backed by smart learning",
+    title: "backed by science",
     description:
-      "Practice reading, writing, listening, and speaking through interactive exercises designed to help you build practical language skills, one lesson at a time.",
+      "We use a combination of research-backed teaching methods and delightful content to create courses that effectively teach reading, writing, listening, and speaking skills!",
     Illustration: ScienceIllustration,
   },
   {
     title: "stay motivated",
     description:
-      "Build a daily learning habit with streaks, rewards, exciting challenges, and friendly reminders that keep you coming back.",
+      "We make it easy to form a habit of language learning with game-like features, fun challenges, and reminders from our friendly mascot, Duo the owl.",
     Illustration: MotivationIllustration,
   },
   {
     title: "personalized learning",
     description:
-      "Follow your learning path, practice challenging topics, and progress at a pace that works for you.",
+      "Combining the best of AI and language science, lessons are tailored to help you learn at just the right level and pace.",
     Illustration: PathIllustration,
   },
 ];
 
-const FOOTER_GROUPS = [
-  {
-    title: "About us",
-    links: [
-      ["About the platform", "#about-demo"],
-      ["Our approach", "#our-approach"],
-      ["Learning experience", "#anywhere"],
-    ],
-  },
-  {
-    title: "Learn",
-    links: [
-      ["Spanish", "/learn"],
-      ["Language courses", "#landing-courses"],
-      ["Practice", "/practice"],
-      ["Learning path", "/learn"],
-    ],
-  },
-  {
-    title: "Features",
-    links: [
-      ["Leaderboards", "/leaderboard"],
-      ["Achievements", "/profile"],
-      ["Daily quests", "/quests"],
-      ["Legendary challenges", "/learn"],
-      ["Super", "#super"],
-    ],
-  },
-  {
-    title: "Help and support",
-    links: [
-      ["Help center", "/help"],
-      ["FAQs", "/help"],
-    ],
-  },
-  {
-    title: "Privacy and terms",
-    links: [],
-    unavailable: ["Privacy policy", "Terms of use", "Community guidelines"],
-  },
-  {
-    title: "Project",
-    links: [["GitHub", "https://github.com/Ketan1317/Assignment-Duolingo-Clone"]],
-  },
+type FooterGroup = {
+  title: string;
+  items: Array<[label: string, href?: string]>;
+};
+
+const FOOTER_COLUMNS: FooterGroup[][] = [
+  [
+    {
+      title: "About us",
+      items: [
+        ["Courses", "#landing-courses"],
+        ["Mission"],
+        ["Approach", "#our-approach"],
+        ["Efficacy"],
+        ["Duolingo Handbook"],
+        ["Research"],
+        ["Careers"],
+        ["Store"],
+        ["Press"],
+        ["Investors"],
+        ["Contact us"],
+      ],
+    },
+  ],
+  [
+    {
+      title: "Products",
+      items: [
+        ["Duolingo", "/learn"],
+        ["Duolingo for Schools"],
+        ["Duolingo English Test", "#english-test"],
+        ["Podcast"],
+        ["Duolingo for Business"],
+        ["Super Duolingo", "#super"],
+        ["Gift Super Duolingo"],
+        ["Duolingo Max"],
+      ],
+    },
+  ],
+  [
+    {
+      title: "Apps",
+      items: [["Duolingo for Android"], ["Duolingo for iOS"]],
+    },
+  ],
+  [
+    {
+      title: "Help and support",
+      items: [
+        ["Duolingo FAQs", "/help"],
+        ["Schools FAQs"],
+        ["Duolingo English Test FAQs"],
+        ["Status"],
+      ],
+    },
+  ],
+  [
+    {
+      title: "Privacy and terms",
+      items: [
+        ["Community guidelines"],
+        ["Terms"],
+        ["Privacy"],
+        ["Do Not Sell or Share My Personal Information"],
+      ],
+    },
+    {
+      title: "Social",
+      items: [["Blog"], ["Instagram"], ["TikTok"], ["Twitter"], ["YouTube"], ["LinkedIn"]],
+    },
+  ],
 ];
 
 function LandingFooter() {
   return (
     <footer className={styles.footer} id="about-demo">
       <div className={styles.footerGrid}>
-        {FOOTER_GROUPS.map(({ title, links, unavailable }) => (
-          <nav key={title} aria-label={title}>
-            <h2>{title}</h2>
-            <ul>
-              {links.map(([label, href]) => (
-                <li key={label}>
-                  <Link href={href}>{label}</Link>
-                </li>
-              ))}
-              {unavailable?.map((label) => (
-                <li key={label}>
-                  {label} <small>Demo only</small>
-                </li>
-              ))}
-            </ul>
-          </nav>
+        {FOOTER_COLUMNS.map((groups) => (
+          <div key={groups[0].title} className={styles.footerColumn}>
+            {groups.map(({ title, items }) => (
+              <section key={title} aria-label={title}>
+                <h2>{title}</h2>
+                <ul>
+                  {items.map(([label, href]) => (
+                    <li key={label}>{href ? <Link href={href}>{label}</Link> : label}</li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
         ))}
       </div>
       <div className={styles.footerEnd}>
@@ -130,13 +162,10 @@ export default function HomePage() {
             <HeroIllustration />
           </div>
           <div className={styles.heroCopy}>
-            <h1 id="hero-title">The most fun way to learn Spanish!</h1>
+            <h1 id="hero-title">The most fun way to learn languages, chess, and more!</h1>
             <div id="landing-hero-actions" className={styles.actions}>
               <Link href="/learn" className={styles.primary}>
                 Get started
-              </Link>
-              <Link href="/learn" className={styles.secondary}>
-                I already have an account
               </Link>
             </div>
           </div>
@@ -158,14 +187,23 @@ export default function HomePage() {
         </div>
 
         <section id="anywhere" className={styles.anywhere} aria-labelledby="anywhere-title">
+          <Image
+            src="/landing/anywhere-collage.svg"
+            alt=""
+            fill
+            sizes="100vw"
+            className={styles.anywhereCollage}
+          />
           <div className={styles.centered}>
             <h2 id="anywhere-title">
               learn anytime,
               <br />
               anywhere
             </h2>
-            <Link href="/learn" className={styles.secondary}>
-              Learn on the web
+            <Link href="/learn" className={`${styles.secondary} ${styles.webButton}`}>
+              <Globe2 aria-hidden="true" size={20} />
+              <span>Learn on the web</span>
+              <ArrowRight aria-hidden="true" size={17} />
             </Link>
           </div>
           <div className={styles.anywhereArt}>
@@ -177,27 +215,36 @@ export default function HomePage() {
           <div className={styles.feature}>
             <SuperIllustration />
             <div className={styles.featureCopy}>
-              <p className={styles.superEyebrow}>Power up with</p>
-              <h2 id="super-title">Super</h2>
-              <Link href="/shop" className={styles.secondary}>
-                Explore Super
+              <h2 id="super-title">
+                <Image
+                  src="/landing/super-wordmark.svg"
+                  alt="Power up with Super Duolingo"
+                  width={606}
+                  height={88}
+                  className={styles.superWordmark}
+                />
+              </h2>
+              <Link href="/shop" className={styles.secondary} aria-describedby="super-demo">
+                Try 1 week free
               </Link>
-              <p className={styles.note}>Demo only · Subscriptions are unavailable.</p>
+              <p id="super-demo" className={styles.note}>
+                Demo only · Free trials are unavailable.
+              </p>
             </div>
           </div>
         </section>
 
         <section id="english-test" className={styles.feature} aria-labelledby="test-title">
           <div className={styles.featureCopy}>
-            <h2 id="test-title">english proficiency test</h2>
+            <h2 id="test-title">duolingo english test</h2>
             <p>
-              Explore your English language skills through a convenient assessment experience
-              designed around reading, listening, and comprehension.
+              Our convenient, fast, and affordable English test integrates the latest assessment
+              science and AI — empowering anyone to accurately test their English where and when
+              they’re at their best.
             </p>
-            <details className={styles.testDetails}>
-              <summary className={styles.secondary}>Explore the test</summary>
-              <p>This is a demo preview. Test registration and certification are unavailable.</p>
-            </details>
+            <a href="https://englishtest.duolingo.com/en" className={styles.secondary}>
+              Certify your English
+            </a>
           </div>
           <div className={styles.featureArt}>
             <TestIllustration />

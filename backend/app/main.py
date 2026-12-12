@@ -8,8 +8,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
 from app.core.config import settings
-from app.core.database import Base, SessionLocal, engine
+from app.core.constants import SPEECH_MAX_REQUEST_BYTES
+from app.core.database import SessionLocal
 from app.core.errors import register_exception_handlers
+from app.core.middleware import SpeechUploadLimitMiddleware
+from app.core.rate_limit import LearnerRateLimitMiddleware
 from app.routers import gamification, health, lesson, me, path
 from app.seed import seed_database
 
@@ -22,7 +25,6 @@ logger = logging.getLogger("duolingo.app")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    Base.metadata.create_all(bind=engine)
     if settings.auto_seed:
         with SessionLocal() as db:
             seed_database(db)
@@ -36,6 +38,8 @@ app = FastAPI(
 )
 
 app.add_middleware(GZipMiddleware, minimum_size=500)
+app.add_middleware(SpeechUploadLimitMiddleware, max_body_bytes=SPEECH_MAX_REQUEST_BYTES)
+app.add_middleware(LearnerRateLimitMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,
@@ -55,6 +59,8 @@ async def request_context_middleware(request: Request, call_next):
     response = await call_next(request)
     duration_ms = round((time.perf_counter() - start) * 1000, 2)
     response.headers["X-Request-Id"] = request_id
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
     logger.info(
         "method=%s path=%s status=%s duration_ms=%s request_id=%s",
         request.method,

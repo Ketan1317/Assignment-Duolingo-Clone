@@ -2,6 +2,7 @@ from app.models.course import Course, Exercise, ExerciseOption, Lesson, Skill, U
 from app.models.gamification import (
     Achievement,
     DailyActivity,
+    SpeechDailyUsage,
     SystemClockState,
     UserAchievement,
     XpTransaction,
@@ -19,6 +20,7 @@ __all__ = [
     "Lesson",
     "LessonSession",
     "Skill",
+    "SpeechDailyUsage",
     "SystemClockState",
     "Unit",
     "User",

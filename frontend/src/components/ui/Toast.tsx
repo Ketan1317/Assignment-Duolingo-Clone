@@ -8,7 +8,7 @@ import { useUiStore } from "@/stores/uiStore";
 const TONE_CLASSES: Record<string, string> = {
   green: "bg-[rgb(var(--color-owl))] border-[rgb(var(--color-tree-frog))] text-white",
   blue: "bg-[rgb(var(--color-macaw))] border-[rgb(var(--color-whale))] text-white",
-  gold: "bg-[rgb(var(--color-bee))] border-[rgb(var(--color-fox))] text-[#3C3C3C]",
+  gold: "bg-[rgb(var(--color-bee))] border-[rgb(var(--color-fox))] text-[#777777]",
   red: "bg-[rgb(var(--color-cardinal))] border-[rgb(var(--color-fire-ant))] text-white",
 };
 

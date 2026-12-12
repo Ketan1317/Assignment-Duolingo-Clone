@@ -35,6 +35,25 @@ class DailyActivity(Base):
     goal_met: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
 
+class SpeechDailyUsage(Base):
+    """Global daily Deepgram request budget."""
+
+    __tablename__ = "speech_daily_usage"
+    __table_args__ = (CheckConstraint("request_count >= 0", name="ck_speech_daily_usage_count"),)
+
+    usage_date: Mapped[date] = mapped_column(Date, primary_key=True)
+    request_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class LearnerSpeechDailyUsage(Base):
+    __tablename__ = "learner_speech_daily_usage"
+    __table_args__ = (CheckConstraint("request_count >= 0", name="ck_learner_speech_count"),)
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    usage_date: Mapped[date] = mapped_column(Date, primary_key=True)
+    request_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
 class XpTransaction(Base):
     """Immutable XP ledger preventing duplicate session XP awards."""
 

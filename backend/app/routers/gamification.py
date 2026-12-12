@@ -29,10 +29,7 @@ def refill_hearts_route(
     user: User = Depends(get_current_learner),
     hearts_service: HeartsService = Depends(get_hearts_service),
 ) -> HeartRefillResponse:
-    if payload.method == "gems":
-        next_heart_at = hearts_service.refill_with_gems(user, gem_cost=REFILL_GEM_COST)
-    else:
-        next_heart_at = hearts_service.restore_one_heart(user)
+    next_heart_at = hearts_service.refill(user, payload.method, gem_cost=REFILL_GEM_COST)
 
     return HeartRefillResponse(
         hearts=user.hearts,

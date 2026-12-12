@@ -43,19 +43,18 @@ class GamificationService:
         self._clock = clock
         self._environment = environment
 
-    def get_summary(self, user: User, commit_if_changed: bool = True) -> UserSummary:
-        next_heart_at = self._hearts.regenerate_if_due(user)
+    def get_summary(self, user: User) -> UserSummary:
+        hearts, _, next_heart_at = self._hearts.preview_regeneration(user)
         today = self._clock.today_for_tz(user.timezone)
         daily = self._gamification_repo.get_daily_activity(user.id, today)
         daily_xp = daily.xp_earned if daily else 0
-        if commit_if_changed:
-            self._db.commit()
         return self._to_summary(
             user,
             daily_xp,
             daily.lessons_completed if daily else 0,
             daily.best_accuracy if daily else 0,
             next_heart_at,
+            hearts=hearts,
         )
 
     def weekly_xp(self, user: User) -> int:
@@ -70,6 +69,7 @@ class GamificationService:
         daily_lessons: int,
         daily_best_accuracy: int,
         next_heart_at: datetime | None,
+        hearts: int | None = None,
     ) -> UserSummary:
         return UserSummary(
             id=user.id,
@@ -87,13 +87,16 @@ class GamificationService:
             current_streak=user.current_streak,
             longest_streak=user.longest_streak,
             last_activity_date=user.last_activity_date,
-            hearts=user.hearts,
+            hearts=user.hearts if hearts is None else hearts,
             max_hearts=user.max_hearts,
             next_heart_at=next_heart_at,
             gems=user.gems,
             league_name=user.league_name,
             timezone=user.timezone,
             sound_enabled=user.sound_enabled,
+            animations_enabled=user.animations_enabled,
+            motivational_messages_enabled=user.motivational_messages_enabled,
+            listening_exercises_enabled=user.listening_exercises_enabled,
         )
 
     def update_settings(self, user: User, payload: UserSettingsUpdate) -> UserSummary:
@@ -101,6 +104,12 @@ class GamificationService:
             user.daily_xp_goal = payload.daily_xp_goal
         if payload.sound_enabled is not None:
             user.sound_enabled = payload.sound_enabled
+        if payload.animations_enabled is not None:
+            user.animations_enabled = payload.animations_enabled
+        if payload.motivational_messages_enabled is not None:
+            user.motivational_messages_enabled = payload.motivational_messages_enabled
+        if payload.listening_exercises_enabled is not None:
+            user.listening_exercises_enabled = payload.listening_exercises_enabled
         if payload.timezone is not None:
             user.timezone = payload.timezone
 
@@ -111,14 +120,14 @@ class GamificationService:
 
         self._db.commit()
         self._user_repo.refresh(user)
-        return self.get_summary(user, commit_if_changed=False)
+        return self.get_summary(user)
 
     def update_avatar(self, user: User, payload: AvatarConfig) -> UserSummary:
         """Persist validated custom character avatar configuration for the learner."""
         user.avatar_config_json = payload.model_dump_json()
         self._db.commit()
         self._user_repo.refresh(user)
-        return self.get_summary(user, commit_if_changed=False)
+        return self.get_summary(user)
 
     def record_completion_rewards(
         self,
@@ -147,21 +156,21 @@ class GamificationService:
                 )
             )
 
-        user.total_xp += total_award
-        user.weekly_xp += total_award
-
-        daily = self._gamification_repo.get_or_create_daily_activity(user.id, today)
-        daily.xp_earned += total_award
-        daily.lessons_completed += 1
-        daily.best_accuracy = max(daily.best_accuracy, accuracy_percent)
-        daily.goal_met = daily.xp_earned >= user.daily_xp_goal
+        self._user_repo.add_xp(user, total_award)
+        daily_xp, daily_goal_met = self._gamification_repo.record_daily_completion(
+            user_id=user.id,
+            activity_date=today,
+            xp_earned=total_award,
+            accuracy_percent=accuracy_percent,
+            daily_xp_goal=user.daily_xp_goal,
+        )
 
         streak_incremented = self._streak.apply_completion(user, today)
         self._user_repo.flush()
-        return streak_incremented, daily.xp_earned, daily.goal_met
+        return streak_incremented, daily_xp, daily_goal_met
 
     def get_profile(self, user: User) -> ProfileResponse:
-        next_heart_at = self._hearts.regenerate_if_due(user)
+        hearts, _, next_heart_at = self._hearts.preview_regeneration(user)
         today = self._clock.today_for_tz(user.timezone)
         daily = self._gamification_repo.get_daily_activity(user.id, today)
         summary = self._to_summary(
@@ -170,6 +179,7 @@ class GamificationService:
             daily.lessons_completed if daily else 0,
             daily.best_accuracy if daily else 0,
             next_heart_at,
+            hearts=hearts,
         )
 
         lessons_completed = self._user_repo.count_completed_lessons(user.id)
@@ -193,7 +203,6 @@ class GamificationService:
             )
 
         achievements = self._achievements.list_user_achievements(user)
-        self._db.commit()
         return ProfileResponse(
             user=summary,
             joined_on=user.created_at.date(),

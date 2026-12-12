@@ -14,17 +14,11 @@ import {
   X,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import React, { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import React, { useCallback, useEffect, useReducer, useRef } from "react";
 
-import {
-  DuoMascot,
-  HeartIcon,
-  LightningBoltIcon,
-  StreakFlameIcon,
-  TargetBullseyeIcon,
-} from "@/components/icons/DuoIcons";
+import { DuoMascot, HeartIcon } from "@/components/icons/DuoIcons";
 import { OutOfHeartsModal } from "@/components/modals/OutOfHeartsModal";
-import { LessonReviewModal } from "@/components/lesson/LessonReviewModal";
+import { LessonCompletionScreen } from "@/components/lesson/LessonCompletionScreen";
 import { Button } from "@/components/ui/Button";
 import { MascotLoader } from "@/components/ui/MascotLoader";
 import { Modal } from "@/components/ui/Modal";
@@ -40,37 +34,25 @@ import { triggerCelebration } from "@/lib/confetti";
 import { playCelebrationFanfare, playCorrectChime, playWrongTone } from "@/lib/sound";
 import { useUiStore } from "@/stores/uiStore";
 
-function AnimatedXpCounter({ target }: { target: number }) {
-  const [display, setDisplay] = useState(0);
-  useEffect(() => {
-    let frame = 0;
-    const steps = 18;
-    const id = setInterval(() => {
-      frame += 1;
-      setDisplay(Math.round((target * frame) / steps));
-      if (frame >= steps) clearInterval(id);
-    }, 28);
-    return () => clearInterval(id);
-  }, [target]);
-  return <span>+{display}</span>;
-}
-
 export function LessonPlayer({
   mode,
   lessonId,
   timed = false,
   legendary = false,
+  levelJump = false,
 }: {
   mode: "standard" | "practice" | "listening";
   lessonId?: number;
   timed?: boolean;
   legendary?: boolean;
+  levelJump?: boolean;
 }) {
   const router = useRouter();
   const pushToast = useUiStore((s) => s.pushToast);
 
   const { data: me } = useMeQuery();
   const soundEnabled = me?.sound_enabled ?? true;
+  const motivationalMessagesEnabled = me?.motivational_messages_enabled ?? true;
   const { submitAnswer, completeAttempt } = useLessonMutations();
 
   const finishAttempt = completeAttempt.mutateAsync;
@@ -169,7 +151,7 @@ export function LessonPlayer({
             ? await lessonApi.startListening()
             : mode === "practice"
               ? await lessonApi.startPractice(timed)
-              : await lessonApi.startLesson(lessonId!, legendary);
+              : await lessonApi.startLesson(lessonId!, legendary, levelJump);
 
         deadlineRef.current =
           started.time_limit_seconds == null
@@ -209,7 +191,7 @@ export function LessonPlayer({
     }
 
     void init();
-  }, [finishAttempt, legendary, lessonId, mode, queueStorageKey, storageKey, timed]);
+  }, [finishAttempt, legendary, lessonId, levelJump, mode, queueStorageKey, storageKey, timed]);
 
   useEffect(() => {
     if (
@@ -435,7 +417,13 @@ export function LessonPlayer({
   }, [handleCheck, handleContinue, state.currentAnswer, state.phase, state.quitConfirmOpen]);
 
   if (state.phase === "loading") {
-    return <MascotLoader label="Loading lesson…" fullScreen tip="After a lesson, write down a few Spanish phrases from memory." />;
+    return (
+      <MascotLoader
+        label="Loading lesson…"
+        fullScreen
+        tip="After a lesson, write down a few Spanish phrases from memory."
+      />
+    );
   }
 
   if (state.initError) {
@@ -511,126 +499,19 @@ export function LessonPlayer({
   }
 
   if (state.phase === "finished" && state.completion) {
-    const completion = state.completion;
-    let completionTitle = "Lesson Complete!";
-    if (listening) completionTitle = "Listening Challenge Complete!";
-    else if (legendary) completionTitle = "Legendary Earned!";
-    else if (timed) completionTitle = "XP Blitz Complete!";
-    else if (mode === "practice") {
-      completionTitle = completion.hearts_restored > 0 ? "Heart Restored!" : "Practice Complete!";
-    }
-    const accuracyTag =
-      completion.accuracy_percent === 100
-        ? "AMAZING!"
-        : completion.accuracy_percent >= 80
-          ? "GREAT!"
-          : "NICE!";
-
     return (
-      <div className="min-h-dvh flex flex-col justify-between bg-[rgb(var(--color-snow))] overflow-hidden">
-        <div className="flex-1 flex items-center justify-center px-4 py-10">
-          <div className="max-w-xl w-full text-center relative">
-            <motion.div
-              initial={{ scale: 0.72, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: "spring", bounce: 0.45 }}
-              className="flex justify-center mb-4"
-            >
-              <DuoMascot mood="celebrate" size={140} />
-            </motion.div>
-
-            <h1 className="text-3xl sm:text-4xl font-black text-[rgb(var(--color-bee))] mb-2">
-              {completionTitle}
-            </h1>
-            <p className="text-[rgb(var(--color-wolf))] font-bold mb-8">
-              {state.lessonTitle} •{" "}
-              {completion.daily_goal_met
-                ? "Daily XP Goal Reached!"
-                : `${completion.daily_xp_earned}/${completion.daily_xp_goal} Daily XP`}
-            </p>
-
-            <div className="grid grid-cols-3 gap-3.5 mb-6 max-w-lg mx-auto">
-              <motion.div
-                initial={{ y: 16, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ delay: 0.1 }}
-                className="rounded-2xl border-2 border-[rgb(var(--color-bee))] bg-[rgb(var(--color-bee))] p-0.5"
-              >
-                <p className="text-[11px] font-black uppercase text-[#3C3C3C] py-1 tracking-wider">
-                  Total XP
-                </p>
-                <div className="rounded-[13px] bg-[rgb(var(--color-snow))] py-3.5 font-black text-xl text-[rgb(var(--color-bee))] flex items-center justify-center gap-1.5">
-                  <LightningBoltIcon className="w-6 h-6" />
-                  <AnimatedXpCounter target={completion.xp_earned} />
-                </div>
-              </motion.div>
-
-              <motion.div
-                initial={{ y: 16, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ delay: 0.2 }}
-                className="rounded-2xl border-2 border-[rgb(var(--color-owl))] bg-[rgb(var(--color-owl))] p-0.5"
-              >
-                <p className="text-[11px] font-black uppercase text-white py-1 tracking-wider">
-                  {accuracyTag}
-                </p>
-                <div className="rounded-[13px] bg-[rgb(var(--color-snow))] py-3.5 font-black text-xl text-[rgb(var(--color-owl))] flex items-center justify-center gap-1.5">
-                  <TargetBullseyeIcon className="w-6 h-6" />
-                  <span>{completion.accuracy_percent}%</span>
-                </div>
-              </motion.div>
-
-              <motion.div
-                initial={{ y: 16, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ delay: 0.3 }}
-                className="rounded-2xl border-2 border-[rgb(var(--color-fox))] bg-[rgb(var(--color-fox))] p-0.5"
-              >
-                <p className="text-[11px] font-black uppercase text-white py-1 tracking-wider">
-                  Streak
-                </p>
-                <div className="rounded-[13px] bg-[rgb(var(--color-snow))] py-3.5 font-black text-xl text-[rgb(var(--color-fox))] flex items-center justify-center gap-1.5">
-                  <StreakFlameIcon active className="w-5 h-6" />
-                  <span>{completion.new_streak}</span>
-                </div>
-              </motion.div>
-            </div>
-
-            {completion.newly_unlocked_achievements.length > 0 && (
-              <div className="max-w-lg mx-auto rounded-2xl border-2 border-[rgb(var(--color-beetle))] bg-[#F8EEFF] dark:bg-[#2C213D] p-3.5 text-sm font-extrabold text-[#9333EA] dark:text-[#D8B4FE]">
-                Badge Unlocked: {completion.newly_unlocked_achievements.join(", ")}
-              </div>
-            )}
-          </div>
-        </div>
-
-        <footer className="border-t-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))]">
-          <div className="max-w-[1000px] mx-auto px-4 sm:px-8 min-h-[120px] sm:min-h-[140px] py-4 flex items-center justify-between gap-4">
-            <Button
-              variant="outline"
-              disabled={state.reviewLog.length === 0}
-              onClick={() => dispatch({ type: "SET_REVIEW_OPEN", open: true })}
-              className="px-5"
-            >
-              REVIEW LESSON
-            </Button>
-            <Button
-              variant="green"
-              onClick={() => router.push(listening ? returnPath : "/learn")}
-              className="w-[160px]"
-            >
-              CONTINUE
-            </Button>
-          </div>
-        </footer>
-
-        <LessonReviewModal
-          items={state.reviewLog}
-          open={state.reviewOpen}
-          onClose={() => dispatch({ type: "SET_REVIEW_OPEN", open: false })}
-          soundEnabled={soundEnabled}
-        />
-      </div>
+      <LessonCompletionScreen
+        completion={state.completion}
+        lessonTitle={state.lessonTitle}
+        mode={mode}
+        timed={timed}
+        legendary={legendary}
+        reviewLog={state.reviewLog}
+        reviewOpen={state.reviewOpen}
+        soundEnabled={soundEnabled}
+        onReviewOpenChange={(open) => dispatch({ type: "SET_REVIEW_OPEN", open })}
+        onContinue={() => router.push(listening ? returnPath : "/learn")}
+      />
     );
   }
 
@@ -934,10 +815,12 @@ export function LessonPlayer({
       >
         <DuoMascot mood="sad" size={84} className="mx-auto mb-3" />
         <h3 className="text-xl font-black text-[rgb(var(--color-black-text))] mb-2">
-          Wait, don&apos;t go!
+          {motivationalMessagesEnabled ? "Wait, don't go!" : "End this session?"}
         </h3>
         <p className="text-sm font-semibold text-[rgb(var(--color-wolf))] mb-6">
-          You&apos;ll lose your progress for this lesson if you quit now.
+          {motivationalMessagesEnabled
+            ? "You will lose your progress for this lesson if you quit now."
+            : "Your progress in this lesson will not be saved if you end the session."}
         </p>
         <div className="flex flex-col gap-3">
           <Button
@@ -945,7 +828,7 @@ export function LessonPlayer({
             fullWidth
             onClick={() => dispatch({ type: "SET_QUIT_CONFIRM", open: false })}
           >
-            Keep Learning
+            {motivationalMessagesEnabled ? "Keep Learning" : "Return to Lesson"}
           </Button>
           <button
             type="button"

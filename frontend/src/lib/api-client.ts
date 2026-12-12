@@ -2,8 +2,7 @@ import { z } from "zod";
 
 import { ApiError } from "@/lib/api-error";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000";
-
+const DEVELOPMENT_API_BASE = "http://127.0.0.1:8000";
 const BackendErrorEnvelopeSchema = z.object({
   error: z.object({
     code: z.string(),
@@ -18,6 +17,57 @@ export interface ApiRequestOptions<TOut> {
   inputSchema?: z.ZodTypeAny;
   outputSchema: z.ZodType<TOut>;
   headers?: Record<string, string>;
+}
+
+export function resolveApiBaseUrl(configuredUrl: string | undefined, environment: string): string {
+  const value = configuredUrl?.trim();
+  if (!value) {
+    if (environment !== "production") return DEVELOPMENT_API_BASE;
+    throw new ApiError({
+      kind: "contract",
+      code: "API_BASE_URL_REQUIRED",
+      message: "NEXT_PUBLIC_API_BASE_URL must be set for production.",
+      status: null,
+    });
+  }
+
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new ApiError({
+      kind: "contract",
+      code: "INVALID_API_BASE_URL",
+      message: "NEXT_PUBLIC_API_BASE_URL must be an absolute HTTP(S) URL.",
+      status: null,
+    });
+  }
+
+  const isLoopback =
+    url.hostname === "localhost" ||
+    url.hostname === "127.0.0.1" ||
+    url.hostname === "[::1]" ||
+    url.hostname === "::1";
+  if (
+    !["http:", "https:"].includes(url.protocol) ||
+    url.username.length > 0 ||
+    url.password.length > 0 ||
+    url.search.length > 0 ||
+    url.hash.length > 0 ||
+    (environment === "production" && (url.protocol !== "https:" || isLoopback))
+  ) {
+    throw new ApiError({
+      kind: "contract",
+      code: "INVALID_API_BASE_URL",
+      message:
+        environment === "production"
+          ? "Production API URLs must use HTTPS and cannot point to localhost."
+          : "NEXT_PUBLIC_API_BASE_URL must be an HTTP(S) URL without credentials or query parameters.",
+      status: null,
+    });
+  }
+
+  return url.toString().replace(/\/+$/, "");
 }
 
 export function validateInput<T>(schema: z.ZodType<T>, input: unknown): T {
@@ -49,10 +99,15 @@ export async function apiRequest<TOut>({
 }: ApiRequestOptions<TOut>): Promise<TOut> {
   const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
   const validatedBody = !isFormData && inputSchema ? validateInput(inputSchema, body) : body;
+  const apiBase = resolveApiBaseUrl(process.env.NEXT_PUBLIC_API_BASE_URL, process.env.NODE_ENV);
 
   let res: Response;
   try {
-    res = await fetch(`${API_BASE}${path}`, {
+    const requestHeaders = new Headers(headers);
+    if (!isFormData && !requestHeaders.has("Content-Type")) {
+      requestHeaders.set("Content-Type", "application/json");
+    }
+    res = await fetch(`${apiBase}${path}`, {
       method,
       body:
         method === "GET"
@@ -60,12 +115,8 @@ export async function apiRequest<TOut>({
           : isFormData
             ? (validatedBody as FormData)
             : JSON.stringify(validatedBody ?? {}),
-      headers: isFormData
-        ? headers
-        : {
-            "Content-Type": "application/json",
-            ...(headers ?? {}),
-          },
+      headers: requestHeaders,
+      credentials: "omit",
       cache: "no-store",
     });
   } catch (err) {

@@ -2,9 +2,25 @@ import { afterEach, expect, it, vi } from "vitest";
 import { leaderboardApi } from "@/features/leaderboard/api";
 import { lessonApi } from "@/features/lesson/api";
 import { gamificationApi } from "@/features/gamification/api";
+import { resolveApiBaseUrl } from "@/lib/api-client";
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+it("starts a lesson without learner credentials", async () => {
+  const fetchMock = vi
+    .fn()
+    .mockImplementation(() =>
+      Promise.resolve(
+        Response.json({ error: { code: "LESSON_LOCKED", message: "Locked" } }, { status: 403 }),
+      ),
+    );
+  vi.stubGlobal("fetch", fetchMock);
+  await expect(lessonApi.startLesson(1)).rejects.toMatchObject({ code: "LESSON_LOCKED" });
+  const options = fetchMock.mock.calls[0][1] as RequestInit;
+  expect(new Headers(options.headers).has("Authorization")).toBe(false);
+  expect(options.credentials).toBe("omit");
 });
 
 it("rejects invalid path, query and body inputs before sending", async () => {
@@ -52,4 +68,17 @@ it("distinguishes network, JSON and response contract failures", async () => {
     kind: "contract",
     code: "INVALID_RESPONSE_CONTRACT",
   });
+});
+
+it("uses a localhost default in development and requires a secure explicit production URL", () => {
+  expect(resolveApiBaseUrl(undefined, "development")).toBe("http://127.0.0.1:8000");
+  expect(() => resolveApiBaseUrl(undefined, "production")).toThrow(
+    expect.objectContaining({ code: "API_BASE_URL_REQUIRED" }),
+  );
+  expect(() => resolveApiBaseUrl("http://127.0.0.1:8000", "production")).toThrow(
+    expect.objectContaining({ code: "INVALID_API_BASE_URL" }),
+  );
+  expect(resolveApiBaseUrl("https://api.example.test/", "production")).toBe(
+    "https://api.example.test",
+  );
 });

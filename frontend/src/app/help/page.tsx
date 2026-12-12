@@ -50,10 +50,16 @@ const USING_DUOLINGO_FAQS: FaqItem[] = [
       "Yes! Press keys 1–4 to pick multiple-choice or fill-in-the-blank options, press Enter to submit or advance to the next exercise, Backspace to remove the last word-bank chip, and Esc to open exit confirmation.",
   },
   {
+    id: "speaking",
+    question: "How do speaking exercises work?",
+    answer:
+      "Some Spanish lessons include a speaking prompt. If the server has Deepgram configured, you can grant microphone access and record your answer. If the microphone or speech service is unavailable, choose Can't speak now to continue without losing a heart.",
+  },
+  {
     id: "placeholders",
     question: "Which features are mocked or Coming Soon?",
     answer:
-      "Multi-language switching, real authentication/social friends, paid Super billing, and microphone speech recognition are scoped placeholders labeled Coming Soon. In Settings under Profile / Daily Goal (development mode), you can also simulate the next calendar day to test streak increments.",
+      "Spanish is the playable course. Other languages, social features, and paid Super purchases are previews. The demo uses one shared learner, so you can start a lesson without signing in. In development, Settings also lets you advance the simulated date to test streaks.",
   },
 ];
 

@@ -46,10 +46,10 @@ export default function GuidebookPage() {
     return <MascotLoader label="Loading the guidebook…" />;
   }
 
-  const unit = path.units.find((u) => u.order_index === unitOrder) ?? path.units[0];
-  if (!unit) return <p role="status">Unit not found.</p>;
+  const unit = path.units.find((u) => u.order_index === unitOrder);
+  if (!unit) return <p role="status">Chapter not found.</p>;
 
-  const keyPhrases = UNIT_KEY_PHRASES[unit.order_index] ?? UNIT_KEY_PHRASES[1];
+  const keyPhrases = UNIT_KEY_PHRASES[unit.order_index] ?? [];
 
   return (
     <div className="space-y-6">
@@ -78,48 +78,48 @@ export default function GuidebookPage() {
 
         <div className="text-center sm:text-left">
           <h1 className="text-2xl sm:text-[26px] font-black text-[rgb(var(--color-black-text))]">
-            Unit {unit.order_index} Guidebook
+            Level {unit.level}, Chapter {unit.chapter} Guidebook
           </h1>
-          <p className="text-base font-bold text-[rgb(var(--color-wolf))] mt-1">
-            Explore grammar tips and key phrases for {unit.title.toLowerCase()}
-          </p>
+          <p className="text-base font-bold text-[rgb(var(--color-wolf))] mt-1">{unit.subtitle}</p>
         </div>
       </div>
 
       {/* Key Phrases */}
-      <div className="space-y-4">
-        <div>
-          <p className="text-xs font-black uppercase tracking-wider text-[rgb(var(--color-macaw))] mb-1">
-            Key Phrases
-          </p>
-          <h2 className="text-xl font-black text-[rgb(var(--color-black-text))]">
-            {unit.subtitle}
-          </h2>
-        </div>
+      {keyPhrases.length > 0 && (
+        <div className="space-y-4">
+          <div>
+            <p className="text-xs font-black uppercase tracking-wider text-[rgb(var(--color-macaw))] mb-1">
+              Key Phrases
+            </p>
+            <h2 className="text-xl font-black text-[rgb(var(--color-black-text))]">
+              {unit.subtitle}
+            </h2>
+          </div>
 
-        <div className="space-y-3">
-          {keyPhrases.map((phrase) => (
-            <button
-              key={phrase.es}
-              type="button"
-              onClick={() => speakSpanish(phrase.es, soundEnabled)}
-              className="w-full text-left rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] hover:bg-[rgb(var(--color-polar))] px-5 py-4 flex items-center gap-4 transition-colors cursor-pointer"
-            >
-              <span className="w-9 h-9 rounded-xl bg-[rgb(var(--color-macaw))] text-white flex items-center justify-center shrink-0">
-                <Volume2 className="w-4 h-4" />
-              </span>
-              <div>
-                <p className="font-extrabold text-[16px] text-[rgb(var(--color-black-text))] underline decoration-dotted decoration-[rgb(var(--color-hare))] underline-offset-4">
-                  {phrase.es}
-                </p>
-                <p className="text-sm font-semibold text-[rgb(var(--color-wolf))] mt-0.5">
-                  {phrase.en}
-                </p>
-              </div>
-            </button>
-          ))}
+          <div className="space-y-3">
+            {keyPhrases.map((phrase) => (
+              <button
+                key={phrase.es}
+                type="button"
+                onClick={() => speakSpanish(phrase.es, soundEnabled)}
+                className="w-full text-left rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] hover:bg-[rgb(var(--color-polar))] px-5 py-4 flex items-center gap-4 transition-colors cursor-pointer"
+              >
+                <span className="w-9 h-9 rounded-xl bg-[rgb(var(--color-macaw))] text-white flex items-center justify-center shrink-0">
+                  <Volume2 className="w-4 h-4" />
+                </span>
+                <div>
+                  <p className="font-extrabold text-[16px] text-[rgb(var(--color-black-text))] underline decoration-dotted decoration-[rgb(var(--color-hare))] underline-offset-4">
+                    {phrase.es}
+                  </p>
+                  <p className="text-sm font-semibold text-[rgb(var(--color-wolf))] mt-0.5">
+                    {phrase.en}
+                  </p>
+                </div>
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Grammar Tips per Skill */}
       <div className="space-y-3 pt-2">

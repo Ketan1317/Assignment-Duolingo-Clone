@@ -313,7 +313,9 @@ export function SpeakingExercise({
           >
             <p className="text-xs font-black uppercase tracking-wider opacity-80 mb-0.5">
               Transcribed Speech{" "}
-              {confidence !== null ? `• ${Math.round(confidence * 100)}% match` : ""}
+              {confidence !== null
+                ? `• ${Math.round(confidence * 100)}% recognition confidence`
+                : ""}
             </p>
             <p className="text-base font-extrabold">&ldquo;{transcript}&rdquo;</p>
           </div>

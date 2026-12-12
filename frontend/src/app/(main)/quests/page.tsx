@@ -54,7 +54,7 @@ export default function QuestsPage() {
       <header className="flex min-h-36 items-center justify-between gap-4 rounded-2xl bg-[rgb(var(--color-beetle))] p-5 text-slate-950 sm:min-h-48 sm:p-7">
         <div className="min-w-0 max-w-xs">
           <h1 className="text-2xl leading-tight font-black">Welcome to Quests</h1>
-          <p className="mt-2 text-sm leading-snug font-bold sm:text-base">
+          <p className="mt-2 text-sm leading-snug font-bold text-[#777777] sm:text-base">
             Complete daily goals to keep your Spanish practice on track.
           </p>
         </div>

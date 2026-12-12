@@ -268,7 +268,7 @@ export function PathIllustration() {
 export function AnywhereIllustration() {
   return (
     <Scene wide>
-      <g transform="translate(94 34) rotate(-24)">
+      <g transform="translate(94 83) rotate(-24)">
         <g className="landing-float">
           <Phone>
             <ExerciseTiles />
@@ -289,29 +289,20 @@ export function AnywhereIllustration() {
           </Phone>
         </g>
       </g>
-      <g className="landing-float-delay">
-        <Gem x={335} y={114} />
-        <Gem x={623} y={327} />
-        <Coin x={614} y={110} />
-        <Coin x={294} y={342} />
-        <Flame x={903} y={339} />
+      <g transform="translate(-76 180) rotate(-27) scale(.72)" className="max-lg:hidden">
+        <g className="landing-float-delay">
+          <Phone>
+            <ExerciseTiles />
+          </Phone>
+        </g>
       </g>
-      <rect
-        x="660"
-        y="46"
-        width="47"
-        height="47"
-        rx="12"
-        transform="rotate(19 660 46)"
-        fill="#ce82ff"
-      />
-      <path
-        d="m32 367 17 20 27-31"
-        stroke="#00b490"
-        strokeWidth="12"
-        strokeLinecap="round"
-        fill="none"
-      />
+      <g transform="translate(895 230) rotate(29) scale(.76)" className="max-lg:hidden">
+        <g className="landing-float-delay">
+          <Phone frame="#235c9a">
+            <ExerciseTiles />
+          </Phone>
+        </g>
+      </g>
     </Scene>
   );
 }
@@ -350,7 +341,10 @@ export function SuperIllustration() {
           />
         </g>
       </g>
-      <Gem x={416} y={98} />
+      <g className="landing-float-delay">
+        <image href="/icons/super-mascot.svg" x="56" y="137" width="205" height="230" />
+        <Gem x={416} y={98} />
+      </g>
       <path
         d="M131 106v25m-12-12h25m282 173v26m-13-13h26"
         stroke="#cf8fff"

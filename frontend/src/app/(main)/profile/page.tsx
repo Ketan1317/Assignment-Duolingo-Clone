@@ -7,11 +7,11 @@ import React from "react";
 import {
   LeagueShieldIcon,
   LightningBoltIcon,
+  ProfileAvatarSilhouette,
   SpanishFlagIcon,
   StreakFlameIcon,
 } from "@/components/icons/DuoIcons";
 import { AvatarCharacter } from "@/components/avatar/AvatarCharacter";
-import { DEFAULT_AVATAR_CONFIG } from "@/components/avatar/avatarOptions";
 import { ProfileFamilyCard } from "@/components/profile/ProfileFamilyCard";
 import { MascotLoader } from "@/components/ui/MascotLoader";
 import { LoadError } from "@/components/ui/LoadError";
@@ -35,7 +35,7 @@ export default function ProfilePage() {
   }
 
   const { user, joined_on, lessons_completed, total_lessons, weekly_history, achievements } = data;
-  const avatarConfig = user.avatar_config ?? DEFAULT_AVATAR_CONFIG;
+  const avatarConfig = user.avatar_config;
   const joinedMonth = joined_on
     ? new Date(`${joined_on}T00:00:00Z`).toLocaleDateString("en-US", {
         month: "long",
@@ -50,17 +50,21 @@ export default function ProfilePage() {
       <header>
         <div
           className="relative isolate flex min-h-48 items-end justify-center overflow-hidden rounded-2xl bg-[rgb(var(--color-polar))] sm:min-h-60"
-          style={{ backgroundColor: avatarConfig.background_color }}
+          style={{ backgroundColor: avatarConfig?.background_color }}
         >
           <div
             aria-hidden="true"
             className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_bottom,rgb(var(--color-macaw)/0.16),transparent_70%)]"
           />
-          <AvatarCharacter
-            config={avatarConfig}
-            transparentBg
-            className="h-44 w-44 -mb-3 sm:h-56 sm:w-56"
-          />
+          {avatarConfig ? (
+            <AvatarCharacter
+              config={avatarConfig}
+              transparentBg
+              className="h-44 w-44 -mb-3 sm:h-56 sm:w-56"
+            />
+          ) : (
+            <ProfileAvatarSilhouette className="h-44 w-44 -mb-3 sm:h-56 sm:w-56" />
+          )}
           <Link
             href="/settings/avatar"
             aria-label="Edit avatar"

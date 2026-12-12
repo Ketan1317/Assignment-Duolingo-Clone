@@ -1,13 +1,19 @@
+import io
 import json
+import wave
 from datetime import datetime, timedelta
 
 import pytest
+from sqlalchemy import select
 
 from app.core.clock import OffsetClock
+from app.core.config import settings
 from app.core.constants import SPEECH_MAX_TRANSCRIPTIONS_PER_ATTEMPT
 from app.core.dependencies import get_clock, get_speech_transcriber
 from app.main import app
-from app.models.course import Exercise
+from app.models.course import Exercise, Lesson
+from app.models.user import UserLessonProgress
+from app.repositories.user_repo import UserRepository
 from app.services.speech_service import SpeechTranscriptionResult
 
 
@@ -39,6 +45,80 @@ def _solve_payload(db_session, ex_dict):
     if etype == "speaking":
         return {"type": "speaking", "transcript": json.loads(ex.accepted_answers_json)[0]}
     raise AssertionError(f"Unknown type {etype}")
+
+
+def _wav_audio(seconds=1):
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as wav_file:
+        wav_file.setnchannels(1)
+        wav_file.setsampwidth(2)
+        wav_file.setframerate(8_000)
+        wav_file.writeframes(b"\x00\x00" * 8_000 * seconds)
+    return buffer.getvalue()
+
+
+def test_jump_starts_only_level_openers_and_preserves_skipped_progress(client, db_session):
+    def lesson_id(order):
+        return db_session.scalar(select(Lesson.id).filter_by(global_order=order))
+
+    def jump_to(order):
+        return client.post(f"/api/lessons/{lesson_id(order)}/attempts?level_jump=true")
+
+    assert client.get("/api/course/path").json()["current_level"] == 1
+    for order in (2, 18, 25, 32, 39):
+        assert jump_to(order).status_code == 403
+    for order in (1, 24, 31, 38):
+        assert jump_to(order).status_code == 200
+    assert client.post(f"/api/lessons/{lesson_id(17)}/attempts").status_code == 403
+    start = jump_to(17)
+    assert start.status_code == 200
+    jump = start.json()
+    assert jump["lesson_id"] == lesson_id(17)
+
+    next_id = lesson_id(18)
+    previous_id = lesson_id(16)
+
+    path = f"/api/attempts/{jump['session_id']}"
+    for exercise in jump["exercises"]:
+        response = client.post(
+            path + "/answers",
+            json={
+                "exercise_id": exercise["id"],
+                "answer": _solve_payload(db_session, exercise),
+                "idempotency_key": f"level-jump-{exercise['id']}",
+            },
+        )
+        assert response.json()["is_correct"]
+    assert client.post(path + "/complete").json()["unlocked_lesson_id"] == next_id
+    assert client.post(f"/api/lessons/{next_id}/attempts").status_code == 200
+    assert client.post(f"/api/lessons/{previous_id}/attempts").status_code == 403
+    assert client.get("/api/course/path").json()["current_level"] == 2
+    assert jump_to(17).status_code == 200
+
+
+@pytest.mark.parametrize("order", [13, 16, 23, 30, 37])
+def test_expanded_course_unlocks_next_chapter_and_level(client, db_session, order):
+    learner = UserRepository(db_session).get_default_learner()
+    lesson = db_session.scalar(select(Lesson).filter_by(global_order=order))
+    next_lesson = db_session.scalar(select(Lesson).filter_by(global_order=order + 1))
+    assert learner is not None and lesson is not None and next_lesson is not None
+    db_session.add(UserLessonProgress(user_id=learner.id, lesson_id=lesson.id, status="available"))
+    db_session.commit()
+    assert client.post(f"/api/lessons/{next_lesson.id}/attempts").status_code == 403
+    attempt = client.post(f"/api/lessons/{lesson.id}/attempts").json()
+    path = f"/api/attempts/{attempt['session_id']}"
+    for ex in attempt["exercises"]:
+        assert client.post(
+            path + "/answers",
+            json={
+                "exercise_id": ex["id"],
+                "answer": _solve_payload(db_session, ex),
+                "idempotency_key": f"chapter-boundary-{ex['id']}",
+            },
+        ).json()["is_correct"]
+    completion = client.post(path + "/complete")
+    assert completion.json()["unlocked_lesson_id"] == next_lesson.id
+    assert client.post(f"/api/lessons/{next_lesson.id}/attempts").status_code == 200
 
 
 @pytest.mark.parametrize("make_mistake", [False, True])
@@ -96,7 +176,7 @@ def test_listening_practice_awards_ten_xp_once(client, db_session, make_mistake)
 
 
 def test_locked_lesson_returns_canonical_error_envelope(client):
-    resp = client.post("/api/lessons/4/attempts")
+    resp = client.post("/api/lessons/6/attempts")
     assert resp.status_code == 403
     body = resp.json()
     assert body["error"]["code"] == "LESSON_LOCKED"
@@ -109,7 +189,7 @@ def test_missing_lesson_returns_404_error_envelope(client):
 
 
 def test_repeated_answers_cannot_replace_unsolved_exercises(client, db_session):
-    lesson = client.post("/api/lessons/3/attempts").json()
+    lesson = client.post("/api/lessons/5/attempts").json()
     path = f"/api/attempts/{lesson['session_id']}"
     first, *remaining = lesson["exercises"]
     before = client.get("/api/me").json()
@@ -132,7 +212,7 @@ def test_repeated_answers_cannot_replace_unsolved_exercises(client, db_session):
     assert rejected.status_code == 409
     assert rejected.json()["error"]["code"] == "ATTEMPT_NOT_ACTIVE"
     assert client.get("/api/me").json()["total_xp"] == before["total_xp"]
-    assert client.post("/api/lessons/4/attempts").status_code == 403
+    assert client.post("/api/lessons/6/attempts").status_code == 403
 
     for index, exercise in enumerate(remaining, start=len(lesson["exercises"])):
         solve(exercise, index)
@@ -140,7 +220,7 @@ def test_repeated_answers_cannot_replace_unsolved_exercises(client, db_session):
 
 
 def test_full_lesson_completion_idempotency_and_unlock(client, db_session):
-    start = client.post("/api/lessons/3/attempts")
+    start = client.post("/api/lessons/5/attempts")
     assert start.status_code == 200
     data = start.json()
     attempt_id = data["session_id"]
@@ -169,7 +249,7 @@ def test_full_lesson_completion_idempotency_and_unlock(client, db_session):
     assert c1["daily_goal_met"] is True
     assert c1["streak_incremented"] is True
     assert c1["new_streak"] == 4
-    assert c1["unlocked_lesson_id"] == 4
+    assert c1["unlocked_lesson_id"] == 6
 
     # Duplicate completion NEVER awards double XP
     comp2 = client.post(f"/api/attempts/{attempt_id}/complete")
@@ -177,11 +257,11 @@ def test_full_lesson_completion_idempotency_and_unlock(client, db_session):
     assert comp2.json()["total_xp"] == 360
     assert comp2.json()["streak_incremented"] is False
 
-    # Lesson 4 is unlocked on /api/course/path
+    # Lesson 6 is unlocked on /api/course/path
     path = client.get("/api/course/path").json()
-    l4 = path["units"][0]["skills"][1]["lessons"][1]
-    assert l4["id"] == 4
-    assert l4["status"] == "available"
+    unlocked = path["units"][1]["skills"][0]["lessons"][1]
+    assert unlocked["id"] == 6
+    assert unlocked["status"] == "available"
 
 
 def test_duplicate_wrong_answer_idempotency_and_out_of_hearts(client, db_session):
@@ -255,6 +335,10 @@ def test_duplicate_wrong_answer_idempotency_and_out_of_hearts(client, db_session
     assert pcomp["xp_earned"] == 15
     assert pcomp["hearts"] == 1
     assert pcomp["hearts_restored"] == 1
+    repeated = client.post(f"/api/attempts/{pdata['session_id']}/complete")
+    assert repeated.status_code == 200
+    assert repeated.json()["hearts_restored"] == 0
+    assert repeated.json()["hearts"] == 1
 
 
 def test_dev_clock_streak_advancement_and_gap_reset(client, db_session):
@@ -381,11 +465,11 @@ def test_deepgram_speech_transcription_limits_and_skip(client):
     assert empty_resp.json()["error"]["code"] == "SPEECH_EMPTY_AUDIO"
 
     # Valid audio uses Spanish nova-2 and returns transcript
-    valid_audio = b"webm-audio-data-" * 40
+    valid_audio = _wav_audio()
     ok_resp = client.post(
         f"/api/attempts/{session_id}/speech/transcribe",
         data={"exercise_id": str(speaking_ex["id"])},
-        files={"audio": ("clip.webm", valid_audio, "audio/webm;codecs=opus")},
+        files={"audio": ("clip.wav", valid_audio, "audio/wav")},
     )
     assert ok_resp.status_code == 200
     body = ok_resp.json()
@@ -393,21 +477,21 @@ def test_deepgram_speech_transcription_limits_and_skip(client):
     assert body["language"] == "es"
     assert body["model"] == "nova-2"
     assert body["remaining_attempts"] == SPEECH_MAX_TRANSCRIPTIONS_PER_ATTEMPT - 1
-    assert fake.calls[0] == ("audio/webm", "nova-2", "es")
+    assert fake.calls[0] == ("audio/wav", "nova-2", "es")
 
     # Enforce per-attempt transcription cap cleanly
     for _ in range(SPEECH_MAX_TRANSCRIPTIONS_PER_ATTEMPT - 1):
         r = client.post(
             f"/api/attempts/{session_id}/speech/transcribe",
             data={"exercise_id": str(speaking_ex["id"])},
-            files={"audio": ("clip.webm", valid_audio, "audio/webm")},
+            files={"audio": ("clip.wav", valid_audio, "audio/wav")},
         )
         assert r.status_code == 200
 
     capped = client.post(
         f"/api/attempts/{session_id}/speech/transcribe",
         data={"exercise_id": str(speaking_ex["id"])},
-        files={"audio": ("clip.webm", valid_audio, "audio/webm")},
+        files={"audio": ("clip.wav", valid_audio, "audio/wav")},
     )
     assert capped.status_code == 429
     assert capped.json()["error"]["code"] == "SPEECH_RATE_LIMIT"
@@ -421,8 +505,80 @@ def test_deepgram_speech_transcription_limits_and_skip(client):
     assert all(ex["id"] != speaking_ex["id"] for ex in resumed["exercises"])
 
 
+def test_speech_daily_budget_stops_provider_calls(monkeypatch, client):
+    class FakeTranscriber:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def transcribe(self, audio_bytes: bytes, content_type: str, model: str, language: str):
+            self.calls += 1
+            return SpeechTranscriptionResult(
+                transcript="Un café, por favor.",
+                confidence=0.98,
+                language=language,
+                model=model,
+            )
+
+    fake = FakeTranscriber()
+    monkeypatch.setattr(settings, "speech_daily_transcription_limit", 1)
+    app.dependency_overrides[get_speech_transcriber] = lambda: fake
+    try:
+        lesson = client.post("/api/lessons/3/attempts").json()
+        speaking_ex = next(ex for ex in lesson["exercises"] if ex["exercise_type"] == "speaking")
+        payload = {
+            "data": {"exercise_id": str(speaking_ex["id"])},
+            "files": {"audio": ("clip.wav", _wav_audio(), "audio/wav")},
+        }
+        first = client.post(
+            f"/api/attempts/{lesson['session_id']}/speech/transcribe",
+            **payload,
+        )
+        second = client.post(
+            f"/api/attempts/{lesson['session_id']}/speech/transcribe",
+            **payload,
+        )
+    finally:
+        app.dependency_overrides.pop(get_speech_transcriber, None)
+
+    assert first.status_code == 200
+    assert second.status_code == 429
+    assert second.json()["error"]["code"] == "SPEECH_RATE_LIMIT"
+    assert fake.calls == 1
+
+
+def test_failed_provider_calls_consume_learner_budget_across_attempts(client, monkeypatch):
+    from app.core.errors import SpeechProviderError
+
+    class UnavailableTranscriber:
+        calls = 0
+
+        def transcribe(self, audio_bytes, content_type, model, language):
+            self.calls += 1
+            raise SpeechProviderError()
+
+    fake = UnavailableTranscriber()
+    monkeypatch.setattr(settings, "speech_learner_daily_limit", 1)
+    monkeypatch.setattr(settings, "speech_daily_transcription_limit", 3)
+    app.dependency_overrides[get_speech_transcriber] = lambda: fake
+
+    def transcribe():
+        attempt = client.post("/api/lessons/1/attempts").json()
+        exercise = next(ex for ex in attempt["exercises"] if ex["exercise_type"] == "speaking")
+        return client.post(
+            f"/api/attempts/{attempt['session_id']}/speech/transcribe",
+            data={"exercise_id": str(exercise["id"])},
+            files={"audio": ("clip.wav", _wav_audio(), "audio/wav")},
+        )
+
+    assert transcribe().status_code == 502
+    blocked = transcribe()
+    assert blocked.status_code == 429
+    assert blocked.json()["error"]["code"] == "SPEECH_RATE_LIMIT"
+    assert fake.calls == 1
+
+
 def test_legendary_skill_requires_completion_and_awards_once(client, db_session):
-    assert client.post("/api/lessons/3/attempts?legendary=true").status_code == 403
+    assert client.post("/api/lessons/5/attempts?legendary=true").status_code == 403
 
     def start():
         response = client.post("/api/lessons/1/attempts?legendary=true")

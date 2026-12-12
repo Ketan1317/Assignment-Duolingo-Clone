@@ -22,9 +22,37 @@ class UserRepository:
     def refresh(self, user: User) -> None:
         self._db.refresh(user)
 
+    def add_xp(self, user: User, amount: int) -> None:
+        row = self._db.execute(
+            update(User)
+            .where(User.id == user.id)
+            .values(total_xp=User.total_xp + amount, weekly_xp=User.weekly_xp + amount)
+            .returning(User.total_xp, User.weekly_xp)
+        ).one()
+        self._db.refresh(user, attribute_names=["total_xp", "weekly_xp"])
+        if user.total_xp != row.total_xp or user.weekly_xp != row.weekly_xp:
+            raise RuntimeError("Learner XP update did not persist consistently.")
+
     def list_progress_for_user(self, user_id: int) -> list[UserLessonProgress]:
         return list(
             self._db.scalars(select(UserLessonProgress).where(UserLessonProgress.user_id == user_id)).all()
+        )
+
+    def furthest_unlocked_chapter(self, user_id: int, course_id: int) -> int:
+        return (
+            self._db.scalar(
+                select(func.max(Unit.order_index))
+                .select_from(UserLessonProgress)
+                .join(Lesson, Lesson.id == UserLessonProgress.lesson_id)
+                .join(Skill, Skill.id == Lesson.skill_id)
+                .join(Unit, Unit.id == Skill.unit_id)
+                .where(
+                    UserLessonProgress.user_id == user_id,
+                    UserLessonProgress.status.in_(("available", "completed")),
+                    Unit.course_id == course_id,
+                )
+            )
+            or 1
         )
 
     def list_unlocked_lesson_ids(self, user_id: int) -> list[int]:

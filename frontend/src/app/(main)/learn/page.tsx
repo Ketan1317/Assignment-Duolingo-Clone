@@ -1,15 +1,24 @@
 "use client";
 
-import { ArrowDown, ArrowLeft, ArrowUp, BookOpen } from "lucide-react";
+import { ArrowDown, ArrowUp, NotebookText } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { UnitSection } from "@/components/path/UnitSection";
 import { MascotLoader } from "@/components/ui/MascotLoader";
 import { LoadError } from "@/components/ui/LoadError";
 import { useMeQuery } from "@/features/gamification/hooks";
 import { useLearningPathQuery } from "@/features/path/hooks";
+import { getLevelTheme } from "@/features/path/level-theme";
+
+const LEVEL_NAMES: Record<number, string> = {
+  1: "First Steps",
+  2: "Everyday Spanish",
+  3: "Travel and Stories",
+  4: "Spanish in Context",
+  5: "Expressing Ideas",
+};
 
 export default function LearnPage() {
   const { data: path, isLoading, isError, refetch } = useLearningPathQuery();
@@ -19,13 +28,14 @@ export default function LearnPage() {
   const [activeUnitOrder, setActiveUnitOrder] = useState<number | null>(null);
   const [jumpDirection, setJumpDirection] = useState<"up" | "down" | null>(null);
   const scrolledRef = useRef(false);
+  const headerRef = useRef<HTMLDivElement>(null);
 
   const syncScrollState = useCallback(() => {
     if (!path?.units.length) return;
 
     // 1. Determine which unit is currently active below the sticky header.
     const unitEls = Array.from(document.querySelectorAll<HTMLElement>("[data-unit-order]"));
-    const headerThreshold = window.innerWidth >= 1054 ? 140 : 195;
+    const headerThreshold = headerRef.current?.getBoundingClientRect().bottom ?? 0;
     let currentOrder = path.units[0].order_index;
 
     for (const el of unitEls) {
@@ -46,7 +56,7 @@ export default function LearnPage() {
       return;
     }
     const bounds = activeEl.getBoundingClientRect();
-    const topCutoff = window.innerWidth >= 1054 ? 120 : 175;
+    const topCutoff = headerThreshold;
     const bottomCutoff =
       window.innerWidth >= 768 ? window.innerHeight - 24 : window.innerHeight - 84;
 
@@ -135,50 +145,81 @@ export default function LearnPage() {
   if (!path.units.length) return <p role="status">No units are available yet.</p>;
 
   const activeUnit = path.units.find((u) => u.order_index === activeUnitOrder) ?? path.units[0];
+  const activeTheme = getLevelTheme(activeUnit.level);
+  const levels = Array.from(new Set(path.units.map((unit) => unit.level)));
+  const activeLessonId = path.units
+    .filter((unit) => unit.level === path.current_level)
+    .flatMap((unit) => unit.skills.flatMap((skill) => skill.lessons))
+    .find((lesson) => lesson.status === "available")?.id;
 
   return (
     <div className="relative">
       {/* Single Sticky Dynamic Unit Header that updates color, unit & guidebook as user scrolls */}
-      <div className="sticky top-[56px] min-[1054px]:top-0 z-20 bg-[rgb(var(--color-snow))] pt-2 min-[1054px]:pt-6 pb-3 -mt-2 min-[1054px]:-mt-6">
+      <div
+        ref={headerRef}
+        className="sticky top-[56px] min-[1054px]:top-0 z-20 bg-[rgb(var(--color-snow))] pt-2 min-[1054px]:pt-6 pb-3 -mt-2 min-[1054px]:-mt-6"
+      >
         <div
-          className="w-full max-w-[564px] mx-auto rounded-2xl px-5 py-3.5 text-white flex items-center justify-between gap-4 border-b-4 transition-colors duration-300 ease-in-out shadow-sm"
+          className="mx-auto flex min-h-16 w-[calc(100%-0.5rem)] max-w-[540px] items-center justify-between gap-3 rounded-xl border-b-[3px] px-3.5 py-3 text-white transition-colors sm:min-h-[72px] sm:gap-4 sm:px-4"
           style={{
-            backgroundColor: activeUnit.theme_color,
-            borderBottomColor: activeUnit.shadow_color,
+            backgroundColor: activeTheme.themeColor,
+            borderBottomColor: activeTheme.shadowColor,
           }}
         >
           <div className="min-w-0">
-            <p className="inline-flex items-center gap-1.5 text-[12px] font-black uppercase tracking-wider opacity-90 mb-0.5">
-              <ArrowLeft className="w-3.5 h-3.5 shrink-0" strokeWidth={3} />
-              <span>Section 1, Unit {activeUnit.order_index}</span>
+            <p className="mb-0.5 text-[10px] font-black uppercase tracking-wide opacity-90 sm:text-xs">
+              Level {activeUnit.level}, Chapter {activeUnit.chapter}
             </p>
-            <h1 className="text-[17px] sm:text-[18px] font-black leading-snug truncate">
-              {activeUnit.subtitle}
-            </h1>
+            <h1 className="text-sm font-black leading-tight sm:text-lg">{activeUnit.subtitle}</h1>
           </div>
 
           <Link
             href={`/guidebook/${activeUnit.order_index}`}
-            aria-label={`Unit ${activeUnit.order_index} guidebook`}
-            className="shrink-0 flex items-center gap-2 px-3.5 h-10 rounded-xl border-2 border-black/15 border-b-4 bg-black/10 hover:bg-black/15 font-black text-[12px] uppercase tracking-wider transition-transform active:translate-y-0.5"
+            aria-label={`Level ${activeUnit.level}, Chapter ${activeUnit.chapter} guidebook`}
+            className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border-2 px-2.5 text-[10px] font-black uppercase tracking-wide hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white active:translate-y-0.5 motion-safe:transition-transform sm:min-h-11 sm:px-3.5 sm:text-xs"
+            style={{
+              borderColor: activeTheme.shadowColor,
+              boxShadow: `0 3px 0 ${activeTheme.shadowColor}`,
+            }}
           >
-            <BookOpen className="w-4 h-4" />
-            <span className="hidden sm:inline">Guidebook</span>
+            <NotebookText
+              aria-hidden="true"
+              className="size-4 shrink-0 sm:size-5"
+              strokeWidth={2.5}
+            />
+            <span>Guidebook</span>
           </Link>
         </div>
       </div>
 
-      {/* Continuous Scrollable Path with Horizontal Unit Dividers */}
-      <div className="pt-4">
-        {path.units.map((unit, index) => (
-          <UnitSection
-            key={unit.id}
-            unit={unit}
-            showDivider={index > 0}
-            openLessonId={openLessonId}
-            setOpenLessonId={setOpenLessonId}
-            userHearts={me?.hearts ?? 5}
-          />
+      <div className="space-y-9 pt-4">
+        {levels.map((level) => (
+          <section key={level} aria-labelledby={`path-level-${level}`}>
+            <h2
+              id={`path-level-${level}`}
+              className="mx-auto mb-5 flex max-w-[540px] items-center gap-3 text-center text-sm font-extrabold text-duo-muted before:h-0.5 before:min-w-5 before:flex-1 before:bg-duo-border after:h-0.5 after:min-w-5 after:flex-1 after:bg-duo-border sm:gap-4 sm:text-base"
+            >
+              <span>
+                Level {level}
+                {LEVEL_NAMES[level] ? ` · ${LEVEL_NAMES[level]}` : ""}
+              </span>
+            </h2>
+            <div className="flex flex-col gap-3">
+              {path.units
+                .filter((unit) => unit.level === level)
+                .map((unit, index, chapters) => (
+                  <UnitSection
+                    key={unit.id}
+                    unit={unit}
+                    showMascot={index === Math.floor(chapters.length / 2)}
+                    activeLessonId={activeLessonId}
+                    openLessonId={openLessonId}
+                    setOpenLessonId={setOpenLessonId}
+                    userHearts={me?.hearts ?? 5}
+                  />
+                ))}
+            </div>
+          </section>
         ))}
       </div>
 

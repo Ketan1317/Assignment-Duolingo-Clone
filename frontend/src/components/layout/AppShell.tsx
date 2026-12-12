@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { HelpCircle, LogOut, Moon, Settings, Sun } from "lucide-react";
+import { HelpCircle, Moon, Settings, Sun } from "lucide-react";
 import React, { useEffect, useState } from "react";
 
 import { AvatarCharacter } from "@/components/avatar/AvatarCharacter";
@@ -12,6 +12,9 @@ import { TopStatsBar } from "@/components/layout/TopStatsBar";
 import { useMeQuery } from "@/features/gamification/hooks";
 import { useLeaderboardQuery } from "@/features/leaderboard/hooks";
 import { useUiStore } from "@/stores/uiStore";
+
+const moreButtonHighlight =
+  "border-transparent transition-colors hover:border-duo-purple/60 hover:bg-duo-purple/10 data-[highlighted=true]:border-duo-purple/60 data-[highlighted=true]:bg-duo-purple/10";
 
 const NAV_ITEMS: Array<{
   href: string;
@@ -30,7 +33,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const darkMode = useUiStore((s) => s.darkMode);
   const toggleDarkMode = useUiStore((s) => s.toggleDarkMode);
-  const pushToast = useUiStore((s) => s.pushToast);
   const { data: me } = useMeQuery();
   const { data: leaderboard } = useLeaderboardQuery();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -99,7 +101,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           : "border-[rgb(var(--color-swan))]"
                       }`}
                     >
-                      <AvatarCharacter config={me.avatar_config} variant="badge" className="w-7 h-7" />
+                      <AvatarCharacter
+                        config={me.avatar_config}
+                        variant="badge"
+                        className="w-7 h-7"
+                      />
                     </span>
                   ) : (
                     <span
@@ -138,17 +144,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               aria-label="More navigation"
               aria-expanded={moreOpen}
+              data-highlighted={pathname === "/settings" || moreOpen}
               onFocus={(event) => {
                 if (event.currentTarget.matches(":focus-visible")) setMoreOpen(true);
               }}
               onPointerDown={(event) => {
                 if (event.pointerType === "touch") setMoreOpen((open) => !open);
               }}
-              className={`w-full flex items-center justify-center min-[1054px]:justify-start gap-4 px-3.5 h-[46px] min-[1280px]:h-[48px] rounded-xl border-2 font-extrabold text-[13.5px] min-[1280px]:text-[14px] uppercase tracking-[0.05em] transition-colors ${
-                pathname === "/settings" || moreOpen
-                  ? "bg-[rgb(var(--color-iguana))] border-[rgb(var(--color-sky-border))] text-[rgb(var(--color-macaw))]"
-                  : "border-transparent text-[rgb(var(--color-wolf))] hover:bg-[rgb(var(--color-polar))]"
-              }`}
+              className={`w-full flex items-center justify-center min-[1054px]:justify-start gap-4 px-3.5 h-[46px] min-[1280px]:h-[48px] rounded-xl border-2 font-extrabold text-[13.5px] min-[1280px]:text-[14px] uppercase tracking-[0.05em] text-duo-muted ${moreButtonHighlight}`}
             >
               <NavIcon name="settings" className="w-7 h-7 shrink-0" />
               <span className="hidden min-[1054px]:inline">More</span>
@@ -156,66 +159,54 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             {moreOpen && (
               <div className="absolute left-full top-0 z-50 w-[276px] pl-3">
-              <div className="overflow-hidden rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] shadow-2xl">
-                <div className="border-b-2 border-[rgb(var(--color-swan))]">
-                  <Link
-                    href="/lesson/practice?mode=timed"
-                    onClick={() => setMoreOpen(false)}
-                    className="flex items-center gap-4 px-5 py-4 font-extrabold text-[14px] uppercase tracking-[0.06em] text-[rgb(var(--color-black-text))] hover:bg-[rgb(var(--color-polar))] transition-colors"
-                  >
-                    <TimedBlitzBadgeIcon className="w-8 h-8 shrink-0" />
-                    <span>Timed XP Blitz</span>
-                  </Link>
+                <div className="overflow-hidden rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] shadow-2xl">
+                  <div className="border-b-2 border-[rgb(var(--color-swan))]">
+                    <Link
+                      href="/lesson/practice?mode=timed"
+                      onClick={() => setMoreOpen(false)}
+                      className="flex items-center gap-4 px-5 py-4 font-extrabold text-[14px] uppercase tracking-[0.06em] text-[rgb(var(--color-black-text))] hover:bg-[rgb(var(--color-polar))] transition-colors"
+                    >
+                      <TimedBlitzBadgeIcon className="w-8 h-8 shrink-0" />
+                      <span>Timed XP Blitz</span>
+                    </Link>
+                  </div>
+
+                  <div className="py-1.5">
+                    <Link
+                      href="/settings"
+                      onClick={() => setMoreOpen(false)}
+                      className="flex items-center gap-3 px-5 py-3 font-extrabold text-[14px] uppercase tracking-[0.06em] text-[rgb(var(--color-black-text))] hover:bg-[rgb(var(--color-polar))] transition-colors"
+                    >
+                      <Settings className="w-4 h-4 text-[rgb(var(--color-macaw))]" />
+                      <span>Settings</span>
+                    </Link>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        toggleDarkMode();
+                        setMoreOpen(false);
+                      }}
+                      className="w-full flex items-center gap-3 px-5 py-3 font-extrabold text-[14px] uppercase tracking-[0.06em] text-[rgb(var(--color-black-text))] hover:bg-[rgb(var(--color-polar))] transition-colors cursor-pointer text-left"
+                    >
+                      {darkMode ? (
+                        <Sun className="w-4 h-4 text-[#FFC700]" />
+                      ) : (
+                        <Moon className="w-4 h-4 text-[#CE82FF]" />
+                      )}
+                      <span>{darkMode ? "Light Theme" : "Dark Theme"}</span>
+                    </button>
+
+                    <Link
+                      href="/help"
+                      onClick={() => setMoreOpen(false)}
+                      className="w-full flex items-center gap-3 px-5 py-3 font-extrabold text-[14px] uppercase tracking-[0.06em] text-[rgb(var(--color-black-text))] hover:bg-[rgb(var(--color-polar))] transition-colors"
+                    >
+                      <HelpCircle className="w-4 h-4 text-[rgb(var(--color-wolf))]" />
+                      <span>Help</span>
+                    </Link>
+                  </div>
                 </div>
-
-                <div className="py-1.5">
-                  <Link
-                    href="/settings"
-                    onClick={() => setMoreOpen(false)}
-                    className="flex items-center gap-3 px-5 py-3 font-extrabold text-[14px] uppercase tracking-[0.06em] text-[rgb(var(--color-black-text))] hover:bg-[rgb(var(--color-polar))] transition-colors"
-                  >
-                    <Settings className="w-4 h-4 text-[rgb(var(--color-macaw))]" />
-                    <span>Settings</span>
-                  </Link>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      toggleDarkMode();
-                      setMoreOpen(false);
-                    }}
-                    className="w-full flex items-center gap-3 px-5 py-3 font-extrabold text-[14px] uppercase tracking-[0.06em] text-[rgb(var(--color-black-text))] hover:bg-[rgb(var(--color-polar))] transition-colors cursor-pointer text-left"
-                  >
-                    {darkMode ? (
-                      <Sun className="w-4 h-4 text-[#FFC700]" />
-                    ) : (
-                      <Moon className="w-4 h-4 text-[#CE82FF]" />
-                    )}
-                    <span>{darkMode ? "Light Theme" : "Dark Theme"}</span>
-                  </button>
-
-                  <Link
-                    href="/help"
-                    onClick={() => setMoreOpen(false)}
-                    className="w-full flex items-center gap-3 px-5 py-3 font-extrabold text-[14px] uppercase tracking-[0.06em] text-[rgb(var(--color-black-text))] hover:bg-[rgb(var(--color-polar))] transition-colors"
-                  >
-                    <HelpCircle className="w-4 h-4 text-[rgb(var(--color-wolf))]" />
-                    <span>Help</span>
-                  </Link>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMoreOpen(false);
-                      pushToast("Default learner session active (auth out of scope)", "blue");
-                    }}
-                    className="w-full flex items-center gap-3 px-5 py-3 font-extrabold text-[14px] uppercase tracking-[0.06em] text-[rgb(var(--color-wolf))] hover:bg-[rgb(var(--color-polar))] hover:text-[rgb(var(--color-black-text))] transition-colors cursor-pointer text-left"
-                  >
-                    <LogOut className="w-4 h-4" />
-                    <span>Log Out</span>
-                  </button>
-                </div>
-              </div>
               </div>
             )}
           </div>
@@ -230,7 +221,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <div className="flex-1 w-full flex justify-center">
           <div className="w-full max-w-[1056px] flex flex-col min-[1054px]:flex-row justify-center min-[1054px]:gap-7 min-[1280px]:gap-10 min-[1054px]:px-6">
-            <main className={`flex-1 min-w-0 mx-auto w-full ${isAvatarEditor ? "max-w-[820px]" : "max-w-[592px]"}`}>
+            <main
+              className={`flex-1 min-w-0 mx-auto w-full ${isAvatarEditor ? "max-w-[820px]" : "max-w-[592px]"}`}
+            >
               {/* Center Content Column */}
               <div className="max-[1053px]:px-4 sm:max-[1053px]:px-6 py-4 min-[1054px]:py-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-12">
                 {children}
@@ -279,12 +272,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             type="button"
             aria-label="More navigation"
             aria-expanded={mobileMoreOpen}
-            onClick={() => setMobileMoreOpen((v) => !v)}
-            className={`p-2 rounded-xl border-2 cursor-pointer ${
+            data-highlighted={
               ["/quests", "/shop", "/settings"].includes(pathname) || mobileMoreOpen
-                ? "bg-[rgb(var(--color-polar))] border-[rgb(var(--color-sky-border))]"
-                : "border-transparent"
-            }`}
+            }
+            onClick={() => setMobileMoreOpen((v) => !v)}
+            className={`p-2 rounded-xl border-2 cursor-pointer ${moreButtonHighlight}`}
           >
             <NavIcon name="settings" className="w-7 h-7" />
           </button>

@@ -72,13 +72,22 @@ class SpeechNotConfiguredError(AppError):
 
 
 class SpeechRateLimitError(AppError):
-    def __init__(self, message: str = "Too many speech attempts in this lesson session.") -> None:
+    def __init__(self, message: str = "Speech transcription is temporarily rate limited.") -> None:
         super().__init__(code="SPEECH_RATE_LIMIT", message=message, status_code=429)
 
 
 class SpeechPayloadTooLargeError(AppError):
     def __init__(self, message: str = "Audio recording exceeds the maximum allowed size.") -> None:
         super().__init__(code="SPEECH_AUDIO_TOO_LARGE", message=message, status_code=413)
+
+
+class PracticeRefillRequiredError(AppError):
+    def __init__(self) -> None:
+        super().__init__(
+            code="PRACTICE_REQUIRED",
+            message="Complete a heart practice session to restore a heart.",
+            status_code=409,
+        )
 
 
 class SpeechValidationError(AppError):

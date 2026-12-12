@@ -5,6 +5,7 @@ import { MotionConfig } from "motion/react";
 import React, { useEffect, useState } from "react";
 
 import { ToastStack } from "@/components/ui/Toast";
+import { useMeQuery } from "@/features/gamification/hooks";
 import { readTheme, useUiStore } from "@/stores/uiStore";
 
 function ThemeSync() {
@@ -38,12 +39,26 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <MotionConfig reducedMotion="user">
-      <QueryClientProvider client={queryClient}>
+    <QueryClientProvider client={queryClient}>
+      <MotionConfig reducedMotion="user">
         <ThemeSync />
         <ToastStack />
         {children}
-      </QueryClientProvider>
-    </MotionConfig>
+      </MotionConfig>
+    </QueryClientProvider>
+  );
+}
+
+export function LearnerMotionPreference({ children }: { children: React.ReactNode }) {
+  const { data: user } = useMeQuery();
+  const animationsDisabled = user?.animations_enabled === false;
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("animations-disabled", animationsDisabled);
+    return () => document.documentElement.classList.remove("animations-disabled");
+  }, [animationsDisabled]);
+
+  return (
+    <MotionConfig reducedMotion={animationsDisabled ? "always" : "user"}>{children}</MotionConfig>
   );
 }

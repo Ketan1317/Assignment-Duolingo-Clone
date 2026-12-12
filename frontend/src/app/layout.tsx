@@ -16,8 +16,8 @@ const fredoka = Fredoka({
 });
 
 export const metadata: Metadata = {
-  title: "Learn Spanish — Lessons and Learning Path",
-  description: "Practice Spanish with short lessons, a guided learning path, and tracked progress.",
+  title: "Duolingo — The world’s most popular way to learn",
+  description: "An unofficial learning demo with short Spanish lessons and a guided learning path.",
 };
 
 export const viewport: Viewport = { viewportFit: "cover" };

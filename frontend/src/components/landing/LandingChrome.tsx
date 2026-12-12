@@ -65,6 +65,8 @@ const COURSES: Course[] = [
 
 export function LandingHeader({ primaryButtonClass }: { primaryButtonClass: string }) {
   const [showStartButton, setShowStartButton] = useState(false);
+  const [hideHeader, setHideHeader] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
   const languageMenuRef = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
@@ -80,27 +82,47 @@ export function LandingHeader({ primaryButtonClass }: { primaryButtonClass: stri
   }, []);
 
   useEffect(() => {
+    const header = headerRef.current;
     const heroActions = document.getElementById("landing-hero-actions");
-    if (!heroActions) return;
+    const learnAnywhere = document.getElementById("anywhere");
+    const englishTest = document.getElementById("english-test");
+    if (!header || !heroActions || !learnAnywhere || !englishTest) return;
 
-    const observer = new IntersectionObserver(
-      ([entry]) => setShowStartButton(entry.boundingClientRect.bottom <= 76),
-      { rootMargin: "-76px 0px 0px 0px" },
-    );
+    const updateHeader = () => {
+      const headerBottom = header.getBoundingClientRect().bottom;
+      setShowStartButton(heroActions.getBoundingClientRect().bottom <= headerBottom);
+      setHideHeader(
+        learnAnywhere.getBoundingClientRect().top <= headerBottom &&
+          englishTest.getBoundingClientRect().top > headerBottom,
+      );
+    };
 
-    observer.observe(heroActions);
-    return () => observer.disconnect();
+    updateHeader();
+    window.addEventListener("scroll", updateHeader, { passive: true });
+    window.addEventListener("resize", updateHeader);
+    return () => {
+      window.removeEventListener("scroll", updateHeader);
+      window.removeEventListener("resize", updateHeader);
+    };
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))/0.95] backdrop-blur">
+    <header
+      ref={headerRef}
+      inert={hideHeader}
+      className={`sticky top-0 z-30 border-b motion-safe:transition-colors ${
+        showStartButton
+          ? "border-[rgb(var(--color-swan))] bg-white/95 backdrop-blur"
+          : "border-transparent bg-transparent"
+      } ${hideHeader ? "invisible" : ""}`}
+    >
       <div className="mx-auto flex h-[76px] max-w-6xl items-center justify-between gap-3 px-5 sm:gap-4 sm:px-8">
         <Link href="/" aria-label="Duolingo demo home" className="shrink-0">
           <Image
-            src="/icons/duolingo-wordmark.svg"
+            src="/landing/splash-logo.svg"
             alt=""
-            width={283}
-            height={66}
+            width={179}
+            height={42}
             className="h-auto w-32 sm:w-44"
           />
         </Link>
@@ -117,7 +139,7 @@ export function LandingHeader({ primaryButtonClass }: { primaryButtonClass: stri
                 }
               }}
             >
-              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl border border-transparent px-3 text-sm font-extrabold text-[rgb(var(--color-black-text))] hover:bg-[rgb(var(--color-polar))] group-open:border-[rgb(var(--color-swan))] group-open:bg-[rgb(var(--color-polar))] [&::-webkit-details-marker]:hidden">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl border border-transparent px-3 text-sm font-extrabold text-[rgb(var(--color-eel))] hover:bg-[rgb(var(--color-polar))] group-open:border-[rgb(var(--color-swan))] group-open:bg-[rgb(var(--color-polar))] [&::-webkit-details-marker]:hidden">
                 <Globe2 aria-hidden="true" className="size-4 text-[rgb(var(--color-eel))]" />
                 <span className="sr-only lg:not-sr-only">Site language</span>
                 <span>English</span>
