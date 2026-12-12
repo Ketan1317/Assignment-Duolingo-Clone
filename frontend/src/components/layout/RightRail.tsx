@@ -27,7 +27,7 @@ export function RightRail({
   const userRank = leaderboard?.entries.find((e) => e.is_current_user)?.rank;
 
   return (
-    <aside className="hidden min-[1054px]:flex flex-col gap-5 w-[368px] shrink-0 sticky top-0 h-fit py-6 pr-6 pl-4">
+    <aside className="hidden min-[1054px]:flex flex-col gap-5 w-[368px] min-[1280px]:w-[388px] shrink-0 sticky top-0 h-fit py-6 pr-6 min-[1280px]:pr-10 pl-4">
       <TopStatsBar user={user} />
 
       {/* 1. Try Super for free — matching reference screenshot top card */}
