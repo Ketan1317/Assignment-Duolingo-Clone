@@ -40,11 +40,11 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,
     allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$"
-    if settings.environment != "production"
+    if settings.environment.lower() != "production"
     else None,
     allow_credentials=False,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "Authorization", "X-Learner-Id", "X-Request-Id"],
+    allow_headers=["Content-Type", "X-Request-Id"],
 )
 
 
