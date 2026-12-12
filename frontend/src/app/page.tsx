@@ -1,119 +1,149 @@
-import { ArrowRight, BadgeCheck, Globe2, Sparkles, Zap } from "lucide-react";
 import Link from "next/link";
 
-import { ArtworkIcon } from "@/components/icons/ArtworkIcon";
 import { CourseCarousel, LandingHeader } from "@/components/landing/LandingChrome";
 import {
+  AnywhereIllustration,
   HeroIllustration,
-  LearnerProgressIllustration,
-  LearningRewardsIllustration,
   LessonIllustration,
+  MotivationIllustration,
   PathIllustration,
-  ProgressIllustration,
-  ResponsiveLearningIllustration,
+  RewardsIllustration,
+  ScienceIllustration,
+  SuperIllustration,
+  TestIllustration,
 } from "@/components/landing/LandingIllustrations";
 
 import styles from "./landing.module.css";
 
 export const metadata = { title: "Duolingo — Unofficial learning demo" };
 
-const FOOTER_ICONS = {
-  "/learn": "nav-learn",
-  "/sounds": "nav-sounds",
-  "/leaderboard": "nav-leaderboard",
-  "/quests": "nav-quests",
-  "#super": "nav-shop",
-} as const;
-
 const FEATURES = [
   {
-    title: "A little practice goes a long way",
+    title: "free. fun. effective.",
     description:
-      "Build a phrase, match words, or type a translation. Short, varied Spanish lessons give you feedback as you go.",
+      "Build real language skills with quick, bite-sized lessons. Earn points, unlock new levels, and make learning a fun part of your everyday routine.",
     Illustration: LessonIllustration,
   },
   {
-    title: "Learn by doing",
+    title: "backed by smart learning",
     description:
-      "Recognize a word in one exercise, then recall it in the next. Switch between reading, listening, and writing to practice Spanish in different ways.",
+      "Practice reading, writing, listening, and speaking through interactive exercises designed to help you build practical language skills, one lesson at a time.",
+    Illustration: ScienceIllustration,
+  },
+  {
+    title: "stay motivated",
+    description:
+      "Build a daily learning habit with streaks, rewards, exciting challenges, and friendly reminders that keep you coming back.",
+    Illustration: MotivationIllustration,
+  },
+  {
+    title: "personalized learning",
+    description:
+      "Follow your learning path, practice challenging topics, and progress at a pace that works for you.",
     Illustration: PathIllustration,
-  },
-  {
-    title: "Make it a daily habit",
-    description:
-      "Set an XP goal and build a streak one completed lesson at a time. Daily quests give you something new to work toward.",
-    Illustration: ProgressIllustration,
-  },
-  {
-    title: "See how far you’ve come",
-    description:
-      "Follow a guided path that unlocks as you learn. Your profile keeps track of completed lessons, XP, and earned badges.",
-    Illustration: LearnerProgressIllustration,
   },
 ];
 
 const FOOTER_GROUPS = [
   {
-    title: "Start learning",
+    title: "About us",
     links: [
-      ["Spanish course", "/learn"],
-      ["Pronunciation", "/sounds"],
+      ["About the platform", "#about-demo"],
+      ["Our approach", "#our-approach"],
+      ["Learning experience", "#anywhere"],
+    ],
+  },
+  {
+    title: "Learn",
+    links: [
+      ["Spanish", "/learn"],
+      ["Language courses", "#landing-courses"],
       ["Practice", "/practice"],
+      ["Learning path", "/learn"],
     ],
   },
   {
-    title: "Your progress",
+    title: "Features",
     links: [
-      ["Profile", "/profile"],
-      ["Leaderboard", "/leaderboard"],
+      ["Leaderboards", "/leaderboard"],
+      ["Achievements", "/profile"],
       ["Daily quests", "/quests"],
-    ],
-  },
-  {
-    title: "Product previews",
-    links: [
-      ["Mobile apps", "#anywhere"],
+      ["Legendary challenges", "/learn"],
       ["Super", "#super"],
-      ["English Test", "#english-test"],
     ],
   },
   {
-    title: "Project help",
+    title: "Help and support",
     links: [
-      ["About the demo", "#about-demo"],
-      ["Help", "/help"],
-      ["Settings", "/settings"],
+      ["Help center", "/help"],
+      ["FAQs", "/help"],
     ],
+  },
+  {
+    title: "Privacy and terms",
+    links: [],
+    unavailable: ["Privacy policy", "Terms of use", "Community guidelines"],
+  },
+  {
+    title: "Project",
+    links: [["GitHub", "https://github.com/Ketan1317/Assignment-Duolingo-Clone"]],
   },
 ];
+
+function LandingFooter() {
+  return (
+    <footer className={styles.footer} id="about-demo">
+      <div className={styles.footerGrid}>
+        {FOOTER_GROUPS.map(({ title, links, unavailable }) => (
+          <nav key={title} aria-label={title}>
+            <h2>{title}</h2>
+            <ul>
+              {links.map(([label, href]) => (
+                <li key={label}>
+                  <Link href={href}>{label}</Link>
+                </li>
+              ))}
+              {unavailable?.map((label) => (
+                <li key={label}>
+                  {label} <small>Demo only</small>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
+      </div>
+      <div className={styles.footerEnd}>
+        <p>Site language · English</p>
+        <p>© Duolingo Clone · Unofficial educational demo</p>
+      </div>
+    </footer>
+  );
+}
 
 export default function HomePage() {
   return (
     <div className={styles.landing}>
       <LandingHeader primaryButtonClass={styles.primary} />
-
       <main>
         <section className={styles.hero} aria-labelledby="hero-title">
           <div className={styles.heroArt}>
             <HeroIllustration />
           </div>
           <div className={styles.heroCopy}>
-            <h1 id="hero-title">A brighter way to learn Spanish</h1>
-            <p>Build real phrases with playful, bite-sized lessons.</p>
+            <h1 id="hero-title">The most fun way to learn Spanish!</h1>
             <div id="landing-hero-actions" className={styles.actions}>
               <Link href="/learn" className={styles.primary}>
-                Get started <ArrowRight aria-hidden="true" size={18} />
+                Get started
               </Link>
               <Link href="/learn" className={styles.secondary}>
-                Continue learning
+                I already have an account
               </Link>
             </div>
           </div>
         </section>
-
         <CourseCarousel />
 
-        <div className={styles.features}>
+        <div id="our-approach" className={styles.features}>
           {FEATURES.map(({ title, description, Illustration }, index) => (
             <section key={title} className={styles.feature} data-reverse={index % 2 === 1}>
               <div className={styles.featureCopy}>
@@ -129,91 +159,76 @@ export default function HomePage() {
 
         <section id="anywhere" className={styles.anywhere} aria-labelledby="anywhere-title">
           <div className={styles.centered}>
-            <h2 id="anywhere-title">Learn anywhere, anytime</h2>
-            <p>Pick up your next lesson on a phone, tablet, or desktop.</p>
+            <h2 id="anywhere-title">
+              learn anytime,
+              <br />
+              anywhere
+            </h2>
             <Link href="/learn" className={styles.secondary}>
-              <Globe2 aria-hidden="true" size={18} /> Open the web app
+              Learn on the web
             </Link>
-            <p className={styles.note}>iOS and Android apps are demo placeholders.</p>
           </div>
-          <ResponsiveLearningIllustration />
+          <div className={styles.anywhereArt}>
+            <AnywhereIllustration />
+          </div>
         </section>
 
         <section id="super" className={styles.super} aria-labelledby="super-title">
           <div className={styles.feature}>
-            <div className={styles.superArt} aria-hidden="true">
-              <Zap strokeWidth={1.5} />
-            </div>
+            <SuperIllustration />
             <div className={styles.featureCopy}>
-              <span className={styles.label}>Demo preview</span>
+              <p className={styles.superEyebrow}>Power up with</p>
               <h2 id="super-title">Super</h2>
-              <p>
-                Imagine more room to practice with unlimited hearts. Super is a product preview for
-                this assignment.
-              </p>
-              <Link href="/practice" className={styles.secondary}>
-                Explore practice
+              <Link href="/shop" className={styles.secondary}>
+                Explore Super
               </Link>
+              <p className={styles.note}>Demo only · Subscriptions are unavailable.</p>
             </div>
           </div>
         </section>
 
         <section id="english-test" className={styles.feature} aria-labelledby="test-title">
           <div className={styles.featureCopy}>
-            <span className={styles.label}>Demo preview</span>
-            <h2 id="test-title">English proficiency test</h2>
+            <h2 id="test-title">english proficiency test</h2>
             <p>
-              An online assessment can help learners show what they know. Test registration and
-              certification are unavailable in this demo.
+              Explore your English language skills through a convenient assessment experience
+              designed around reading, listening, and comprehension.
             </p>
+            <details className={styles.testDetails}>
+              <summary className={styles.secondary}>Explore the test</summary>
+              <p>This is a demo preview. Test registration and certification are unavailable.</p>
+            </details>
           </div>
-          <div className={styles.testArt} aria-hidden="true">
-            <Sparkles className={styles.testSparkle} />
-            <div className={styles.certificate}>
-              <BadgeCheck strokeWidth={1.5} />
-              <span />
-              <span />
-            </div>
+          <div className={styles.featureArt}>
+            <TestIllustration />
           </div>
         </section>
 
         <section className={styles.final} aria-labelledby="final-title">
-          <h2 id="final-title">Your first Spanish lesson is waiting</h2>
+          <h2 id="final-title">
+            your next language
+            <br /> starts here
+          </h2>
           <Link href="/learn" className={styles.primary}>
-            Start learning <ArrowRight aria-hidden="true" size={18} />
+            Get started
           </Link>
-          <LearningRewardsIllustration />
+          <svg
+            className={styles.landscape}
+            aria-hidden="true"
+            viewBox="0 0 1400 300"
+            preserveAspectRatio="none"
+          >
+            <path
+              d="M0 65C270 28 280 225 492 247c194 20 223 48 418-2C1110 194 1148 19 1400 54v246H0Z"
+              fill="currentColor"
+            />
+          </svg>
+          <div className={styles.rewardsArt}>
+            <RewardsIllustration />
+          </div>
         </section>
       </main>
-
-      <footer className={styles.footer}>
-        <div className={styles.footerGrid}>
-          {FOOTER_GROUPS.map(({ title, links }) => (
-            <nav key={title} aria-label={title}>
-              <h2>{title}</h2>
-              <ul>
-                {links.map(([label, href]) => (
-                  <li key={href}>
-                    <Link href={href}>
-                      {Object.hasOwn(FOOTER_ICONS, href) && (
-                        <ArtworkIcon
-                          name={FOOTER_ICONS[href as keyof typeof FOOTER_ICONS]}
-                          className="size-6 shrink-0"
-                        />
-                      )}
-                      {label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          ))}
-        </div>
-        <div className={styles.footerEnd} id="about-demo">
-          <p>Unofficial Duolingo demo built for an educational assignment.</p>
-          <p>Site language · English</p>
-        </div>
-      </footer>
+      <LandingFooter />
     </div>
   );
 }

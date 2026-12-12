@@ -1,10 +1,9 @@
 "use client";
 
-import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Globe2 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-
-import { ArtworkIcon } from "@/components/icons/ArtworkIcon";
 
 type Course = {
   code: string;
@@ -14,6 +13,12 @@ type Course = {
 };
 
 const COURSES: Course[] = [
+  {
+    code: "EN",
+    name: "English",
+    available: false,
+    flag: "linear-gradient(#22599b,#22599b) left top / 43% 53% no-repeat, repeating-linear-gradient(#ed4857 0 8%, white 8% 16%)",
+  },
   {
     code: "ES",
     name: "Spanish",
@@ -39,10 +44,10 @@ const COURSES: Course[] = [
     flag: "linear-gradient(90deg, #329665 33%, white 33% 67%, #d63f4a 67%)",
   },
   {
-    code: "NL",
-    name: "Dutch",
+    code: "PT",
+    name: "Portuguese",
     available: false,
-    flag: "linear-gradient(#bd2b42 33%, white 33% 67%, #2453a3 67%)",
+    flag: "radial-gradient(circle at 40% 50%, #f8d44e 0 18%, transparent 19%), linear-gradient(90deg,#288744 40%, #e63f42 40%)",
   },
   {
     code: "JA",
@@ -51,21 +56,28 @@ const COURSES: Course[] = [
     flag: "radial-gradient(circle, #b51d3f 0 28%, white 30%)",
   },
   {
-    code: "PL",
-    name: "Polish",
+    code: "KO",
+    name: "Korean",
     available: false,
-    flag: "linear-gradient(white 50%, #d82d54 50%)",
-  },
-  {
-    code: "UA",
-    name: "Ukrainian",
-    available: false,
-    flag: "linear-gradient(#2872cb 50%, #ffcf42 50%)",
+    flag: "linear-gradient(160deg, #df4257 48%, #2258ae 50%) center / 42% 58% no-repeat, white",
   },
 ];
 
 export function LandingHeader({ primaryButtonClass }: { primaryButtonClass: string }) {
   const [showStartButton, setShowStartButton] = useState(false);
+  const languageMenuRef = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    function dismissLanguageMenu(event: PointerEvent) {
+      const menu = languageMenuRef.current;
+      if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) {
+        menu.open = false;
+      }
+    }
+
+    document.addEventListener("pointerdown", dismissLanguageMenu);
+    return () => document.removeEventListener("pointerdown", dismissLanguageMenu);
+  }, []);
 
   useEffect(() => {
     const heroActions = document.getElementById("landing-hero-actions");
@@ -83,24 +95,48 @@ export function LandingHeader({ primaryButtonClass }: { primaryButtonClass: stri
   return (
     <header className="sticky top-0 z-30 border-b border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))/0.95] backdrop-blur">
       <div className="mx-auto flex h-[76px] max-w-6xl items-center justify-between gap-3 px-5 sm:gap-4 sm:px-8">
-        <Link href="/" aria-label="Duolingo demo home" className="flex items-center gap-2.5">
-          <ArtworkIcon name="nav-learn" className="size-8 shrink-0" />
-          <span className="font-display text-2xl leading-none font-bold tracking-tight text-[rgb(var(--color-owl))] sm:text-3xl">
-            duolingo
-          </span>
+        <Link href="/" aria-label="Duolingo demo home" className="shrink-0">
+          <Image
+            src="/icons/duolingo-wordmark.svg"
+            alt=""
+            width={283}
+            height={66}
+            className="h-auto w-32 sm:w-44"
+          />
         </Link>
 
         <div className="relative h-11 min-w-[116px] sm:min-w-[220px]">
           {!showStartButton && (
-            <details className="absolute right-0 top-0">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-end gap-1.5 rounded-md px-2 text-sm font-extrabold text-[rgb(var(--color-eel))]">
-                <span className="sr-only sm:not-sr-only">Site language</span>
-                English
-                <ChevronDown aria-hidden="true" className="size-4" />
+            <details
+              ref={languageMenuRef}
+              className="group absolute right-0 top-0"
+              onKeyDown={(event) => {
+                if (event.key === "Escape" && event.currentTarget.open) {
+                  event.currentTarget.open = false;
+                  event.currentTarget.querySelector("summary")?.focus();
+                }
+              }}
+            >
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl border border-transparent px-3 text-sm font-extrabold text-[rgb(var(--color-black-text))] hover:bg-[rgb(var(--color-polar))] group-open:border-[rgb(var(--color-swan))] group-open:bg-[rgb(var(--color-polar))] [&::-webkit-details-marker]:hidden">
+                <Globe2 aria-hidden="true" className="size-4 text-[rgb(var(--color-eel))]" />
+                <span className="sr-only lg:not-sr-only">Site language</span>
+                <span>English</span>
+                <ChevronDown
+                  aria-hidden="true"
+                  className="size-4 motion-safe:transition-transform group-open:rotate-180"
+                />
               </summary>
-              <p className="absolute right-0 top-full mt-2 w-52 rounded-xl border-2 border-[rgb(var(--color-swan))] bg-white p-4 text-sm text-[rgb(var(--color-eel))] shadow-md">
-                English is the site language for this demo.
-              </p>
+              <div className="absolute right-0 top-full mt-2 w-56 rounded-2xl border border-[rgb(var(--color-swan))] bg-white p-2.5 shadow-lg">
+                <span className="block px-2.5 pb-2 pt-1 text-xs font-extrabold tracking-wide text-[rgb(var(--color-eel))] uppercase">
+                  Site language
+                </span>
+                <div className="flex items-center justify-between gap-3 rounded-xl bg-[rgb(var(--color-sea-sponge))] px-2.5 py-2 text-sm font-extrabold text-[var(--landing-accent-text)]">
+                  <span>
+                    English <span className="sr-only">(current language)</span>
+                  </span>
+                  <Check aria-hidden="true" className="size-4" strokeWidth={3} />
+                </div>
+              </div>
             </details>
           )}
           <Link
@@ -161,7 +197,7 @@ export function CourseCarousel() {
   return (
     <section
       aria-label="Language courses"
-      className="border-y-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))]"
+      className="border-y border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))]"
     >
       <div className="mx-auto flex max-w-6xl items-center gap-2 px-3 py-4 sm:gap-3 sm:px-8">
         <button
@@ -169,12 +205,13 @@ export function CourseCarousel() {
           aria-label="Scroll courses left"
           disabled={!canScrollLeft}
           onClick={() => scrollCourses(-1)}
-          className="grid size-10 shrink-0 place-items-center rounded-full text-[rgb(var(--color-wolf))] transition hover:bg-[rgb(var(--color-polar))] disabled:cursor-default disabled:opacity-30"
+          className="grid size-10 shrink-0 place-items-center rounded-full text-[rgb(var(--color-eel))] transition hover:bg-[rgb(var(--color-polar))] disabled:cursor-default disabled:opacity-30"
         >
           <ChevronLeft aria-hidden="true" className="size-5" />
         </button>
 
         <div
+          id="landing-courses"
           ref={trackRef}
           tabIndex={0}
           aria-label="Browse courses"
@@ -189,14 +226,14 @@ export function CourseCarousel() {
                   style={{ background: course.flag }}
                 />
                 <span className="min-w-0">
-                  <span className="block whitespace-nowrap text-sm font-black text-[rgb(var(--color-black-text))]">
+                  <span className="block whitespace-nowrap text-sm font-black tracking-wide text-[rgb(var(--color-eel))] uppercase">
                     {course.name}
                   </span>
                   <span
                     className={`block text-[10px] font-bold uppercase tracking-wide ${
                       course.available
                         ? "text-[rgb(var(--color-tree-frog))]"
-                        : "text-[rgb(var(--color-wolf))]"
+                        : "text-[rgb(var(--color-eel))]"
                     }`}
                   >
                     {course.available ? "Available now" : "Coming soon"}
@@ -206,14 +243,7 @@ export function CourseCarousel() {
             );
 
             return (
-              <div
-                key={course.code}
-                className={`flex h-[58px] min-w-[159px] shrink-0 items-center gap-3 rounded-2xl border-2 px-3 ${
-                  course.available
-                    ? "border-[rgb(var(--color-owl))] bg-[rgb(var(--color-snow))]"
-                    : "border-[rgb(var(--color-swan))] bg-[rgb(var(--color-polar))]"
-                }`}
-              >
+              <div key={course.code} className="flex min-w-[125px] shrink-0 items-center px-2">
                 {course.available ? (
                   <Link
                     href="/learn"
@@ -241,7 +271,7 @@ export function CourseCarousel() {
           aria-label="Scroll courses right"
           disabled={!canScrollRight}
           onClick={() => scrollCourses(1)}
-          className="grid size-10 shrink-0 place-items-center rounded-full text-[rgb(var(--color-wolf))] transition hover:bg-[rgb(var(--color-polar))] disabled:cursor-default disabled:opacity-30"
+          className="grid size-10 shrink-0 place-items-center rounded-full text-[rgb(var(--color-eel))] transition hover:bg-[rgb(var(--color-polar))] disabled:cursor-default disabled:opacity-30"
         >
           <ChevronRight aria-hidden="true" className="size-5" />
         </button>
