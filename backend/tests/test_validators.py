@@ -1,7 +1,20 @@
 from sqlalchemy import select
 
 from app.models.course import Exercise
-from app.services.validator_service import evaluate_answer
+from app.schemas.lesson import (
+    FillInBlankAnswerPayload,
+    MatchPairItem,
+    MatchPairsAnswerPayload,
+    MultipleChoiceAnswerPayload,
+    TypeAnswerPayload,
+    WordBankAnswerPayload,
+)
+from app.services.exercise_checkers import evaluate_answer, normalize_text
+
+
+def test_shared_normalization_edge_cases():
+    assert normalize_text("  ¡Buenos   Días, amigo! ") == "buenos días amigo"
+    assert normalize_text("¿Dónde?") == "dónde"
 
 
 def test_type_answer_normalization_and_typo_tolerance(db_session):
@@ -9,18 +22,13 @@ def test_type_answer_normalization_and_typo_tolerance(db_session):
         select(Exercise).where(Exercise.exercise_type == "type_answer").order_by(Exercise.id).limit(1)
     )
     assert ex is not None
-    # Lesson 1 type_answer accepted: ["Adiós", "Adios"]
-    res_exact = evaluate_answer(ex, {"text": "  Adiós! "})
-    assert res_exact.is_correct is True
-
-    res_ascii = evaluate_answer(ex, {"text": "adios"})
-    assert res_ascii.is_correct is True
-
-    res_typo = evaluate_answer(ex, {"text": "adiox"})
-    assert res_typo.is_correct is True
-
-    res_wrong = evaluate_answer(ex, {"text": "completely wrong"})
-    assert res_wrong.is_correct is False
+    assert evaluate_answer(ex, TypeAnswerPayload(type="type_answer", text="  Adiós! ")).is_correct is True
+    assert evaluate_answer(ex, TypeAnswerPayload(type="type_answer", text="adios")).is_correct is True
+    assert evaluate_answer(ex, TypeAnswerPayload(type="type_answer", text="adiox")).is_correct is True
+    assert (
+        evaluate_answer(ex, TypeAnswerPayload(type="type_answer", text="completely wrong")).is_correct
+        is False
+    )
 
 
 def test_word_bank_order_and_duplicate_prevention(db_session):
@@ -29,8 +37,61 @@ def test_word_bank_order_and_duplicate_prevention(db_session):
     )
     assert ex is not None
     by_text = {o.text: o.id for o in ex.options}
-    res_ok = evaluate_answer(ex, {"option_ids": [by_text["Buenos"], by_text["días"], by_text["amigo"]]})
+
+    res_ok = evaluate_answer(
+        ex,
+        WordBankAnswerPayload(
+            type="word_bank", option_ids=[by_text["Buenos"], by_text["días"], by_text["amigo"]]
+        ),
+    )
     assert res_ok.is_correct is True
 
-    res_bad = evaluate_answer(ex, {"option_ids": [by_text["amigo"], by_text["Buenos"], by_text["días"]]})
+    res_bad = evaluate_answer(
+        ex,
+        WordBankAnswerPayload(
+            type="word_bank", option_ids=[by_text["amigo"], by_text["Buenos"], by_text["días"]]
+        ),
+    )
     assert res_bad.is_correct is False
+
+
+def test_multiple_choice_fill_in_blank_and_match_pairs_checkers(db_session):
+    mc = db_session.scalar(select(Exercise).where(Exercise.exercise_type == "multiple_choice").limit(1))
+    assert mc is not None
+    mc_correct = next(o for o in mc.options if o.is_correct)
+    mc_wrong = next(o for o in mc.options if not o.is_correct)
+    assert (
+        evaluate_answer(
+            mc, MultipleChoiceAnswerPayload(type="multiple_choice", option_id=mc_correct.id)
+        ).is_correct
+        is True
+    )
+    assert (
+        evaluate_answer(
+            mc, MultipleChoiceAnswerPayload(type="multiple_choice", option_id=mc_wrong.id)
+        ).is_correct
+        is False
+    )
+
+    fitb = db_session.scalar(select(Exercise).where(Exercise.exercise_type == "fill_in_blank").limit(1))
+    assert fitb is not None
+    correct_fitb = next(o for o in fitb.options if o.is_correct)
+    assert (
+        evaluate_answer(
+            fitb, FillInBlankAnswerPayload(type="fill_in_blank", option_id=correct_fitb.id)
+        ).is_correct
+        is True
+    )
+
+    mp = db_session.scalar(select(Exercise).where(Exercise.exercise_type == "match_pairs").limit(1))
+    assert mp is not None
+    lefts = [o for o in mp.options if o.side == "left"]
+    rights = {o.match_pair_key: o for o in mp.options if o.side == "right"}
+    pairs = [MatchPairItem(left_id=left.id, right_id=rights[left.match_pair_key].id) for left in lefts]
+    assert evaluate_answer(mp, MatchPairsAnswerPayload(type="match_pairs", pairs=pairs)).is_correct is True
+    assert (
+        evaluate_answer(
+            mp, MatchPairsAnswerPayload(type="match_pairs", pairs=pairs, had_mistakes=True)
+        ).is_correct
+        is False
+    )
