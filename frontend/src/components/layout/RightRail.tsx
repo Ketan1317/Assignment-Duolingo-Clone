@@ -17,6 +17,7 @@ import { TopStatsBar } from "@/components/layout/TopStatsBar";
 import type { UserSummary } from "@/features/gamification/types";
 import type { LeaderboardResponse } from "@/features/leaderboard/types";
 import { useProfileQuery } from "@/features/profile/hooks";
+import { ProfileFamilyCard } from "@/components/profile/ProfileFamilyCard";
 
 const SETTINGS_ACCOUNT_LINKS = [
   { key: "preferences", label: "Preferences" },
@@ -262,6 +263,7 @@ export function RightRail({
 
       return (
         <>
+          <ProfileFamilyCard />
           <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-4 min-[1280px]:p-5">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-[#FFC700]/15 flex items-center justify-center text-[#FFAA00] shrink-0">

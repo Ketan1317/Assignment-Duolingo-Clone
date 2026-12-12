@@ -943,10 +943,8 @@ CURRICULUM_SPEC: list[dict[str, Any]] = [
 ]
 
 ACHIEVEMENTS_SPEC = [
-    ("first_lesson", "First Steps", "Complete your first Spanish lesson", "lessons", 1, "#58CC02"),
     ("xp_100", "Scholar", "Earn 100 total XP", "xp", 100, "#1CB0F6"),
     ("streak_7", "Wildfire", "Reach a 7-day learning streak", "streak", 7, "#FF9600"),
-    ("xp_500", "Sage", "Earn 500 total XP", "xp", 500, "#CE82FF"),
     ("unit_1_master", "Unit 1 Champion", "Complete all 4 lessons in Unit 1", "mastery", 4, "#FFC700"),
     ("perfect_lesson", "Perfectionist", "Finish a lesson with zero mistakes", "accuracy", 1, "#FF4B4B"),
 ]
@@ -1218,14 +1216,10 @@ def seed_database(db: Session) -> bool:
 
         prog_val = 0
         unlocked_at = None
-        if code == "first_lesson":
-            prog_val, unlocked_at = 1, now - timedelta(days=4)
-        elif code == "xp_100":
+        if code == "xp_100":
             prog_val, unlocked_at = 100, now - timedelta(days=3)
         elif code == "streak_7":
             prog_val, unlocked_at = 7, now - timedelta(days=10)
-        elif code == "xp_500":
-            prog_val = 340
         elif code == "unit_1_master":
             prog_val = 2
 

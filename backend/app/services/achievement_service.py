@@ -6,7 +6,7 @@ from app.models.user import User
 from app.repositories.gamification_repo import GamificationRepository
 from app.repositories.user_repo import UserRepository
 from app.schemas.gamification import AchievementItem
-from app.services.achievement_rules import ACHIEVEMENT_RULES, LearnerMetrics
+from app.services.achievement_rules import ACHIEVEMENT_RULES, ACTIVE_ACHIEVEMENT_CODES, LearnerMetrics
 
 
 class AchievementService:
@@ -23,30 +23,28 @@ class AchievementService:
         self._clock = clock
 
     def evaluate_and_unlock(self, user: User, is_perfect_lesson: bool = False) -> list[str]:
-        completed_lessons = self._user_repo.count_completed_lessons(user.id)
         unit1_completed = self._user_repo.count_unit_completed_lessons(user.id, unit_order_index=1)
         perfect_count = self._user_repo.count_perfect_completed_lessons(user.id)
         if is_perfect_lesson and perfect_count == 0:
             perfect_count = 1
 
         metrics = LearnerMetrics(
-            completed_lessons=completed_lessons,
             unit_1_completed=unit1_completed,
             perfect_lessons=perfect_count,
             total_xp=user.total_xp,
             longest_streak=user.longest_streak,
         )
 
-        achievements = self._gamification_repo.list_achievements()
+        achievements = self._gamification_repo.list_achievements(ACTIVE_ACHIEVEMENT_CODES)
         existing_map = self._gamification_repo.get_user_achievements_map(user.id)
 
         newly_unlocked: list[str] = []
         now = self._clock.now_utc()
         for ach in achievements:
-            rule = ACHIEVEMENT_RULES.get(ach.code)
-            raw_progress = rule.progress(metrics) if rule else 0
+            rule = ACHIEVEMENT_RULES[ach.code]
+            raw_progress = rule.progress(metrics)
             progress_val = min(raw_progress, ach.target_value)
-            earned = rule.is_earned(metrics, ach.target_value) if rule else (progress_val >= ach.target_value)
+            earned = rule.is_earned(metrics, ach.target_value)
 
             ua = existing_map.get(ach.id)
             if not ua:
@@ -62,7 +60,7 @@ class AchievementService:
         return newly_unlocked
 
     def list_user_achievements(self, user: User) -> list[AchievementItem]:
-        rows = self._gamification_repo.list_achievements_with_progress(user.id)
+        rows = self._gamification_repo.list_achievements_with_progress(user.id, ACTIVE_ACHIEVEMENT_CODES)
         return [
             AchievementItem(
                 code=ach.code,

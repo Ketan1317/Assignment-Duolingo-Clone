@@ -4,12 +4,33 @@ from app.core.clock import OffsetClock
 from app.core.config import settings
 from app.core.dependencies import get_clock
 from app.main import app
-from app.models.gamification import DailyActivity
+from app.models.gamification import Achievement, DailyActivity
 from app.models.user import User
 from app.repositories.leaderboard_repo import LeaderboardRepository
 from app.services.hearts_service import regenerate_hearts_pure
 from app.services.lesson_service import xp_for_attempt
 from app.services.streak_service import next_streak_state
+
+
+def test_profile_lists_four_active_achievements_with_legacy_badges_present(client, db_session):
+    legacy = Achievement(
+        code="xp_500",
+        title="Sage",
+        description="Earn 500 total XP",
+        category="xp",
+        target_value=500,
+        badge_color="#CE82FF",
+    )
+    db_session.add(legacy)
+    db_session.commit()
+
+    response = client.get("/api/profile")
+    assert response.status_code == 200
+    badges = response.json()["achievements"]
+    assert len(badges) == 4
+    assert {badge["code"] for badge in badges} == {"streak_7", "xp_100", "unit_1_master", "perfect_lesson"}
+    assert next(badge for badge in badges if badge["code"] == "xp_100")["unlocked"]
+    assert db_session.get(Achievement, legacy.id) is not None
 
 
 def test_pure_heart_regeneration_and_streak_and_xp_rules():

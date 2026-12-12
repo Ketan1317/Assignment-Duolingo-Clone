@@ -77,8 +77,10 @@ class GamificationRepository:
         self._db.add(tx)
         self._db.flush()
 
-    def list_achievements(self) -> list[Achievement]:
-        return list(self._db.scalars(select(Achievement).order_by(Achievement.id)).all())
+    def list_achievements(self, codes: tuple[str, ...]) -> list[Achievement]:
+        return list(
+            self._db.scalars(select(Achievement).where(Achievement.code.in_(codes)).order_by(Achievement.id))
+        )
 
     def get_user_achievements_map(self, user_id: int) -> dict[int, UserAchievement]:
         rows = self._db.scalars(select(UserAchievement).where(UserAchievement.user_id == user_id)).all()
@@ -89,7 +91,7 @@ class GamificationRepository:
         self._db.flush()
 
     def list_achievements_with_progress(
-        self, user_id: int
+        self, user_id: int, codes: tuple[str, ...]
     ) -> list[tuple[Achievement, UserAchievement | None]]:
         rows = self._db.execute(
             select(Achievement, UserAchievement)
@@ -97,6 +99,7 @@ class GamificationRepository:
                 UserAchievement,
                 (UserAchievement.achievement_id == Achievement.id) & (UserAchievement.user_id == user_id),
             )
+            .where(Achievement.code.in_(codes))
             .order_by(Achievement.id)
         ).all()
         return [(ach, ua) for ach, ua in rows]

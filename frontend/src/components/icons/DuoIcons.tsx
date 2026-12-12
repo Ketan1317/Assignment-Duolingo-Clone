@@ -95,111 +95,34 @@ export function MascotWithConfetti({
   className?: string;
 }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 144 136"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-label="Celebrating owl mascot with confetti"
+    <span
+      className={`relative inline-grid shrink-0 place-items-center ${className}`}
+      style={{ width: size, height: size }}
     >
-      {/* Colorful Duolingo confetti bursts */}
-      <rect
-        x="14"
-        y="24"
-        width="11"
-        height="5"
-        rx="2.5"
-        transform="rotate(-32 14 24)"
-        fill="#FFC700"
+      <span
+        aria-hidden="true"
+        className="absolute inset-2 rounded-full bg-[rgb(var(--color-owl)/0.13)] blur-xl"
       />
-      <rect
-        x="115"
-        y="20"
-        width="12"
-        height="5"
-        rx="2.5"
-        transform="rotate(28 115 20)"
-        fill="#1CB0F6"
+      <span
+        aria-hidden="true"
+        className="absolute left-1 top-5 h-2 w-2 rotate-12 rounded-sm bg-[rgb(var(--color-beetle))]"
       />
-      <circle cx="28" cy="14" r="4" fill="#FF4B4B" />
-      <circle cx="122" cy="52" r="4" fill="#CE82FF" />
-      <circle cx="16" cy="64" r="3.5" fill="#1CB0F6" />
-      <rect
-        x="118"
-        y="80"
-        width="10"
-        height="5"
-        rx="2.5"
-        transform="rotate(-24 118 80)"
-        fill="#58CC02"
+      <span
+        aria-hidden="true"
+        className="absolute right-2 top-3 h-2 w-2 rotate-45 rounded-sm bg-[rgb(var(--color-bee))]"
       />
-      <path
-        d="M98 11L100.5 16.5L106 17.3L102 21.2L103 26.8L98 24.1L93 26.8L94 21.2L90 17.3L95.5 16.5Z"
-        fill="#FFC700"
+      <span
+        aria-hidden="true"
+        className="absolute bottom-5 right-1 h-1.5 w-1.5 rounded-full bg-[rgb(var(--color-macaw))]"
       />
-      <path
-        d="M26 92L28 96L32 96.6L29 99.5L29.8 103.5L26 101.6L22.2 103.5L23 99.5L20 96.6L24 96Z"
-        fill="#FF9600"
+      <Image
+        src="/mascot.png"
+        alt="Celebrating owl mascot"
+        width={size}
+        height={Math.round((size * 3697) / 4656)}
+        className="relative h-auto drop-shadow-sm"
       />
-      <path
-        d="M126 35C130 33 134 36 132 40"
-        stroke="#FF4B4B"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-      <path d="M12 42C16 40 20 43 18 47" stroke="#CE82FF" strokeWidth="3" strokeLinecap="round" />
-
-      {/* Ground shadow */}
-      <ellipse cx="72" cy="122" rx="34" ry="7" fill="rgba(0,0,0,0.13)" />
-
-      {/* Raised cheering wings */}
-      <rect
-        x="20"
-        y="54"
-        width="17"
-        height="32"
-        rx="8.5"
-        transform="rotate(-30 28 70)"
-        fill="#46A302"
-      />
-      <rect
-        x="107"
-        y="54"
-        width="17"
-        height="32"
-        rx="8.5"
-        transform="rotate(30 115 70)"
-        fill="#46A302"
-      />
-
-      {/* Owl body + tufts */}
-      <rect x="34" y="34" width="76" height="80" rx="38" fill="#58CC02" />
-      <path d="M36 52L29 28L53 38Z" fill="#58CC02" />
-      <path d="M108 52L115 28L91 38Z" fill="#58CC02" />
-      <ellipse cx="72" cy="89" rx="23" ry="18" fill="#89E219" />
-
-      {/* Expressive eyes + rosy cheeks */}
-      <circle cx="55" cy="59" r="16.5" fill="#89E219" />
-      <circle cx="89" cy="59" r="16.5" fill="#89E219" />
-      <circle cx="55" cy="59" r="12" fill="#FFFFFF" />
-      <circle cx="89" cy="59" r="12" fill="#FFFFFF" />
-      <circle cx="56" cy="59" r="6" fill="#2B2B2B" />
-      <circle cx="88" cy="59" r="6" fill="#2B2B2B" />
-      <circle cx="58" cy="56" r="2.3" fill="#FFFFFF" />
-      <circle cx="90" cy="56" r="2.3" fill="#FFFFFF" />
-      <circle cx="40" cy="70" r="3.6" fill="#FF8F8F" opacity="0.85" />
-      <circle cx="104" cy="70" r="3.6" fill="#FF8F8F" opacity="0.85" />
-
-      {/* Beak + joyful smile */}
-      <path d="M64 67Q72 63 80 67L74 77Q72 80 70 77Z" fill="#FF9600" />
-      <path d="M66 72Q72 77 78 72" stroke="#D97706" strokeWidth="2.4" strokeLinecap="round" />
-
-      {/* Feet */}
-      <rect x="51" y="110" width="15" height="8.5" rx="4.25" fill="#FF9600" />
-      <rect x="78" y="110" width="15" height="8.5" rx="4.25" fill="#FF9600" />
-    </svg>
+    </span>
   );
 }
 

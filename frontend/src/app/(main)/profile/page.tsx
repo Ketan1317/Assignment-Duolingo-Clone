@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Award, BookCheck, Pencil } from "lucide-react";
+import { Award, BookCheck, Flame, Pencil, Sparkles, Trophy, Zap } from "lucide-react";
 import React from "react";
 
 import {
@@ -11,13 +11,19 @@ import {
   SpanishFlagIcon,
   StreakFlameIcon,
 } from "@/components/icons/DuoIcons";
+import { ProfileFamilyCard } from "@/components/profile/ProfileFamilyCard";
 import { LoadError } from "@/components/ui/LoadError";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { useProfileQuery } from "@/features/profile/hooks";
-import { useUiStore } from "@/stores/uiStore";
+
+const BADGE_ICONS = new Map([
+  ["streak", Flame],
+  ["xp", Zap],
+  ["mastery", Trophy],
+  ["accuracy", Sparkles],
+]);
 
 export default function ProfilePage() {
-  const pushToast = useUiStore((s) => s.pushToast);
   const { data, isLoading, isError, refetch } = useProfileQuery();
 
   if (isError) return <LoadError label="your profile" retry={() => void refetch()} />;
@@ -53,22 +59,6 @@ export default function ProfilePage() {
             <p className="text-xs font-bold text-[rgb(var(--color-hare))] mt-1">
               Learning Spanish • Daily goal {user.daily_xp_goal} XP
             </p>
-            <div className="flex items-center gap-4 mt-2.5 text-sm font-extrabold text-[rgb(var(--color-macaw))]">
-              <button
-                type="button"
-                onClick={() => pushToast("Friends & Following coming soon!", "blue")}
-                className="hover:underline cursor-pointer"
-              >
-                0 Following
-              </button>
-              <button
-                type="button"
-                onClick={() => pushToast("Friends & Followers coming soon!", "blue")}
-                className="hover:underline cursor-pointer"
-              >
-                0 Followers
-              </button>
-            </div>
           </div>
 
           <SpanishFlagIcon className="w-9 h-7 mt-1 shrink-0" />
@@ -161,7 +151,6 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {/* Achievements matching duolingo.com/profile vertical badge cards */}
       <div>
         <div className="flex items-center justify-between mb-3.5">
           <h2 className="text-xl font-black text-[rgb(var(--color-black-text))]">Achievements</h2>
@@ -169,36 +158,26 @@ export default function ProfilePage() {
             {achievements.filter((a) => a.unlocked).length} Unlocked
           </span>
         </div>
-        <div className="space-y-3">
+        <ul className="divide-y divide-[rgb(var(--color-swan))] rounded-2xl border-2 border-[rgb(var(--color-swan))]">
           {achievements.map((ach) => {
             const pct = Math.min(100, Math.round((ach.progress_value / ach.target_value) * 100));
+            const BadgeIcon = BADGE_ICONS.get(ach.category) ?? Award;
             return (
-              <div
-                key={ach.code}
-                className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-4 flex items-center gap-4"
-              >
+              <li key={ach.code} className="flex items-center gap-3 p-3 sm:gap-4 sm:p-4">
                 <div
-                  className={`w-20 h-24 rounded-2xl flex flex-col items-center justify-between py-2.5 px-2 text-white shrink-0 ${
-                    ach.unlocked
-                      ? ""
-                      : ach.progress_value > 0
-                        ? "opacity-80"
-                        : "opacity-45 grayscale"
-                  }`}
+                  className="grid size-12 shrink-0 place-items-center rounded-xl border-b-4 border-black/20 text-slate-950 sm:size-14"
                   style={{ backgroundColor: ach.badge_color }}
                 >
-                  <Award className="w-9 h-9 mt-2" />
-                  <span className="text-[10px] font-black uppercase tracking-wider bg-black/20 px-2 py-0.5 rounded-md">
-                    {ach.unlocked ? "Unlocked" : ach.progress_value > 0 ? "In progress" : "Locked"}
-                  </span>
+                  <BadgeIcon aria-hidden="true" className="size-6" />
                 </div>
 
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between mb-1.5">
+                  <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-2">
                     <h3 className="font-black text-base text-[rgb(var(--color-black-text))]">
                       {ach.title}
                     </h3>
                     <span className="text-xs font-extrabold text-[rgb(var(--color-wolf))]">
+                      {ach.unlocked ? "Unlocked · " : ""}
                       {ach.progress_value}/{ach.target_value}
                     </span>
                   </div>
@@ -206,7 +185,7 @@ export default function ProfilePage() {
                     <ProgressBar
                       percent={pct}
                       barColor={ach.badge_color}
-                      heightClassName="h-3.5"
+                      heightClassName="h-2"
                       ariaLabel={`${ach.title} progress`}
                     />
                   </div>
@@ -214,10 +193,13 @@ export default function ProfilePage() {
                     {ach.description}
                   </p>
                 </div>
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
+      </div>
+      <div className="min-[1054px]:hidden">
+        <ProfileFamilyCard />
       </div>
     </div>
   );
