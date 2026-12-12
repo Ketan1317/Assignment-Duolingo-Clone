@@ -48,7 +48,7 @@ export function LessonPlayer({
   timed = false,
   legendary = false,
 }: {
-  mode: "standard" | "practice";
+  mode: "standard" | "practice" | "listening";
   lessonId?: number;
   timed?: boolean;
   legendary?: boolean;
@@ -61,8 +61,11 @@ export function LessonPlayer({
   const { submitAnswer, completeAttempt } = useLessonMutations();
 
   const finishAttempt = completeAttempt.mutateAsync;
-  const storageKey =
-    mode === "practice"
+  const listening = mode === "listening";
+  const returnPath = listening ? "/sounds" : mode === "practice" ? "/practice" : "/learn";
+  const storageKey = listening
+    ? "duo_active_listening_session"
+    : mode === "practice"
       ? timed
         ? "duo_active_timed_practice_session"
         : "duo_active_practice_session"
@@ -149,9 +152,11 @@ export function LessonPlayer({
         }
 
         const started =
-          mode === "practice"
-            ? await lessonApi.startPractice(timed)
-            : await lessonApi.startLesson(lessonId!, legendary);
+          mode === "listening"
+            ? await lessonApi.startListening()
+            : mode === "practice"
+              ? await lessonApi.startPractice(timed)
+              : await lessonApi.startLesson(lessonId!, legendary);
 
         deadlineRef.current =
           started.time_limit_seconds == null
@@ -438,8 +443,8 @@ export function LessonPlayer({
           <p className="text-sm font-semibold text-[rgb(var(--color-wolf))] mb-6">
             {state.initError}
           </p>
-          <Button variant="blue" fullWidth onClick={() => router.push("/learn")}>
-            Back to Path
+          <Button variant="blue" fullWidth onClick={() => router.push(returnPath)}>
+            {listening ? "Back to Sounds" : "Back to Path"}
           </Button>
         </div>
       </div>
@@ -504,7 +509,8 @@ export function LessonPlayer({
   if (state.phase === "finished" && state.completion) {
     const completion = state.completion;
     let completionTitle = "Lesson Complete!";
-    if (legendary) completionTitle = "Legendary Earned!";
+    if (listening) completionTitle = "Listening Challenge Complete!";
+    else if (legendary) completionTitle = "Legendary Earned!";
     else if (timed) completionTitle = "XP Blitz Complete!";
     else if (mode === "practice") {
       completionTitle = completion.hearts_restored > 0 ? "Heart Restored!" : "Practice Complete!";
@@ -604,7 +610,11 @@ export function LessonPlayer({
             >
               REVIEW LESSON
             </Button>
-            <Button variant="green" onClick={() => router.push("/learn")} className="w-[160px]">
+            <Button
+              variant="green"
+              onClick={() => router.push(listening ? returnPath : "/learn")}
+              className="w-[160px]"
+            >
               CONTINUE
             </Button>
           </div>
@@ -683,7 +693,7 @@ export function LessonPlayer({
           </motion.span>
         )}
 
-        {mode === "practice" ? (
+        {mode !== "standard" ? (
           <div className="flex items-center gap-2 shrink-0">
             {state.secondsLeft !== null && (
               <span
@@ -770,6 +780,7 @@ export function LessonPlayer({
                   )}
                   <ExerciseRegistry
                     exercise={currentExercise}
+                    listening={listening}
                     sessionId={state.sessionId}
                     value={state.currentAnswer}
                     onChange={(answer) => dispatch({ type: "SET_ANSWER", answer })}
@@ -956,7 +967,7 @@ export function LessonPlayer({
               }
               sessionStorage.removeItem(storageKey);
               sessionStorage.removeItem(queueStorageKey);
-              router.push(mode === "practice" ? "/practice" : "/learn");
+              router.push(returnPath);
             }}
             className="py-2 font-extrabold text-sm uppercase tracking-wider text-[rgb(var(--color-cardinal))] hover:underline cursor-pointer"
           >

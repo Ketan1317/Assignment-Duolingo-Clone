@@ -30,7 +30,12 @@ class CourseRepository:
         return self._db.scalar(
             select(Lesson)
             .where(Lesson.id == lesson_id)
-            .options(selectinload(Lesson.exercises).selectinload(Exercise.options))
+            .options(
+                selectinload(Lesson.exercises.and_(Exercise.is_listening_practice.is_(False))).selectinload(
+                    Exercise.options
+                )
+            )
+            .execution_options(populate_existing=True)
         )
 
     def list_skill_lesson_ids(self, skill_id: int) -> list[int]:
@@ -55,9 +60,18 @@ class CourseRepository:
         return list(
             self._db.scalars(
                 select(Exercise)
-                .where(Exercise.lesson_id.in_(lesson_ids))
+                .where(Exercise.lesson_id.in_(lesson_ids), Exercise.is_listening_practice.is_(False))
                 .options(selectinload(Exercise.options))
             ).all()
+        )
+
+    def list_listening_exercises(self) -> list[Exercise]:
+        return list(
+            self._db.scalars(
+                select(Exercise)
+                .where(Exercise.is_listening_practice.is_(True))
+                .options(selectinload(Exercise.options))
+            )
         )
 
     def list_exercises_by_ids(self, exercise_ids: list[int]) -> list[Exercise]:

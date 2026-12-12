@@ -33,6 +33,7 @@ class LessonSession(Base):
     lesson_id: Mapped[int] = mapped_column(ForeignKey("lessons.id", ondelete="CASCADE"), nullable=False)
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="in_progress")
     is_practice_mode: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_listening_practice: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     is_legendary: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     deadline_at: Mapped[datetime | None] = mapped_column(DateTime)
     xp_awarded: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

@@ -43,6 +43,14 @@ def start_practice_attempt(
     return service.start_practice_session(user, timed=timed)
 
 
+@router.post("/listening/attempts", response_model=LessonStartResponse)
+def start_listening_attempt(
+    user: User = Depends(get_current_learner),
+    service: LessonService = Depends(get_lesson_service),
+) -> LessonStartResponse:
+    return service.start_practice_session(user, listening=True)
+
+
 @router.get("/attempts/{attempt_id}", response_model=SessionResumeResponse)
 def resume_attempt_route(
     attempt_id: str,

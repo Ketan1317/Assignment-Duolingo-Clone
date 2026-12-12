@@ -41,6 +41,60 @@ def _solve_payload(db_session, ex_dict):
     raise AssertionError(f"Unknown type {etype}")
 
 
+@pytest.mark.parametrize("make_mistake", [False, True])
+def test_listening_practice_awards_ten_xp_once(client, db_session, make_mistake):
+    before = client.get("/api/me").json()
+    start = client.post("/api/listening/attempts")
+    assert start.status_code == 200
+    challenge = start.json()
+    exercises = challenge["exercises"]
+    path = f"/api/attempts/{challenge['session_id']}"
+    assert challenge["is_practice_mode"]
+    assert len(exercises) == 5
+    assert client.post(path + "/complete").status_code == 409
+    normal = client.post("/api/lessons/1/attempts").json()
+    assert {row["id"] for row in exercises}.isdisjoint(row["id"] for row in normal["exercises"])
+
+    if make_mistake:
+        first = exercises[0]
+        solution = _solve_payload(db_session, first)
+        wrong = next(option["id"] for option in first["options"] if option["id"] != solution["option_id"])
+        feedback = client.post(
+            path + "/answers",
+            json={
+                "exercise_id": first["id"],
+                "answer": {"type": "multiple_choice", "option_id": wrong},
+                "idempotency_key": "wrong-listening-answer",
+            },
+        ).json()
+        assert not feedback["is_correct"]
+        assert feedback["hearts_remaining"] == before["hearts"]
+
+    for exercise in exercises:
+        assert exercise["prompt_text"] == ""
+        assert exercise["prompt_audio_text"]
+        assert len(exercise["options"]) == 2
+        assert all("is_correct" not in option for option in exercise["options"])
+        answer = client.post(
+            path + "/answers",
+            json={
+                "exercise_id": exercise["id"],
+                "answer": _solve_payload(db_session, exercise),
+                "idempotency_key": f"listening-answer-{exercise['id']}",
+            },
+        )
+        assert answer.json()["is_correct"]
+
+    resumed = client.get(path).json()
+    assert resumed["lesson_title"] == challenge["lesson_title"]
+    assert len(resumed["completed_exercise_ids"]) == 5
+    completion = client.post(path + "/complete").json()
+    assert completion["xp_earned"] == 10
+    assert completion["hearts_restored"] == 0
+    assert completion["total_xp"] == before["total_xp"] + 10
+    assert client.post(path + "/complete").json()["total_xp"] == completion["total_xp"]
+
+
 def test_locked_lesson_returns_canonical_error_envelope(client):
     resp = client.post("/api/lessons/4/attempts")
     assert resp.status_code == 403

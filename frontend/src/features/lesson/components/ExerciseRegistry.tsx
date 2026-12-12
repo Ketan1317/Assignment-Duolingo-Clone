@@ -16,6 +16,7 @@ function assertNever(value: never): never {
 
 export interface ExerciseRendererProps {
   exercise: Exercise;
+  listening?: boolean;
   sessionId?: string | null;
   value: AnswerPayload | null;
   onChange: (payload: AnswerPayload | null) => void;
@@ -29,6 +30,7 @@ export interface ExerciseRendererProps {
 
 export function ExerciseRegistry({
   exercise,
+  listening = false,
   sessionId = null,
   value,
   onChange,
@@ -44,6 +46,7 @@ export function ExerciseRegistry({
       return (
         <MultipleChoiceExercise
           exercise={exercise}
+          listening={listening}
           value={value}
           onChange={onChange}
           disabled={disabled}

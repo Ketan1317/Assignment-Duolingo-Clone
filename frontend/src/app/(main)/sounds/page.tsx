@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { Headphones } from "lucide-react";
 import { useMeQuery } from "@/features/gamification/hooks";
 import { speakSpanish } from "@/lib/sound";
 import { useUiStore } from "@/stores/uiStore";
@@ -213,6 +214,18 @@ export default function SoundsPage() {
           </Link>
         )}
       </header>
+
+      <Link
+        href="/lesson/listening"
+        className="flex items-center gap-3 rounded-xl border-2 border-b-4 border-[rgb(var(--color-sky-border))] bg-[rgb(var(--color-iguana))] px-4 py-3 font-black text-[rgb(var(--color-eel))] hover:border-[rgb(var(--color-macaw))]"
+      >
+        <Headphones
+          aria-hidden="true"
+          className="h-5 w-5 shrink-0 text-[rgb(var(--color-macaw))]"
+        />
+        <span>Start listening challenge</span>
+        <span className="ml-auto shrink-0 text-sm">+10 XP</span>
+      </Link>
 
       {SOUND_GROUPS.map(({ title, sounds }) => (
         <section key={title} className="space-y-3">

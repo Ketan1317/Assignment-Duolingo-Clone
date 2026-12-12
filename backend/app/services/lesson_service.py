@@ -57,6 +57,8 @@ from app.services.gamification_service import GamificationService
 from app.services.hearts_service import HeartsService
 from app.services.speech_service import SpeechTranscriber, resolve_course_speech_params
 
+LISTENING_TITLE = "Spanish listening challenge"
+
 
 def xp_for_attempt(
     lesson_xp_reward: int,
@@ -191,16 +193,20 @@ class LessonService:
             exercises=[_serialize_exercise(ex, hide_hints=legendary) for ex in exercises],
         )
 
-    def start_practice_session(self, user: User, timed: bool = False) -> LessonStartResponse:
+    def start_practice_session(
+        self, user: User, timed: bool = False, *, listening: bool = False
+    ) -> LessonStartResponse:
         self._hearts.regenerate_if_due(user)
 
-        unlocked_ids = self._user_repo.list_unlocked_lesson_ids(user.id)
         first_lesson = self._course_repo.get_first_lesson()
         if not first_lesson:
             raise NotFoundError("No lessons seeded.")
 
-        target_ids = unlocked_ids or [first_lesson.id]
-        pool = self._course_repo.list_exercises_for_lessons(target_ids)
+        if listening:
+            pool = self._course_repo.list_listening_exercises()
+        else:
+            target_ids = self._user_repo.list_unlocked_lesson_ids(user.id) or [first_lesson.id]
+            pool = self._course_repo.list_exercises_for_lessons(target_ids)
         if not pool:
             raise NotFoundError("No exercises available for practice.")
 
@@ -225,6 +231,7 @@ class LessonService:
             lesson_id=first_lesson.id,
             status="in_progress",
             is_practice_mode=True,
+            is_listening_practice=listening,
             deadline_at=self._clock.now_utc() + timedelta(seconds=TIMED_PRACTICE_SECONDS) if timed else None,
             exercise_ids_json=json.dumps([ex.id for ex in selected]),
         )
@@ -234,7 +241,11 @@ class LessonService:
         return LessonStartResponse(
             session_id=session_id,
             lesson_id=first_lesson.id,
-            lesson_title="Timed XP Blitz (60s)" if timed else "Hearts Practice Review",
+            lesson_title=LISTENING_TITLE
+            if listening
+            else "Timed XP Blitz (60s)"
+            if timed
+            else "Hearts Practice Review",
             lesson_type="standard",
             is_practice_mode=True,
             time_limit_seconds=TIMED_PRACTICE_SECONDS if timed else None,
@@ -281,8 +292,10 @@ class LessonService:
             session_id=session.id,
             lesson_id=session.lesson_id,
             time_limit_seconds=remaining,
-            lesson_title="Timed XP Blitz (60s)"
-            if remaining is not None
+            lesson_title=LISTENING_TITLE
+            if session.is_listening_practice
+            else "Timed XP Blitz (60s)"
+            if session.deadline_at is not None
             else "Hearts Practice Review"
             if session.is_practice_mode
             else (lesson.title if lesson else "Lesson"),
@@ -518,7 +531,7 @@ class LessonService:
             incorrect_count=session.incorrect_count,
         )
 
-        if session.is_legendary:
+        if session.is_legendary or session.is_listening_practice:
             perfect_bonus = 0
 
         # Conditional state transition stops duplicate completions under concurrent requests
@@ -558,7 +571,7 @@ class LessonService:
                 self._db.rollback()
                 raise LessonAlreadyCompletedError("Legendary challenge already completed.")
         elif session.is_practice_mode:
-            if user.hearts < user.max_hearts:
+            if not session.is_listening_practice and user.hearts < user.max_hearts:
                 user.hearts += 1
                 hearts_restored = 1
                 if user.hearts >= user.max_hearts:

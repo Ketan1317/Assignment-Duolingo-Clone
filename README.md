@@ -143,6 +143,8 @@ A lesson requires a correct answer for every assigned exercise. Wrong answers go
 
 ### Bonus modes
 
+- **Spanish listening challenge.** Open Sounds and start a round to hear five words and choose between two similar spellings. Use normal or slow browser playback. Skipped and incorrect prompts return at the end of the round, with no heart cost. Solving all five awards 10 XP once per attempt. The challenge leaves course progress and hearts as they were.
+
 - **Responsive navigation.** A desktop sidebar, compact tablet navigation and mobile bottom tabs share the learning path. Mobile tabs reserve space for the device safe area, and the More menu closes with Escape or an outside tap.
 - **Weekly leagues.** Rankings use persisted daily XP for the Sunday-to-Sunday UTC date window. The board displays up to 25 learners per page and shows your rank throughout. Opening the board in a new week advances the previous week's active top three and moves the bottom two down in leagues with at least six learners. New cohorts and skipped weeks initialize without promotion. The seed supplies historical activity for example learners.
 - **Badges.** XP milestones, streaks, perfect lessons and unit progress have persistent achievements. The profile distinguishes locked, in-progress and unlocked badges. Newly earned badges appear on the completion screen.
@@ -150,7 +152,7 @@ A lesson requires a correct answer for every assigned exercise. Wrong answers go
 - **Timed practice.** The 60-second XP Blitz orders sampled exercises from recognition to production and uses the server's stored deadline. Confirming End Session closes the attempt on the server. A retry starts a new attempt.
 - **Legendary.** Complete every lesson in a skill, then open its first node to start a challenge with text and audio hints disabled. It draws up to eight exercises from the skill's typed answers, word banks and matching pairs. One mistake ends the attempt and preserves hearts. A perfect run awards 40 XP once and marks the node with a trophy. Existing course capstones still use their standard lesson progression.
 
-Run `alembic upgrade head` before starting the updated backend. Revision `da4ea9175bc1` adds the current league week and identifies Legendary attempts. Skill awards reuse the existing crown level.
+Run `alembic upgrade head` before starting the updated backend. The listening migration adds exercise and attempt flags. With automatic seeding disabled, run `python -m app.seed` after upgrading to add the listening questions.
 
 ## 7. API Overview
 
@@ -164,6 +166,7 @@ Use the returned `session_id` as `{attempt_id}`. Errors follow `{"error":{"code"
 | `GET` | `/api/course/path` | Units, skills, lessons, lock/unlock status, progress % |
 | `POST` | `/api/lessons/{lesson_id}/attempts` | Start standard lesson (`403` locked, `409` out of hearts) |
 | `POST` | `/api/practice/attempts?timed=false\|true` | Start 5-exercise Heart Refill or 60s Timed XP Blitz |
+| `POST` | `/api/listening/attempts` | Start a five-question Spanish listening round |
 | `GET` | `/api/attempts/{attempt_id}` | Resume in-progress lesson after refresh |
 | `POST` | `/api/attempts/{attempt_id}/answers` | Validate answer & update hearts idempotently |
 | `POST` | `/api/attempts/{attempt_id}/speech/transcribe` | Upload mic audio (`multipart/form-data`, max 2 MB / 10s / 15 calls per attempt) for backend Deepgram STT transcription |

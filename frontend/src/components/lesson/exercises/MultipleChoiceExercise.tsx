@@ -81,6 +81,7 @@ const ICON_MAP: Record<
 
 export function MultipleChoiceExercise({
   exercise,
+  listening = false,
   value,
   onChange,
   disabled,
@@ -89,6 +90,7 @@ export function MultipleChoiceExercise({
   isPreviousMistake = false,
 }: {
   exercise: Exercise;
+  listening?: boolean;
   value: AnswerPayload | null;
   onChange: (payload: AnswerPayload | null) => void;
   disabled: boolean;
@@ -114,38 +116,53 @@ export function MultipleChoiceExercise({
 
   return (
     <div className="space-y-6">
-      <div>
-        {exercise.order_index === 1 && !isPreviousMistake && (
-          <div className="inline-flex items-center gap-1.5 mb-2">
-            <span className="w-6 h-6 rounded-full bg-[#CE82FF] text-white flex items-center justify-center">
-              <Sparkles className="w-3.5 h-3.5" />
-            </span>
-            <span className="text-xs font-black uppercase tracking-wider text-[#CE82FF]">
-              New Word
-            </span>
-          </div>
-        )}
-        <h1 className="text-[24px] sm:text-[26px] font-black text-[rgb(var(--color-black-text))] leading-tight mb-4">
-          {exercise.prompt_instruction}
-        </h1>
-        <div className="flex items-center gap-3.5 mb-2">
-          <CompanionCharacter variant="zari" size={64} className="shrink-0" />
-          <div className="inline-flex items-center gap-3 px-4 py-3 rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))]">
-            {exercise.prompt_audio_text && (
-              <PronunciationButtons text={exercise.prompt_audio_text} enabled={soundEnabled} />
-            )}
-            <span className="text-[17px] font-extrabold text-[rgb(var(--color-black-text))] decoration-dotted underline underline-offset-4 decoration-[rgb(var(--color-hare))]">
-              {exercise.prompt_text}
-            </span>
+      {listening ? (
+        <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-polar))] px-5 py-6">
+          <h1 className="mb-4 text-2xl font-black">{exercise.prompt_instruction}</h1>
+          {soundEnabled && exercise.prompt_audio_text ? (
+            <PronunciationButtons text={exercise.prompt_audio_text} enabled showLabels />
+          ) : (
+            <p role="status" className="text-sm font-bold">
+              Enable sound in Settings to hear the prompt.
+            </p>
+          )}
+        </div>
+      ) : (
+        <div>
+          {exercise.order_index === 1 && !isPreviousMistake && (
+            <div className="inline-flex items-center gap-1.5 mb-2">
+              <span className="w-6 h-6 rounded-full bg-[#CE82FF] text-white flex items-center justify-center">
+                <Sparkles className="w-3.5 h-3.5" />
+              </span>
+              <span className="text-xs font-black uppercase tracking-wider text-[#CE82FF]">
+                New Word
+              </span>
+            </div>
+          )}
+          <h1 className="text-[24px] sm:text-[26px] font-black text-[rgb(var(--color-black-text))] leading-tight mb-4">
+            {exercise.prompt_instruction}
+          </h1>
+          <div className="flex items-center gap-3.5 mb-2">
+            <CompanionCharacter variant="zari" size={64} className="shrink-0" />
+            <div className="inline-flex items-center gap-3 px-4 py-3 rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))]">
+              {exercise.prompt_audio_text && (
+                <PronunciationButtons text={exercise.prompt_audio_text} enabled={soundEnabled} />
+              )}
+              <span className="text-[17px] font-extrabold text-[rgb(var(--color-black-text))] decoration-dotted underline underline-offset-4 decoration-[rgb(var(--color-hare))]">
+                {exercise.prompt_text}
+              </span>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       <div
         className={
-          hasIcons
-            ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
-            : "grid grid-cols-1 gap-3"
+          listening
+            ? "grid grid-cols-2 gap-3"
+            : hasIcons
+              ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
+              : "grid grid-cols-1 gap-3"
         }
       >
         {exercise.options.map((opt, idx) => {

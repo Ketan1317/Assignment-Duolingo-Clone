@@ -99,6 +99,7 @@ class Exercise(Base):
     lesson_id: Mapped[int] = mapped_column(ForeignKey("lessons.id", ondelete="CASCADE"), nullable=False)
     order_index: Mapped[int] = mapped_column(Integer, nullable=False)
     exercise_type: Mapped[str] = mapped_column(String(24), nullable=False)
+    is_listening_practice: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     prompt_instruction: Mapped[str] = mapped_column(String(160), nullable=False)
     prompt_text: Mapped[str] = mapped_column(Text, nullable=False)
     prompt_audio_text: Mapped[str | None] = mapped_column(String(255), nullable=True)

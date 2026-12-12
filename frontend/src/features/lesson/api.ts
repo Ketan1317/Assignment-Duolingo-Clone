@@ -41,6 +41,13 @@ export const lessonApi = {
       outputSchema: LessonStartResponseSchema,
     }),
 
+  startListening: () =>
+    apiRequest({
+      path: "/api/listening/attempts",
+      method: "POST",
+      outputSchema: LessonStartResponseSchema,
+    }),
+
   abandonAttempt: (attemptId: string) =>
     apiRequest({
       path: `/api/attempts/${validateInput(AttemptIdSchema, attemptId)}/abandon`,

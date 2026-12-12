@@ -21,6 +21,8 @@ The milestone lists below are the original roadmap. The table above records the 
 
 ### Bonus feature verification
 
+The Sounds page includes a standalone Spanish listening challenge. It reuses the lesson attempt lifecycle and multiple-choice checker, draws five original listening prompts, and awards 10 XP after all prompts are solved. The curriculum and normal practice exercise pools stay independent of the listening prompts.
+
 The bonus polish milestone reuses the shipped attempt lifecycle, weekly XP aggregation, badge rules and theme store. It adds mobile safe-area spacing and menu dismissal, pronunciation failure feedback, ranking page controls, accessible badge meters, consistent theme initialization, a foreground timer refresh and distinct XP Blitz completion, and a dedicated Legendary completion title. Legendary prompts omit both text and audio hints.
 
 On `feature/bonus-polish`, the production build passed the headless Chrome checks below against an isolated seeded SQLite database. Chrome also verified that Escape dismisses the mobile menu and a speech playback error displays a fallback message. The automated suites passed 29 backend and 14 frontend tests. Ruff lint and format, mypy, OpenAPI generation, ESLint, Prettier, TypeScript and the Next.js production build passed.

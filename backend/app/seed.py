@@ -204,6 +204,46 @@ def _ensure_speaking_exercises(db: Session) -> None:
         db.commit()
 
 
+def _ensure_listening_exercises(db: Session) -> None:
+    """Seed original minimal pairs for the standalone Spanish listening round."""
+    if db.scalar(select(Exercise.id).where(Exercise.is_listening_practice.is_(True)).limit(1)):
+        return
+    lesson = db.scalar(select(Lesson).where(Lesson.global_order == 1))
+    if lesson is None:
+        return
+
+    pairs = [
+        ("peso", "piso", "piso"),
+        ("pala", "bala", "pala"),
+        ("coro", "corro", "corro"),
+        ("beso", "vaso", "beso"),
+        ("mapa", "mata", "mata"),
+        ("luna", "lana", "luna"),
+    ]
+    last_order = db.scalar(select(func.max(Exercise.order_index)).where(Exercise.lesson_id == lesson.id)) or 0
+    for order, (first, second, spoken) in enumerate(pairs, start=last_order + 1):
+        spec = SeedMultipleChoiceExercise(
+            type="multiple_choice",
+            instruction="Which Spanish word did you hear?",
+            prompt="",
+            audio=spoken,
+            options=[
+                SeedMultipleChoiceOption(text=word, is_correct=word == spoken) for word in (first, second)
+            ],
+        )
+        exercise = _mc(
+            lesson.id,
+            order,
+            spec.instruction,
+            spec.prompt,
+            [(option.text, option.is_correct, option.icon_hint) for option in spec.options],
+            audio=spec.audio,
+        )
+        exercise.is_listening_practice = True
+        db.add(exercise)
+    db.commit()
+
+
 # 12 lessons × 5 exercises = 60 original Spanish exercises covering all 5 types
 CURRICULUM_SPEC: list[dict[str, Any]] = [
     # Unit 1: First Steps
@@ -929,6 +969,7 @@ def seed_database(db: Session) -> bool:
     existing_courses = db.scalar(select(func.count(Course.id))) or 0
     if existing_courses > 0:
         _ensure_speaking_exercises(db)
+        _ensure_listening_exercises(db)
         return False
 
     course = Course(
@@ -1199,6 +1240,7 @@ def seed_database(db: Session) -> bool:
 
     db.commit()
     _ensure_speaking_exercises(db)
+    _ensure_listening_exercises(db)
     return True
 
 
