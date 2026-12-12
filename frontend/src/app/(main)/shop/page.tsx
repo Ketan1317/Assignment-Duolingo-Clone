@@ -10,7 +10,6 @@ import {
   RainbowHeartIcon,
   ShopPowerUpTimerIcon,
   StreakFreezeIcon,
-  SuperDuoMascot,
 } from "@/components/icons/DuoIcons";
 import { useMeQuery, useRefillHeartsMutation } from "@/features/gamification/hooks";
 import { useUiStore } from "@/stores/uiStore";
@@ -32,16 +31,15 @@ export default function ShopPage() {
 
   return (
     <div className="space-y-8">
-      {/* Top Gradient Super Promo Card matching duolingo.com/shop */}
-      <div className="rounded-2xl bg-gradient-to-br from-[#0F2A4A] via-[#271F6A] to-[#58167D] p-6 text-white space-y-5 shadow-lg">
+      <div className="rounded-2xl bg-gradient-to-br from-[#0F2A4A] via-[#271F6A] to-[#58167D] p-4 text-white space-y-4 shadow-lg sm:p-6">
         <div className="flex justify-end">
           <span className="inline-block -skew-x-6 px-3 py-0.5 rounded-md bg-gradient-to-r from-[#58CC02] via-[#1CB0F6] to-[#CE82FF] text-white text-xs font-black uppercase tracking-wider">
             SUPER
           </span>
         </div>
 
-        <div className="flex items-center gap-5">
-          <SuperDuoMascot size={92} className="shrink-0" />
+        <div className="flex items-center gap-4">
+          <ArtworkIcon name="super-mascot" className="h-auto w-14 shrink-0 sm:w-20" />
           <h1 className="text-xl sm:text-2xl font-black leading-snug">
             Get started with a 1 month free trial on Super
           </h1>
@@ -56,6 +54,25 @@ export default function ShopPage() {
         </button>
       </div>
 
+      <section className="rounded-2xl bg-gradient-to-br from-[#0F2A4A] via-[#271F6A] to-[#58167D] p-4 text-white shadow-lg sm:p-6">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          <div className="min-w-36 flex-1">
+            <h2 className="text-xl leading-tight font-black">Super Family Plan</h2>
+            <p className="mt-1 text-sm font-semibold text-white/85">
+              Share a plan with family and friends.
+            </p>
+          </div>
+          <ArtworkIcon name="super-family" className="ml-auto h-auto w-28 shrink-0 sm:w-48" />
+        </div>
+        <button
+          type="button"
+          onClick={() => pushToast("Super Family Plan is coming soon.", "blue")}
+          className="duo-btn-3d mt-4 h-11 w-full border-b-4 border-white/60 bg-white text-sm text-[#1E293B] hover:brightness-95"
+        >
+          Learn more
+        </button>
+      </section>
+
       {/* Hearts Section */}
       <section>
         <div className="flex items-center justify-between mb-3">
@@ -68,8 +85,8 @@ export default function ShopPage() {
 
         <div className="border-t-2 border-[rgb(var(--color-swan))] divide-y-2 divide-[rgb(var(--color-swan))]">
           {/* Refill Hearts */}
-          <div className="py-5 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 py-5">
+            <div className="flex min-w-40 flex-1 items-center gap-3">
               <div className="w-14 h-14 rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-polar))] flex items-center justify-center shrink-0">
                 <ArtworkIcon name="hearts-refill" className="size-9" />
               </div>
@@ -105,8 +122,8 @@ export default function ShopPage() {
           </div>
 
           {/* Practice to Earn Hearts */}
-          <div className="py-5 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 py-5">
+            <div className="flex min-w-40 flex-1 items-center gap-3">
               <div className="w-14 h-14 rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-polar))] flex items-center justify-center shrink-0">
                 <HeartIcon filled className="w-8 h-8" />
               </div>
@@ -130,8 +147,8 @@ export default function ShopPage() {
           </div>
 
           {/* Unlimited Hearts */}
-          <div className="py-5 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 py-5">
+            <div className="flex min-w-40 flex-1 items-center gap-3">
               <div className="w-14 h-14 rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-polar))] flex items-center justify-center shrink-0">
                 <RainbowHeartIcon className="w-8 h-8" />
               </div>
@@ -161,8 +178,8 @@ export default function ShopPage() {
         <h2 className="text-xl font-black text-[rgb(var(--color-black-text))] mb-3">Power-Ups</h2>
 
         <div className="border-t-2 border-[rgb(var(--color-swan))] divide-y-2 divide-[rgb(var(--color-swan))]">
-          <div className="py-5 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 py-5">
+            <div className="flex min-w-40 flex-1 items-center gap-3">
               <StreakFreezeIcon className="w-14 h-14 shrink-0" />
               <div>
                 <div className="flex items-center gap-2.5 flex-wrap">
@@ -191,8 +208,8 @@ export default function ShopPage() {
             </button>
           </div>
 
-          <div className="py-5 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 py-5">
+            <div className="flex min-w-40 flex-1 items-center gap-3">
               <ShopPowerUpTimerIcon className="w-14 h-14 shrink-0" />
               <div>
                 <div className="flex items-center gap-2.5 flex-wrap">

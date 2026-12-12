@@ -32,38 +32,46 @@ export default function ProfilePage() {
     return <div className="h-80 rounded-2xl bg-[rgb(var(--color-swan))] animate-pulse" />;
   }
 
-  const { user, lessons_completed, total_lessons, weekly_history, achievements } = data;
+  const { user, joined_on, lessons_completed, total_lessons, weekly_history, achievements } = data;
+  const joinedMonth = joined_on
+    ? new Date(`${joined_on}T00:00:00Z`).toLocaleDateString("en-US", {
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
+      })
+    : null;
   const maxXp = Math.max(50, ...weekly_history.map((d) => d.xp_earned));
 
   return (
     <div className="space-y-8">
-      {/* Top Banner matching duolingo.com/profile */}
-      <div>
-        <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-polar))] h-44 relative flex items-end justify-center overflow-hidden">
-          <ProfileAvatarSilhouette className="w-36 h-36 -mb-1" />
+      <header>
+        <div className="relative isolate flex min-h-48 items-end justify-center overflow-hidden rounded-2xl bg-[rgb(var(--color-polar))] sm:min-h-60">
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_bottom,rgb(var(--color-macaw)/0.16),transparent_70%)]"
+          />
+          <ProfileAvatarSilhouette className="h-44 w-44 -mb-3 sm:h-56 sm:w-56" />
           <Link
-            href="/settings"
-            aria-label="Edit profile settings"
-            className="absolute top-3.5 right-3.5 w-10 h-10 rounded-xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] hover:bg-[rgb(var(--color-polar))] flex items-center justify-center text-[rgb(var(--color-wolf))]"
+            href="/settings?tab=profile"
+            aria-label="Open profile settings"
+            className="absolute top-3 right-3 grid size-11 place-items-center rounded-xl border-2 border-b-4 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] text-[rgb(var(--color-black-text))] hover:bg-[rgb(var(--color-polar))] active:translate-y-px sm:top-4 sm:right-4"
           >
-            <Pencil className="w-4 h-4" />
+            <Pencil aria-hidden="true" className="size-5" />
           </Link>
         </div>
 
-        <div className="flex items-start justify-between gap-4 pt-5 pb-6 border-b-2 border-[rgb(var(--color-swan))]">
-          <div>
-            <h1 className="text-2xl font-black text-[rgb(var(--color-black-text))]">
+        <div className="flex items-end justify-between gap-3 border-b-2 border-[rgb(var(--color-swan))] pt-5 pb-6 sm:pt-7">
+          <div className="min-w-0 break-words">
+            <h1 className="text-2xl leading-tight font-black text-[rgb(var(--color-black-text))] sm:text-3xl">
               {user.display_name}
             </h1>
-            <p className="text-sm font-bold text-[rgb(var(--color-wolf))]">@{user.username}</p>
-            <p className="text-xs font-bold text-[rgb(var(--color-hare))] mt-1">
-              Learning Spanish • Daily goal {user.daily_xp_goal} XP
-            </p>
+            <p className="mt-1 text-sm font-bold text-[rgb(var(--color-wolf))]">@{user.username}</p>
+            {joinedMonth && <p className="mt-2 text-sm font-semibold">Joined {joinedMonth}</p>}
           </div>
 
-          <SpanishFlagIcon className="w-9 h-7 mt-1 shrink-0" />
+          <SpanishFlagIcon className="h-7 w-9 shrink-0" />
         </div>
-      </div>
+      </header>
 
       {/* Statistics 2x2 Grid */}
       <div>
@@ -71,7 +79,7 @@ export default function ProfilePage() {
           Statistics
         </h2>
         <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] p-4 flex items-center gap-3.5">
+          <div className="flex items-center gap-2 rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-3 sm:gap-3.5 sm:p-4">
             <StreakFlameIcon active={user.current_streak > 0} className="w-8 h-8 shrink-0" />
             <div>
               <p className="font-black text-xl text-[rgb(var(--color-black-text))]">
@@ -81,7 +89,7 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] p-4 flex items-center gap-3.5">
+          <div className="flex items-center gap-2 rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-3 sm:gap-3.5 sm:p-4">
             <LightningBoltIcon className="w-8 h-8 shrink-0" />
             <div>
               <p className="font-black text-xl text-[rgb(var(--color-black-text))]">
@@ -91,7 +99,7 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] p-4 flex items-center gap-3.5">
+          <div className="flex items-center gap-2 rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-3 sm:gap-3.5 sm:p-4">
             <LeagueShieldIcon color="#94A3B8" accent="#CBD5E1" className="w-8 h-9 shrink-0" />
             <div>
               <p className="font-black text-xl text-[rgb(var(--color-black-text))]">
@@ -101,7 +109,7 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] p-4 flex items-center gap-3.5">
+          <div className="flex items-center gap-2 rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-3 sm:gap-3.5 sm:p-4">
             <BookCheck className="w-8 h-8 text-[rgb(var(--color-owl))] shrink-0" />
             <div>
               <p className="font-black text-xl text-[rgb(var(--color-black-text))]">
@@ -111,6 +119,10 @@ export default function ProfilePage() {
             </div>
           </div>
         </div>
+      </div>
+
+      <div className="min-[1054px]:hidden">
+        <ProfileFamilyCard />
       </div>
 
       {/* 7-Day XP Activity Chart */}
@@ -197,9 +209,6 @@ export default function ProfilePage() {
             );
           })}
         </ul>
-      </div>
-      <div className="min-[1054px]:hidden">
-        <ProfileFamilyCard />
       </div>
     </div>
   );

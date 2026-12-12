@@ -23,6 +23,7 @@ export const AchievementItemSchema = z.object({
 
 export const ProfileResponseSchema = z.object({
   user: UserSummarySchema,
+  joined_on: z.iso.date().optional(),
   lessons_completed: z.number().int().nonnegative(),
   total_lessons: z.number().int().nonnegative(),
   weekly_history: z.array(DailyHistoryPointSchema),

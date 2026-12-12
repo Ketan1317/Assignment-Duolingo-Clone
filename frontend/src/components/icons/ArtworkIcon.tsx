@@ -14,6 +14,8 @@ const ARTWORK_SIZES = {
   "quest-coming-soon": [64, 64],
   "quest-sidecard": [116, 138],
   "quest-xp": [56, 56],
+  "super-mascot": [93, 117],
+  "super-family": [960, 447],
 } as const;
 
 export function ArtworkIcon({

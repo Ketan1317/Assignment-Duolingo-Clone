@@ -188,6 +188,7 @@ class GamificationService:
         self._db.commit()
         return ProfileResponse(
             user=summary,
+            joined_on=user.created_at.date(),
             lessons_completed=lessons_completed,
             total_lessons=total_lessons,
             weekly_history=history,

@@ -140,100 +140,6 @@ export function DuolingoWordmark({ className = "" }: { className?: string }) {
   );
 }
 
-export function SuperDuoMascot({
-  size = 82,
-  className = "",
-}: {
-  size?: number;
-  className?: string;
-}) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 124 120"
-      fill="none"
-      className={className}
-      aria-hidden="true"
-    >
-      <defs>
-        <radialGradient
-          id="superBirdBodyGrad"
-          cx="32%"
-          cy="28%"
-          r="78%"
-          gradientUnits="objectBoundingBox"
-        >
-          <stop offset="0%" stopColor="#26FF55" />
-          <stop offset="48%" stopColor="#268AFF" />
-          <stop offset="100%" stopColor="#FC55FF" />
-        </radialGradient>
-        <radialGradient
-          id="superBirdWingLeft"
-          cx="25%"
-          cy="25%"
-          r="85%"
-          gradientUnits="objectBoundingBox"
-        >
-          <stop offset="0%" stopColor="#26FF55" />
-          <stop offset="70%" stopColor="#268AFF" />
-          <stop offset="100%" stopColor="#8B5CF6" />
-        </radialGradient>
-        <radialGradient
-          id="superBirdWingRight"
-          cx="75%"
-          cy="25%"
-          r="85%"
-          gradientUnits="objectBoundingBox"
-        >
-          <stop offset="0%" stopColor="#268AFF" />
-          <stop offset="65%" stopColor="#A855F7" />
-          <stop offset="100%" stopColor="#FC55FF" />
-        </radialGradient>
-      </defs>
-
-      {/* Motion sparkles & trailing kick accents */}
-      <circle cx="96" cy="96" r="5" fill="#E619DF" />
-      <circle cx="109" cy="79" r="3.5" fill="#268AFF" />
-      <circle cx="15" cy="84" r="3" fill="#26FF55" />
-
-      <g transform="rotate(-11 62 60)">
-        <path d="M44 92C42 98 44 104 49 104C54 104 56 98 54 92Z" fill="#E619DF" />
-        <path d="M68 92C66 98 69 104 74 104C79 104 81 98 78 92Z" fill="#E619DF" />
-
-        {/* Dynamic aerodynamic wings */}
-        <path d="M28 52C12 40 6 52 10 66C14 78 26 80 34 70Z" fill="url(#superBirdWingLeft)" />
-        <path d="M96 48C112 36 119 48 114 62C110 74 98 76 90 66Z" fill="url(#superBirdWingRight)" />
-
-        {/* Rounded bird body + feather tufts */}
-        <path
-          d="M32 36L26 15L47 26C52 24 72 24 77 26L98 15L92 36C96 44 98 56 96 68C93 86 78 96 62 96C46 96 31 86 28 68C26 56 28 44 32 36Z"
-          fill="url(#superBirdBodyGrad)"
-        />
-
-        {/* Iridescent cyan brow visor */}
-        <path
-          d="M34 45C34 37 42 33 51 35C56 36 60 39 62 42C64 39 68 36 73 35C82 33 90 37 90 45C90 54 82 59 73 59C67 59 64 56 62 54C60 56 57 59 51 59C42 59 34 54 34 45Z"
-          fill="#C7FFFE"
-          fillOpacity="0.92"
-        />
-
-        {/* Cobalt irises + glints */}
-        <circle cx="48" cy="46" r="8.5" fill="#1F66FB" />
-        <circle cx="76" cy="46" r="8.5" fill="#1F66FB" />
-        <circle cx="48" cy="46" r="4.5" fill="#0F172A" />
-        <circle cx="76" cy="46" r="4.5" fill="#0F172A" />
-        <circle cx="50.5" cy="43.5" r="2.2" fill="#FFFFFF" />
-        <circle cx="78.5" cy="43.5" r="2.2" fill="#FFFFFF" />
-
-        {/* Gold-amber beak */}
-        <path d="M55 56Q62 52 69 56L63.5 65.5Q62 68 60.5 65.5Z" fill="#FFC700" />
-        <path d="M58 58Q62 60 66 58L62 65.5Z" fill="#FF9600" />
-      </g>
-    </svg>
-  );
-}
-
 export function CompanionCharacter({
   variant = "oscar",
   size = 88,
@@ -663,25 +569,19 @@ export function ChallengeCoinIcon({ className = "w-16 h-16" }: { className?: str
 export function ProfileAvatarSilhouette({ className = "w-32 h-32" }: { className?: string }) {
   return (
     <svg viewBox="0 0 120 120" className={className} fill="none" aria-hidden="true">
-      <circle
-        cx="60"
-        cy="40"
-        r="20"
-        fill="#1CB0F6"
-        fillOpacity="0.24"
-        stroke="#49C0F8"
-        strokeWidth="3"
-        strokeDasharray="7 5"
+      <path
+        d="M25 116V108C25 94 34 84 46 80C36 74 30 64 30 52V43C30 25 43 12 60 12C77 12 90 25 90 43V52C90 64 84 74 74 80C86 84 95 94 95 108V116Z"
+        className="fill-[rgb(var(--color-macaw)/0.25)] stroke-[rgb(var(--color-macaw))]"
+        strokeWidth="2.5"
+        strokeDasharray="6 5"
+        strokeLinejoin="round"
       />
       <path
-        d="M28 106C28 84 42 70 60 70C78 70 92 84 92 106"
-        fill="#1CB0F6"
-        fillOpacity="0.24"
-        stroke="#49C0F8"
-        strokeWidth="3"
-        strokeDasharray="7 5"
+        d="M60 42V56M53 49H67"
+        className="stroke-[rgb(var(--color-macaw))]"
+        strokeWidth="4"
+        strokeLinecap="round"
       />
-      <path d="M60 33V47M53 40H67" stroke="#49C0F8" strokeWidth="3.5" strokeLinecap="round" />
     </svg>
   );
 }

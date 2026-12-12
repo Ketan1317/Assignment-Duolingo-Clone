@@ -60,6 +60,7 @@ class AchievementItem(BaseModel):
 
 class ProfileResponse(BaseModel):
     user: UserSummary
+    joined_on: date
     lessons_completed: int
     total_lessons: int
     weekly_history: list[DailyHistoryPoint]

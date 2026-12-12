@@ -26,6 +26,9 @@ def test_profile_lists_four_active_achievements_with_legacy_badges_present(clien
 
     response = client.get("/api/profile")
     assert response.status_code == 200
+    learner = db_session.get(User, response.json()["user"]["id"])
+    assert learner is not None
+    assert response.json()["joined_on"] == learner.created_at.date().isoformat()
     badges = response.json()["achievements"]
     assert len(badges) == 4
     assert {badge["code"] for badge in badges} == {"streak_7", "xp_100", "unit_1_master", "perfect_lesson"}
