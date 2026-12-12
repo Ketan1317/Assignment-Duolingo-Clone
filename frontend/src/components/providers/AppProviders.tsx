@@ -14,7 +14,9 @@ function ThemeAndToasts() {
 
   useEffect(() => {
     const saved = localStorage.getItem("duo_dark_mode");
-    if (saved === "1") {
+    if (saved === "0") {
+      setDarkMode(false);
+    } else if (saved === "1") {
       setDarkMode(true);
     }
   }, [setDarkMode]);

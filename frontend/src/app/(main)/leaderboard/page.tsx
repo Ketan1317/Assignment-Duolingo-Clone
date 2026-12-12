@@ -1,10 +1,10 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Shield } from "lucide-react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import React from "react";
 
-import { StreakFlameIcon } from "@/components/icons/DuoIcons";
+import { LeagueShieldIcon, StreakFlameIcon } from "@/components/icons/DuoIcons";
 import { api } from "@/lib/api";
 
 export default function LeaderboardPage() {
@@ -27,17 +27,10 @@ export default function LeaderboardPage() {
   return (
     <div className="space-y-6">
       <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-polar))] p-6 text-center">
-        <div className="flex justify-center gap-3 mb-3">
-          {["#D97706", "#94A3B8", "#FFC700"].map((color, i) => (
-            <div
-              key={color}
-              className={`w-12 h-12 rounded-2xl flex items-center justify-center border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] ${
-                i === 1 ? "scale-115 shadow-md" : "opacity-60"
-              }`}
-            >
-              <Shield className="w-7 h-7" style={{ color, fill: color }} />
-            </div>
-          ))}
+        <div className="flex justify-center items-center gap-4 mb-3">
+          <LeagueShieldIcon color="#D97706" accent="#F59E0B" className="w-10 h-11 opacity-60" />
+          <LeagueShieldIcon color="#94A3B8" accent="#CBD5E1" className="w-14 h-16 drop-shadow-sm" />
+          <LeagueShieldIcon color="#FFC700" accent="#FDE047" locked className="w-10 h-11 opacity-65" />
         </div>
         <h1 className="text-2xl font-black text-[rgb(var(--color-black-text))]">{data.league_name}</h1>
         <p className="text-sm font-bold text-[rgb(var(--color-wolf))] mt-1">

@@ -6,7 +6,13 @@ import { Check, Clock, ShieldCheck, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
-import { DuoMascot, HeartIcon, StreakFlameIcon } from "@/components/icons/DuoIcons";
+import {
+  DuoMascot,
+  HeartIcon,
+  LightningBoltIcon,
+  StreakFlameIcon,
+  TargetBullseyeIcon,
+} from "@/components/icons/DuoIcons";
 import { ExerciseRenderer } from "@/components/lesson/ExerciseRenderer";
 import { OutOfHeartsModal } from "@/components/modals/OutOfHeartsModal";
 import { DuoButton } from "@/components/ui/DuoButton";
@@ -21,15 +27,30 @@ import type {
 } from "@/types/api";
 
 const CONFETTI_PIECES = [
-  { x: -140, y: -90, color: "#58CC02", rotate: 35 },
-  { x: -95, y: -125, color: "#FFC700", rotate: -45 },
-  { x: -45, y: -110, color: "#1CB0F6", rotate: 70 },
-  { x: 45, y: -115, color: "#FF4B4B", rotate: -65 },
-  { x: 100, y: -120, color: "#CE82FF", rotate: 45 },
-  { x: 145, y: -85, color: "#FF9600", rotate: -35 },
-  { x: -120, y: -40, color: "#1CB0F6", rotate: 20 },
-  { x: 125, y: -35, color: "#58CC02", rotate: -25 },
+  { x: -160, y: -95, color: "#58CC02", rotate: 35 },
+  { x: -105, y: -135, color: "#FFC700", rotate: -45 },
+  { x: -50, y: -115, color: "#1CB0F6", rotate: 70 },
+  { x: 50, y: -120, color: "#FF4B4B", rotate: -65 },
+  { x: 110, y: -130, color: "#CE82FF", rotate: 45 },
+  { x: 165, y: -90, color: "#FF9600", rotate: -35 },
+  { x: -130, y: -35, color: "#1CB0F6", rotate: 20 },
+  { x: 135, y: -35, color: "#58CC02", rotate: -25 },
 ];
+
+function AnimatedXpCounter({ target }: { target: number }) {
+  const [display, setDisplay] = useState(0);
+  useEffect(() => {
+    let frame = 0;
+    const steps = 18;
+    const id = setInterval(() => {
+      frame += 1;
+      setDisplay(Math.round((target * frame) / steps));
+      if (frame >= steps) clearInterval(id);
+    }, 28);
+    return () => clearInterval(id);
+  }, [target]);
+  return <span>+{display}</span>;
+}
 
 export function LessonPlayer({
   mode,
@@ -57,10 +78,12 @@ export function LessonPlayer({
 
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [lessonTitle, setLessonTitle] = useState<string>("Lesson");
+  const [allExercises, setAllExercises] = useState<Exercise[]>([]);
   const [queue, setQueue] = useState<Exercise[]>([]);
   const [totalUnique, setTotalUnique] = useState<number>(5);
   const [completedUniqueIds, setCompletedUniqueIds] = useState<number[]>([]);
   const [hearts, setHearts] = useState<number>(5);
+  const [comboCount, setComboCount] = useState<number>(0);
   const [secondsLeft, setSecondsLeft] = useState<number | null>(timed ? 60 : null);
   const [loading, setLoading] = useState(true);
   const [initError, setInitError] = useState<string | null>(null);
@@ -71,6 +94,8 @@ export function LessonPlayer({
   const [feedback, setFeedback] = useState<AnswerResponse | null>(null);
   const [completion, setCompletion] = useState<CompleteLessonResponse | null>(null);
   const [quitConfirmOpen, setQuitConfirmOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [reviewLog, setReviewLog] = useState<Array<{ prompt: string; solution: string; correct: boolean }>>([]);
 
   const attemptKeyRef = useRef<string | null>(null);
   const initializedRef = useRef(false);
@@ -102,10 +127,11 @@ export function LessonPlayer({
                     orderedRemaining = [...fromSaved, ...missing];
                   }
                 } catch {
-                  // fallback to remaining order
+                  // fallback
                 }
                 setSessionId(resumed.session_id);
                 setLessonTitle(resumed.lesson_title);
+                setAllExercises(resumed.exercises);
                 setTotalUnique(resumed.exercises.length);
                 setCompletedUniqueIds(resumed.completed_exercise_ids);
                 setQueue(orderedRemaining);
@@ -120,14 +146,13 @@ export function LessonPlayer({
         }
 
         const started =
-          mode === "practice"
-            ? await api.startPractice(timed)
-            : await api.startLesson(lessonId!);
+          mode === "practice" ? await api.startPractice(timed) : await api.startLesson(lessonId!);
 
         sessionStorage.setItem(storageKey, started.session_id);
         sessionStorage.setItem(queueStorageKey, JSON.stringify(started.exercises.map((e) => e.id)));
         setSessionId(started.session_id);
         setLessonTitle(started.lesson_title);
+        setAllExercises(started.exercises);
         setTotalUnique(started.exercises.length);
         setCompletedUniqueIds([]);
         setQueue(started.exercises);
@@ -170,13 +195,23 @@ export function LessonPlayer({
       const res = await api.submitAnswer(sessionId, currentExercise.id, currentAnswer, attemptKeyRef.current);
       setFeedback(res);
       setHearts(res.hearts_remaining);
+      setReviewLog((prev) => [
+        ...prev,
+        {
+          prompt: currentExercise.prompt_text,
+          solution: res.correct_display || res.feedback_message,
+          correct: res.is_correct,
+        },
+      ]);
       if (res.is_correct) {
         playCorrectChime(soundEnabled);
+        setComboCount((c) => c + 1);
         setCompletedUniqueIds((prev) =>
           prev.includes(currentExercise.id) ? prev : [...prev, currentExercise.id]
         );
       } else {
         playWrongTone(soundEnabled);
+        setComboCount(0);
       }
     } catch (err) {
       pushToast(err instanceof Error ? err.message : "Network error checking answer", "red");
@@ -190,6 +225,7 @@ export function LessonPlayer({
 
     if (feedback.session_status === "failed") {
       sessionStorage.removeItem(storageKey);
+      sessionStorage.removeItem(queueStorageKey);
       setOutOfHeartsModal(true);
       return;
     }
@@ -219,14 +255,27 @@ export function LessonPlayer({
       sessionStorage.setItem(queueStorageKey, JSON.stringify(nextQueue.map((e) => e.id)));
       setQueue(nextQueue);
     }
-  }, [currentExercise, feedback, pushToast, queryClient, queue, queueStorageKey, sessionId, soundEnabled, storageKey, timed]);
+  }, [
+    currentExercise,
+    feedback,
+    pushToast,
+    queryClient,
+    queue,
+    queueStorageKey,
+    sessionId,
+    soundEnabled,
+    storageKey,
+    timed,
+  ]);
 
   const handleSkip = () => {
     if (!currentExercise || feedback) return;
     const [, ...rest] = queue;
+    const nextQueue = [...rest, currentExercise];
     setCurrentAnswer(null);
     attemptKeyRef.current = null;
-    setQueue([...rest, currentExercise]);
+    sessionStorage.setItem(queueStorageKey, JSON.stringify(nextQueue.map((e) => e.id)));
+    setQueue(nextQueue);
   };
 
   useEffect(() => {
@@ -276,69 +325,150 @@ export function LessonPlayer({
   }
 
   if (completion) {
+    const accuracyTag = completion.accuracy_percent === 100 ? "AMAZING!" : completion.accuracy_percent >= 80 ? "GREAT!" : "NICE!";
     return (
-      <div className="min-h-screen flex flex-col justify-between bg-[rgb(var(--color-snow))] px-4 py-10 overflow-hidden">
-        <div className="max-w-lg w-full mx-auto my-auto text-center relative">
-          <div className="pointer-events-none absolute inset-x-0 top-12 flex justify-center">
-            {CONFETTI_PIECES.map((p, idx) => (
-              <motion.span
-                key={idx}
-                initial={{ opacity: 1, x: 0, y: 0, scale: 0.4, rotate: 0 }}
-                animate={{ opacity: 0, x: p.x, y: p.y, scale: 1.1, rotate: p.rotate }}
-                transition={{ duration: 1.1, ease: "easeOut" }}
-                className="absolute w-3.5 h-3.5 rounded-sm"
-                style={{ backgroundColor: p.color }}
-              />
-            ))}
+      <div className="min-h-screen flex flex-col justify-between bg-[rgb(var(--color-snow))] overflow-hidden">
+        <div className="flex-1 flex items-center justify-center px-4 py-10">
+          <div className="max-w-xl w-full text-center relative">
+            <div className="pointer-events-none absolute inset-x-0 top-12 flex justify-center">
+              {CONFETTI_PIECES.map((p, idx) => (
+                <motion.span
+                  key={idx}
+                  initial={{ opacity: 1, x: 0, y: 0, scale: 0.4, rotate: 0 }}
+                  animate={{ opacity: 0, x: p.x, y: p.y, scale: 1.15, rotate: p.rotate }}
+                  transition={{ duration: 1.2, ease: "easeOut" }}
+                  className="absolute w-3.5 h-3.5 rounded-sm"
+                  style={{ backgroundColor: p.color }}
+                />
+              ))}
+            </div>
+
+            <motion.div
+              initial={{ scale: 0.72, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: "spring", bounce: 0.45 }}
+              className="flex justify-center mb-4"
+            >
+              <DuoMascot mood="celebrate" size={140} />
+            </motion.div>
+
+            <h1 className="text-3xl sm:text-4xl font-black text-[#FFC700] mb-2">
+              {mode === "practice" ? "Heart Restored!" : "Lesson Complete!"}
+            </h1>
+            <p className="text-[rgb(var(--color-wolf))] font-bold mb-8">
+              {lessonTitle} •{" "}
+              {completion.daily_goal_met
+                ? "Daily XP Goal Reached!"
+                : `${completion.daily_xp_earned}/${completion.daily_xp_goal} Daily XP`}
+            </p>
+
+            {/* Authentic Duolingo 3-card Celebration Grid */}
+            <div className="grid grid-cols-3 gap-3.5 mb-6 max-w-lg mx-auto">
+              <motion.div
+                initial={{ y: 16, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ delay: 0.1 }}
+                className="rounded-2xl border-2 border-[#FFC700] bg-[#FFC700] p-0.5"
+              >
+                <p className="text-[11px] font-black uppercase text-[#3C3C3C] py-1 tracking-wider">Total XP</p>
+                <div className="rounded-[13px] bg-[rgb(var(--color-snow))] py-3.5 font-black text-xl text-[#FFC700] flex items-center justify-center gap-1.5">
+                  <LightningBoltIcon className="w-6 h-6" />
+                  <AnimatedXpCounter target={completion.xp_earned} />
+                </div>
+              </motion.div>
+
+              <motion.div
+                initial={{ y: 16, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ delay: 0.2 }}
+                className="rounded-2xl border-2 border-[#58CC02] bg-[#58CC02] p-0.5"
+              >
+                <p className="text-[11px] font-black uppercase text-white py-1 tracking-wider">{accuracyTag}</p>
+                <div className="rounded-[13px] bg-[rgb(var(--color-snow))] py-3.5 font-black text-xl text-[#58CC02] flex items-center justify-center gap-1.5">
+                  <TargetBullseyeIcon className="w-6 h-6" />
+                  <span>{completion.accuracy_percent}%</span>
+                </div>
+              </motion.div>
+
+              <motion.div
+                initial={{ y: 16, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ delay: 0.3 }}
+                className="rounded-2xl border-2 border-[#FF9600] bg-[#FF9600] p-0.5"
+              >
+                <p className="text-[11px] font-black uppercase text-white py-1 tracking-wider">Streak</p>
+                <div className="rounded-[13px] bg-[rgb(var(--color-snow))] py-3.5 font-black text-xl text-[#FF9600] flex items-center justify-center gap-1.5">
+                  <StreakFlameIcon active className="w-5 h-6" />
+                  <span>{completion.new_streak}</span>
+                </div>
+              </motion.div>
+            </div>
+
+            {completion.newly_unlocked_achievements.length > 0 && (
+              <div className="max-w-lg mx-auto rounded-2xl border-2 border-[#CE82FF] bg-[#F8EEFF] dark:bg-[#2C213D] p-3.5 text-sm font-extrabold text-[#9333EA] dark:text-[#D8B4FE]">
+                Badge Unlocked: {completion.newly_unlocked_achievements.join(", ")}
+              </div>
+            )}
           </div>
-          <motion.div
-            initial={{ scale: 0.7, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: "spring", bounce: 0.45 }}
-            className="flex justify-center mb-4"
-          >
-            <DuoMascot mood="celebrate" size={140} />
-          </motion.div>
-
-          <h1 className="text-3xl sm:text-4xl font-black text-[#FFC700] mb-2">
-            {mode === "practice" ? "Heart Restored!" : "Lesson Complete!"}
-          </h1>
-          <p className="text-[rgb(var(--color-wolf))] font-bold mb-8">
-            {lessonTitle} • {completion.daily_goal_met ? "Daily XP Goal Reached!" : `${completion.daily_xp_earned}/${completion.daily_xp_goal} Daily XP`}
-          </p>
-
-          <div className="grid grid-cols-3 gap-3 mb-6">
-            <div className="rounded-2xl border-2 border-[#FFC700] bg-[#FFC700] p-1">
-              <p className="text-[11px] font-black uppercase text-white py-1">Total XP</p>
-              <div className="rounded-xl bg-[rgb(var(--color-snow))] py-3 font-black text-xl text-[#E59800]">
-                +{completion.xp_earned}
-              </div>
-            </div>
-            <div className="rounded-2xl border-2 border-[#58CC02] bg-[#58CC02] p-1">
-              <p className="text-[11px] font-black uppercase text-white py-1">Accuracy</p>
-              <div className="rounded-xl bg-[rgb(var(--color-snow))] py-3 font-black text-xl text-[#58A700]">
-                {completion.accuracy_percent}%
-              </div>
-            </div>
-            <div className="rounded-2xl border-2 border-[#FF9600] bg-[#FF9600] p-1">
-              <p className="text-[11px] font-black uppercase text-white py-1">Streak</p>
-              <div className="rounded-xl bg-[rgb(var(--color-snow))] py-3 font-black text-xl text-[#FF9600] flex items-center justify-center gap-1">
-                <StreakFlameIcon active className="w-5 h-5" />
-                <span>{completion.new_streak}</span>
-              </div>
-            </div>
-          </div>
-
-          {completion.newly_unlocked_achievements.length > 0 && (
-            <div className="rounded-2xl border-2 border-[#CE82FF] bg-[#F8EEFF] dark:bg-[#2C213D] p-4 mb-6 text-sm font-extrabold text-[#9333EA] dark:text-[#D8B4FE]">
-              Badge Unlocked: {completion.newly_unlocked_achievements.join(", ")}
-            </div>
-          )}
-
-          <DuoButton variant="green" fullWidth onClick={() => router.push("/learn")}>
-            CONTINUE
-          </DuoButton>
         </div>
+
+        {/* Authentic 140px Footer Bar with REVIEW LESSON + CONTINUE */}
+        <footer className="border-t-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))]">
+          <div className="max-w-[1000px] mx-auto px-4 sm:px-8 min-h-[120px] sm:min-h-[140px] py-4 flex items-center justify-between gap-4">
+            <DuoButton variant="outline" onClick={() => setReviewOpen(true)} className="px-5">
+              REVIEW LESSON
+            </DuoButton>
+            <DuoButton variant="green" onClick={() => router.push("/learn")} className="w-[160px]">
+              CONTINUE
+            </DuoButton>
+          </div>
+        </footer>
+
+        {/* Review Lesson Modal */}
+        <AnimatePresence>
+          {reviewOpen && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+              onClick={() => setReviewOpen(false)}
+            >
+              <div
+                className="w-full max-w-lg rounded-3xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-6 shadow-2xl max-h-[80vh] overflow-y-auto"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-xl font-black text-[rgb(var(--color-black-text))]">
+                    Review Lesson ({allExercises.length} exercises)
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setReviewOpen(false)}
+                    className="p-2 rounded-xl hover:bg-[rgb(var(--color-polar))] text-[rgb(var(--color-wolf))] cursor-pointer"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+                <div className="space-y-2.5">
+                  {reviewLog.map((item, i) => (
+                    <div
+                      key={i}
+                      className={`rounded-2xl border-2 p-3.5 ${
+                        item.correct
+                          ? "border-[#58CC02] bg-[rgb(var(--color-sea-sponge))]"
+                          : "border-[#FF4B4B] bg-[rgb(var(--color-walking-fish))]"
+                      }`}
+                    >
+                      <p className="text-sm font-extrabold text-[rgb(var(--color-black-text))]">{item.prompt}</p>
+                      <p className="text-xs font-bold text-[rgb(var(--color-eel))] mt-0.5">{item.solution}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     );
   }
@@ -356,7 +486,7 @@ export function LessonPlayer({
           <X className="w-6 h-6" strokeWidth={2.8} />
         </button>
 
-        {/* 16px Progress Bar with 3px Inner Shine */}
+        {/* 16px Progress Bar with 3px Inner Shine & Combo Color Shift */}
         <div
           role="progressbar"
           aria-valuenow={progressPct}
@@ -367,11 +497,23 @@ export function LessonPlayer({
           <motion.div
             animate={{ width: `${Math.max(progressPct, 4)}%` }}
             transition={{ type: "spring", stiffness: 220, damping: 24 }}
-            className="h-full rounded-full bg-[rgb(var(--color-owl))] relative"
+            className={`h-full rounded-full relative transition-colors duration-300 ${
+              comboCount >= 3 ? "bg-[#FFC700]" : "bg-[rgb(var(--color-owl))]"
+            }`}
           >
             <div className="absolute top-[3px] left-2 right-2 h-[3px] rounded-full bg-white/35" />
           </motion.div>
         </div>
+
+        {comboCount >= 3 && (
+          <motion.span
+            initial={{ scale: 0.8, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            className="hidden sm:inline-block px-2 py-0.5 rounded-lg bg-[#FFF4CC] text-[#B45309] font-black text-xs uppercase tracking-wider shrink-0"
+          >
+            {comboCount}x Streak
+          </motion.span>
+        )}
 
         {mode === "practice" ? (
           <div className="flex items-center gap-2 shrink-0">
@@ -395,8 +537,9 @@ export function LessonPlayer({
         ) : (
           <motion.div
             key={hearts}
-            initial={{ scale: 1.25 }}
-            animate={{ scale: 1 }}
+            initial={{ scale: 1.25, rotate: -10 }}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={{ type: "spring", stiffness: 320, damping: 16 }}
             className="flex items-center gap-1.5 shrink-0"
           >
             <HeartIcon filled={hearts > 0} className="w-7 h-7" />
@@ -450,15 +593,15 @@ export function LessonPlayer({
                 className="flex items-center gap-4 w-full sm:w-auto"
               >
                 <div
-                  className={`w-14 h-14 rounded-full flex items-center justify-center shrink-0 bg-[rgb(var(--color-snow))] ${
+                  className={`w-16 h-16 rounded-full flex items-center justify-center shrink-0 bg-[rgb(var(--color-snow))] ${
                     feedback.is_correct ? "text-[rgb(var(--color-tree-frog))]" : "text-[rgb(var(--color-fire-ant))]"
                   }`}
                 >
-                  {feedback.is_correct ? <Check className="w-8 h-8" strokeWidth={3.2} /> : <X className="w-8 h-8" strokeWidth={3.2} />}
+                  {feedback.is_correct ? <Check className="w-9 h-9" strokeWidth={3.5} /> : <X className="w-9 h-9" strokeWidth={3.5} />}
                 </div>
                 <div>
                   <h2
-                    className={`text-xl font-black ${
+                    className={`text-xl sm:text-2xl font-black ${
                       feedback.is_correct
                         ? "text-[rgb(var(--color-tree-frog))]"
                         : "text-[rgb(var(--color-fire-ant))]"
@@ -467,7 +610,7 @@ export function LessonPlayer({
                     {feedback.is_correct ? feedback.feedback_message : "Correct solution:"}
                   </h2>
                   {!feedback.is_correct ? (
-                    <p className="font-bold text-sm text-[rgb(var(--color-fire-ant))]">{feedback.correct_display}</p>
+                    <p className="font-bold text-base text-[rgb(var(--color-fire-ant))]">{feedback.correct_display}</p>
                   ) : (
                     feedback.feedback_message.includes(":") && (
                       <p className="font-bold text-xs text-[rgb(var(--color-tree-frog))]">{feedback.correct_display}</p>
@@ -486,11 +629,7 @@ export function LessonPlayer({
             </>
           ) : (
             <>
-              <DuoButton
-                variant="outline"
-                onClick={handleSkip}
-                className="w-full sm:w-[150px] order-2 sm:order-1"
-              >
+              <DuoButton variant="outline" onClick={handleSkip} className="w-full sm:w-[150px] order-2 sm:order-1">
                 SKIP
               </DuoButton>
               <DuoButton
@@ -531,6 +670,7 @@ export function LessonPlayer({
                   type="button"
                   onClick={() => {
                     sessionStorage.removeItem(storageKey);
+                    sessionStorage.removeItem(queueStorageKey);
                     router.push("/learn");
                   }}
                   className="py-2 font-extrabold text-sm uppercase tracking-wider text-[rgb(var(--color-cardinal))] hover:underline cursor-pointer"
