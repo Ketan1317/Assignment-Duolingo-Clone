@@ -27,50 +27,50 @@ export function RightRail({
   const userRank = leaderboard?.entries.find((e) => e.is_current_user)?.rank;
 
   return (
-    <aside className="hidden min-[1054px]:flex flex-col gap-5 w-[368px] min-[1280px]:w-[388px] shrink-0 sticky top-0 h-fit py-6 pr-6 min-[1280px]:pr-10 pl-4">
+    <aside className="hidden min-[1054px]:flex flex-col gap-5 w-[368px] min-[1360px]:w-[384px] shrink-0 sticky top-0 h-fit py-6">
       <TopStatsBar user={user} />
 
       {/* 1. Try Super for free — matching reference screenshot top card */}
-      <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-5">
-        <div className="flex items-start justify-between gap-2 mb-4">
+      <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-6">
+        <div className="flex items-start justify-between gap-3 mb-5">
           <div className="flex-1">
-            <span className="inline-block -skew-x-6 px-2.5 py-0.5 rounded-md bg-gradient-to-r from-[#58CC02] via-[#1CB0F6] to-[#CE82FF] text-white text-[11px] font-black uppercase tracking-wider mb-2.5">
+            <span className="inline-block -skew-x-6 px-2.5 py-0.5 rounded-md bg-gradient-to-r from-[#58CC02] via-[#1CB0F6] to-[#CE82FF] text-white text-[12px] font-black uppercase tracking-wider mb-3">
               SUPER
             </span>
-            <h3 className="font-black text-[19px] text-[rgb(var(--color-black-text))] leading-snug mb-1.5">
+            <h3 className="font-black text-[19px] text-[rgb(var(--color-black-text))] leading-snug mb-2">
               Try Super for free
             </h3>
-            <p className="text-[14px] text-[rgb(var(--color-wolf))] font-semibold leading-snug">
+            <p className="text-[15px] text-[rgb(var(--color-wolf))] font-semibold leading-snug">
               No ads, personalized practice, and unlimited Legendary!
             </p>
           </div>
-          <SuperDuoMascot size={86} className="shrink-0 -mr-1 -mt-1" />
+          <SuperDuoMascot size={92} className="shrink-0 -mr-1 -mt-1" />
         </div>
 
         <Link
           href="/shop"
-          className="duo-btn-3d w-full h-12 bg-[#3B4EFF] text-white border-b-4 border-[#2736BA] hover:brightness-110 text-[14px]"
+          className="duo-btn-3d w-full h-[50px] bg-[#3B4EFF] text-white border-b-4 border-[#2736BA] hover:brightness-110 text-[14px]"
         >
           START MY FREE MONTH
         </Link>
       </div>
 
       {/* 2. Silver League Card */}
-      <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-5">
-        <div className="flex items-center justify-between mb-3.5">
-          <h3 className="font-black text-[18px] text-[rgb(var(--color-black-text))]">
+      <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-6">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="font-black text-[19px] text-[rgb(var(--color-black-text))]">
             {user?.league_name ?? "Silver League"}
           </h3>
           <Link
             href="/leaderboard"
-            className="text-xs font-black uppercase tracking-wider text-[rgb(var(--color-macaw))] hover:underline"
+            className="text-[13px] font-black uppercase tracking-wider text-[rgb(var(--color-macaw))] hover:underline"
           >
             View League
           </Link>
         </div>
         <div className="flex items-center gap-4">
-          <LeagueShieldIcon color="#94A3B8" accent="#CBD5E1" className="w-11 h-12 shrink-0" />
-          <div className="text-sm">
+          <LeagueShieldIcon color="#94A3B8" accent="#CBD5E1" className="w-12 h-14 shrink-0" />
+          <div className="text-[15px]">
             <p className="font-extrabold text-[rgb(var(--color-black-text))]">
               {userRank ? `You're ranked #${userRank}!` : "Competing this week"}
             </p>
@@ -82,27 +82,27 @@ export function RightRail({
       </div>
 
       {/* 3. Daily Quests Card */}
-      <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-5">
-        <div className="flex items-center justify-between mb-3.5">
-          <h3 className="font-black text-[18px] text-[rgb(var(--color-black-text))]">
+      <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-6">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="font-black text-[19px] text-[rgb(var(--color-black-text))]">
             Daily Quests
           </h3>
           <Link
             href="/quests"
-            className="text-xs font-black uppercase tracking-wider text-[rgb(var(--color-macaw))] hover:underline"
+            className="text-[13px] font-black uppercase tracking-wider text-[rgb(var(--color-macaw))] hover:underline"
           >
             View All
           </Link>
         </div>
 
-        <div className="flex items-center gap-3.5">
-          <LightningBoltIcon className="w-9 h-9 shrink-0" />
+        <div className="flex items-center gap-4">
+          <LightningBoltIcon className="w-11 h-11 shrink-0" />
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-extrabold text-[rgb(var(--color-black-text))] mb-2">
+            <p className="text-[15px] font-extrabold text-[rgb(var(--color-black-text))] mb-2">
               Earn {dailyGoal} XP
             </p>
             <div className="flex items-center">
-              <div className="relative h-5 flex-1 rounded-l-full bg-[rgb(var(--color-swan))] overflow-hidden">
+              <div className="relative h-[22px] flex-1 rounded-l-full bg-[rgb(var(--color-swan))] overflow-hidden">
                 <div
                   className="h-full rounded-l-full bg-[#FFC700] transition-all duration-500"
                   style={{ width: `${goalPct}%` }}
@@ -117,7 +117,7 @@ export function RightRail({
               </div>
               <TreasureChestIcon
                 unlocked={dailyEarned >= dailyGoal}
-                className="w-9 h-8 -ml-1.5 shrink-0 z-10"
+                className="w-10 h-9 -ml-1.5 shrink-0 z-10"
               />
             </div>
           </div>
@@ -125,7 +125,7 @@ export function RightRail({
       </div>
 
       {/* Subtle Footer Links */}
-      <div className="flex items-center justify-center gap-3.5 px-2 pt-1 text-[11px] font-black uppercase tracking-wider text-[rgb(var(--color-hare))] whitespace-nowrap">
+      <div className="w-full flex items-center justify-between px-2 pt-1 text-[12px] font-black uppercase tracking-wider text-[rgb(var(--color-hare))] whitespace-nowrap">
         <Link href="/profile" className="hover:text-[rgb(var(--color-wolf))]">
           Profile
         </Link>
