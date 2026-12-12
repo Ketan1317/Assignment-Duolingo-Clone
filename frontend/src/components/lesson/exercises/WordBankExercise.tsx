@@ -1,11 +1,12 @@
 "use client";
 
-import { Volume2 } from "lucide-react";
+import { PronunciationButtons } from "@/components/lesson/PronunciationButtons";
+
 import { motion } from "motion/react";
 import React, { useEffect, useMemo } from "react";
 
 import { CompanionCharacter } from "@/components/icons/DuoIcons";
-import { playTilePop, speakSpanish } from "@/lib/sound";
+import { playTilePop } from "@/lib/sound";
 import type { AnswerPayload, Exercise } from "@/features/lesson/types";
 
 export function WordBankExercise({
@@ -66,14 +67,7 @@ export function WordBankExercise({
         <div className="relative rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] px-5 py-3.5 flex items-center gap-3">
           <span className="absolute -left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 rotate-45 bg-[rgb(var(--color-snow))] border-l-2 border-b-2 border-[rgb(var(--color-swan))]" />
           {exercise.prompt_audio_text && (
-            <button
-              type="button"
-              onClick={() => speakSpanish(exercise.prompt_audio_text, soundEnabled)}
-              className="w-9 h-9 rounded-xl bg-[rgb(var(--color-macaw))] text-white flex items-center justify-center shrink-0 hover:brightness-105 cursor-pointer"
-              aria-label="Listen to phrase"
-            >
-              <Volume2 className="w-4 h-4" />
-            </button>
+            <PronunciationButtons text={exercise.prompt_audio_text} enabled={soundEnabled} />
           )}
           <p className="text-[17px] font-bold text-[rgb(var(--color-black-text))] underline decoration-dotted decoration-[rgb(var(--color-hare))] underline-offset-4">
             {exercise.prompt_text}

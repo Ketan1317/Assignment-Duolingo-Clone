@@ -36,7 +36,8 @@ export default function LeaderboardPage() {
           {data.league_name}
         </h1>
         <p className="text-sm font-bold text-[rgb(var(--color-wolf))] mt-1">
-          Top 3 advance to Gold League • {data.resets_in_days} days remaining
+          {data.current_user_rank ? `Your rank: #${data.current_user_rank} ? ` : ""}Top 3 qualify
+          for promotion • {data.resets_in_days} days remaining
         </p>
       </div>
 

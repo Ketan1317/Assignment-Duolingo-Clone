@@ -1,9 +1,9 @@
 "use client";
 
-import { Volume2 } from "lucide-react";
+import { PronunciationButtons } from "@/components/lesson/PronunciationButtons";
+
 import React, { useRef } from "react";
 
-import { speakSpanish } from "@/lib/sound";
 import type { AnswerPayload, Exercise } from "@/features/lesson/types";
 
 const SPANISH_ACCENTS = ["á", "é", "í", "ó", "ú", "ü", "ñ", "¿", "¡"];
@@ -51,14 +51,7 @@ export function TypeAnswerExercise({
 
       <div className="flex items-center gap-3">
         {exercise.prompt_audio_text && (
-          <button
-            type="button"
-            onClick={() => speakSpanish(exercise.prompt_audio_text, soundEnabled)}
-            className="w-11 h-11 rounded-xl bg-[rgb(var(--color-macaw))] text-white flex items-center justify-center shrink-0 hover:brightness-105 cursor-pointer"
-            aria-label="Listen"
-          >
-            <Volume2 className="w-5 h-5" />
-          </button>
+          <PronunciationButtons text={exercise.prompt_audio_text} enabled={soundEnabled} />
         )}
         <div>
           <p className="text-xl font-extrabold text-[rgb(var(--color-black-text))]">

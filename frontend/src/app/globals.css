@@ -3,6 +3,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  color-scheme: light;
   --color-snow: 255, 255, 255;
   --color-polar: 247, 247, 247;
   --color-swan: 229, 229, 229;
@@ -33,6 +34,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --color-snow: 19, 31, 36;
   --color-polar: 32, 47, 54;
   --color-swan: 55, 70, 79;

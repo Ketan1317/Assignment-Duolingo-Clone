@@ -1,14 +1,22 @@
 "use client";
 
 import { Award, CheckCircle2, Clock, Flame, Lock, Users } from "lucide-react";
-import React from "react";
+import React, { useEffect } from "react";
 
 import { DuoMascot, LightningBoltIcon, TreasureChestIcon } from "@/components/icons/DuoIcons";
 import { LoadError } from "@/components/ui/LoadError";
 import { useMeQuery } from "@/features/gamification/hooks";
+import { triggerCelebration } from "@/lib/confetti";
 
 export default function QuestsPage() {
   const { data: me, isLoading, isError, refetch } = useMeQuery();
+
+  useEffect(() => {
+    if (me && me.daily_xp_earned >= me.daily_xp_goal) {
+      const todayKey = new Date().toISOString().slice(0, 10);
+      triggerCelebration("dailyGoalComplete", `quests-daily-${todayKey}`);
+    }
+  }, [me]);
 
   if (isError) return <LoadError label="your quests" retry={() => void refetch()} />;
 
