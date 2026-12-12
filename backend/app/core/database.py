@@ -42,7 +42,7 @@ class Base(DeclarativeBase):
     """Base class for all SQLAlchemy ORM models."""
 
 
-def get_db() -> Generator[Session, None, None]:
+def get_db() -> Generator[Session]:
     """Yield a database session per request and close cleanly."""
     db = SessionLocal()
     try:

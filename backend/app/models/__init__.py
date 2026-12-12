@@ -1,5 +1,11 @@
 from app.models.course import Course, Exercise, ExerciseOption, Lesson, Skill, Unit
-from app.models.gamification import Achievement, DailyActivity, UserAchievement, XpTransaction
+from app.models.gamification import (
+    Achievement,
+    DailyActivity,
+    SystemClockState,
+    UserAchievement,
+    XpTransaction,
+)
 from app.models.session import ExerciseAttempt, LessonSession
 from app.models.user import User, UserLessonProgress
 
@@ -13,6 +19,7 @@ __all__ = [
     "Lesson",
     "LessonSession",
     "Skill",
+    "SystemClockState",
     "Unit",
     "User",
     "UserAchievement",
