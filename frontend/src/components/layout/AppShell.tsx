@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { HelpCircle, LogOut, Moon, Settings, Sun } from "lucide-react";
 import React, { useEffect, useState } from "react";
 
+import { AvatarCharacter } from "@/components/avatar/AvatarCharacter";
 import { DuolingoWordmark, NavIcon, TimedBlitzBadgeIcon } from "@/components/icons/DuoIcons";
 import { RightRail } from "@/components/layout/RightRail";
 import { TopStatsBar } from "@/components/layout/TopStatsBar";
@@ -36,14 +37,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
 
   useEffect(() => {
-    if (!moreOpen) return;
+    if (!moreOpen && !mobileMoreOpen) return;
     const handlePointerDown = (e: PointerEvent) => {
       const target = e.target as HTMLElement | null;
       if (target?.closest('[data-more-menu-root="true"]')) return;
       setMoreOpen(false);
+      setMobileMoreOpen(false);
     };
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMoreOpen(false);
+      if (e.key === "Escape") {
+        setMoreOpen(false);
+        setMobileMoreOpen(false);
+      }
     };
     document.addEventListener("pointerdown", handlePointerDown);
     document.addEventListener("keydown", handleKey);
@@ -51,28 +56,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKey);
     };
-  }, [moreOpen]);
+  }, [moreOpen, mobileMoreOpen]);
 
   const initial = me?.display_name ? me.display_name.trim()[0].toUpperCase() : "A";
+  const isAvatarEditor = pathname === "/settings/avatar";
 
   return (
-    <div className="min-h-screen w-full flex flex-col md:flex-row bg-[rgb(var(--color-snow))]">
+    <div className="min-h-dvh w-full flex flex-col md:flex-row bg-[rgb(var(--color-snow))]">
       {/* Left Navigation Sidebar (Desktop 236-252px / Tablet 80px) */}
       <aside className="hidden md:flex flex-col w-20 min-[1054px]:w-[236px] min-[1280px]:w-[252px] shrink-0 border-r-2 border-[rgb(var(--color-swan))] sticky top-0 z-30 h-screen px-3 min-[1054px]:px-4 py-6">
         <Link
           href="/learn"
           aria-label="Learning path"
-          className="px-3.5 mb-6 flex items-center justify-center min-[1054px]:justify-start"
+          className="mb-6 flex min-h-[30px] items-center justify-center min-[1054px]:justify-start min-[1054px]:px-3.5"
         >
-          <span className="hidden min-[1054px]:inline-flex">
-            <DuolingoWordmark />
-          </span>
-          <span
-            className="text-xl font-bold text-[#58CC02] min-[1054px]:hidden"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            duo
-          </span>
+          <DuolingoWordmark className="max-[1053px]:w-full" />
         </Link>
 
         <nav className="flex flex-col gap-1.5 flex-1">
@@ -93,15 +91,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 }`}
               >
                 {isProfile ? (
-                  <span
-                    className={`w-7 h-7 rounded-full border-2 border-dashed flex items-center justify-center text-xs font-black shrink-0 ${
-                      active
-                        ? "border-[rgb(var(--color-macaw))] text-[rgb(var(--color-macaw))]"
-                        : "border-[rgb(var(--color-hare))] text-[rgb(var(--color-wolf))]"
-                    }`}
-                  >
-                    {initial}
-                  </span>
+                  me?.avatar_config ? (
+                    <span
+                      className={`w-7 h-7 rounded-full overflow-hidden border-2 flex items-center justify-center shrink-0 ${
+                        active
+                          ? "border-[rgb(var(--color-macaw))]"
+                          : "border-[rgb(var(--color-swan))]"
+                      }`}
+                    >
+                      <AvatarCharacter config={me.avatar_config} variant="badge" className="w-7 h-7" />
+                    </span>
+                  ) : (
+                    <span
+                      className={`w-7 h-7 rounded-full border-2 border-dashed flex items-center justify-center text-xs font-black shrink-0 ${
+                        active
+                          ? "border-[rgb(var(--color-macaw))] text-[rgb(var(--color-macaw))]"
+                          : "border-[rgb(var(--color-hare))] text-[rgb(var(--color-wolf))]"
+                      }`}
+                    >
+                      {initial}
+                    </span>
+                  )
                 ) : (
                   <NavIcon name={item.icon} className="w-7 h-7 shrink-0" />
                 )}
@@ -111,13 +121,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           })}
 
           {/* MORE item + Duolingo-style two-section dropdown popover */}
-          <div className="relative" data-more-menu-root="true">
+          <div
+            className="relative"
+            data-more-menu-root="true"
+            onPointerEnter={(event) => {
+              if (event.pointerType === "mouse") setMoreOpen(true);
+            }}
+            onPointerLeave={(event) => {
+              if (event.pointerType === "mouse") setMoreOpen(false);
+            }}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setMoreOpen(false);
+            }}
+          >
             <button
               type="button"
               aria-label="More navigation"
               aria-expanded={moreOpen}
-              onClick={() => setMoreOpen((v) => !v)}
-              className={`w-full flex items-center justify-center min-[1054px]:justify-start gap-4 px-3.5 h-[46px] min-[1280px]:h-[48px] rounded-xl border-2 font-extrabold text-[13.5px] min-[1280px]:text-[14px] uppercase tracking-[0.05em] transition-colors cursor-pointer ${
+              onFocus={(event) => {
+                if (event.currentTarget.matches(":focus-visible")) setMoreOpen(true);
+              }}
+              onPointerDown={(event) => {
+                if (event.pointerType === "touch") setMoreOpen((open) => !open);
+              }}
+              className={`w-full flex items-center justify-center min-[1054px]:justify-start gap-4 px-3.5 h-[46px] min-[1280px]:h-[48px] rounded-xl border-2 font-extrabold text-[13.5px] min-[1280px]:text-[14px] uppercase tracking-[0.05em] transition-colors ${
                 pathname === "/settings" || moreOpen
                   ? "bg-[rgb(var(--color-iguana))] border-[rgb(var(--color-sky-border))] text-[rgb(var(--color-macaw))]"
                   : "border-transparent text-[rgb(var(--color-wolf))] hover:bg-[rgb(var(--color-polar))]"
@@ -128,7 +155,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </button>
 
             {moreOpen && (
-              <div className="absolute left-full top-0 ml-3 w-[264px] rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] overflow-hidden shadow-2xl z-50">
+              <div className="absolute left-full top-0 z-50 w-[276px] pl-3">
+              <div className="overflow-hidden rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] shadow-2xl">
                 <div className="border-b-2 border-[rgb(var(--color-swan))]">
                   <Link
                     href="/lesson/practice?mode=timed"
@@ -188,6 +216,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </button>
                 </div>
               </div>
+              </div>
             )}
           </div>
         </nav>
@@ -195,15 +224,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Mobile & Tablet Top Stats Bar */}
-        <header className="min-[1054px]:hidden sticky top-0 z-30 bg-[rgb(var(--color-snow))] border-b-2 border-[rgb(var(--color-swan))] px-4 py-2.5">
+        <header className="min-[1054px]:hidden sticky top-0 z-30 bg-[rgb(var(--color-snow))] border-b-2 border-[rgb(var(--color-swan))] px-2 sm:px-4 py-2.5">
           <TopStatsBar user={me} showThemeToggle />
         </header>
 
         <div className="flex-1 w-full flex justify-center">
           <div className="w-full max-w-[1056px] flex flex-col min-[1054px]:flex-row justify-center min-[1054px]:gap-7 min-[1280px]:gap-10 min-[1054px]:px-6">
-            <main className="flex-1 min-w-0 max-w-[592px] mx-auto w-full">
+            <main className={`flex-1 min-w-0 mx-auto w-full ${isAvatarEditor ? "max-w-[820px]" : "max-w-[592px]"}`}>
               {/* Center Content Column */}
-              <div className="max-[1053px]:px-4 sm:max-[1053px]:px-6 py-4 min-[1054px]:py-6 pb-24 md:pb-12">
+              <div className="max-[1053px]:px-4 sm:max-[1053px]:px-6 py-4 min-[1054px]:py-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-12">
                 {children}
               </div>
             </main>
@@ -215,7 +244,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Mobile Bottom Tab Navigation */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-[rgb(var(--color-snow))] border-t-2 border-[rgb(var(--color-swan))] flex items-center justify-around px-2">
+      <nav
+        aria-label="Mobile navigation"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 h-[calc(4rem+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)] bg-[rgb(var(--color-snow))] border-t-2 border-[rgb(var(--color-swan))] flex items-center justify-around px-2"
+      >
         {[NAV_ITEMS[0], NAV_ITEMS[1], NAV_ITEMS[2], NAV_ITEMS[5]].map((item) => {
           const active = pathname === item.href;
           return (
@@ -223,6 +255,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               key={item.href}
               href={item.href}
               aria-label={item.label}
+              aria-current={active ? "page" : undefined}
               onClick={() => setMobileMoreOpen(false)}
               className={`p-2 rounded-xl border-2 ${
                 active
@@ -230,15 +263,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   : "border-transparent"
               }`}
             >
-              <NavIcon name={item.icon} className="w-7 h-7" />
+              {item.icon === "profile" && me?.avatar_config ? (
+                <span className="block w-7 h-7 rounded-full overflow-hidden border border-[rgb(var(--color-swan))]">
+                  <AvatarCharacter config={me.avatar_config} variant="badge" className="w-7 h-7" />
+                </span>
+              ) : (
+                <NavIcon name={item.icon} className="w-7 h-7" />
+              )}
             </Link>
           );
         })}
 
-        <div className="relative">
+        <div className="relative" data-more-menu-root="true">
           <button
             type="button"
             aria-label="More navigation"
+            aria-expanded={mobileMoreOpen}
             onClick={() => setMobileMoreOpen((v) => !v)}
             className={`p-2 rounded-xl border-2 cursor-pointer ${
               ["/quests", "/shop", "/settings"].includes(pathname) || mobileMoreOpen

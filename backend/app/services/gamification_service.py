@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy.orm import Session
 
-from app.core.clock import Clock, OffsetClock
+from app.core.clock import Clock, OffsetClock, league_week_start
 from app.core.errors import DevOnlyDisabledError
 from app.models.gamification import XpTransaction
 from app.models.user import User
@@ -12,7 +12,7 @@ from app.repositories.course_repo import CourseRepository
 from app.repositories.gamification_repo import GamificationRepository
 from app.repositories.user_repo import UserRepository
 from app.schemas.gamification import DailyHistoryPoint, ProfileResponse
-from app.schemas.user import UserSettingsUpdate, UserSummary
+from app.schemas.user import AvatarConfig, UserSettingsUpdate, UserSummary, parse_avatar_config
 from app.services.achievement_service import AchievementService
 from app.services.hearts_service import HeartsService
 from app.services.streak_service import StreakService
@@ -58,6 +58,11 @@ class GamificationService:
             next_heart_at,
         )
 
+    def weekly_xp(self, user: User) -> int:
+        return self._gamification_repo.sum_weekly_xp(
+            user.id, league_week_start(self._clock.today_for_tz("UTC"))
+        )
+
     def _to_summary(
         self,
         user: User,
@@ -71,8 +76,9 @@ class GamificationService:
             username=user.username,
             display_name=user.display_name,
             avatar_color=user.avatar_color,
+            avatar_config=parse_avatar_config(user.avatar_config_json),
             total_xp=user.total_xp,
-            weekly_xp=user.weekly_xp,
+            weekly_xp=self.weekly_xp(user),
             daily_xp_goal=user.daily_xp_goal,
             daily_xp_earned=daily_xp,
             daily_goal_met=daily_xp >= user.daily_xp_goal,
@@ -103,6 +109,13 @@ class GamificationService:
         if daily:
             daily.goal_met = daily.xp_earned >= user.daily_xp_goal
 
+        self._db.commit()
+        self._user_repo.refresh(user)
+        return self.get_summary(user, commit_if_changed=False)
+
+    def update_avatar(self, user: User, payload: AvatarConfig) -> UserSummary:
+        """Persist validated custom character avatar configuration for the learner."""
+        user.avatar_config_json = payload.model_dump_json()
         self._db.commit()
         self._user_repo.refresh(user)
         return self.get_summary(user, commit_if_changed=False)
@@ -183,6 +196,7 @@ class GamificationService:
         self._db.commit()
         return ProfileResponse(
             user=summary,
+            joined_on=user.created_at.date(),
             lessons_completed=lessons_completed,
             total_lessons=total_lessons,
             weekly_history=history,

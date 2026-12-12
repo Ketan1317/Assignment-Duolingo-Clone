@@ -5,6 +5,7 @@ import React from "react";
 import { FillInBlankExercise } from "@/components/lesson/exercises/FillInBlankExercise";
 import { MatchPairsExercise } from "@/components/lesson/exercises/MatchPairsExercise";
 import { MultipleChoiceExercise } from "@/components/lesson/exercises/MultipleChoiceExercise";
+import { SpeakingExercise } from "@/components/lesson/exercises/SpeakingExercise";
 import { TypeAnswerExercise } from "@/components/lesson/exercises/TypeAnswerExercise";
 import { WordBankExercise } from "@/components/lesson/exercises/WordBankExercise";
 import type { AnswerPayload, Exercise } from "@/features/lesson/types";
@@ -15,9 +16,12 @@ function assertNever(value: never): never {
 
 export interface ExerciseRendererProps {
   exercise: Exercise;
+  listening?: boolean;
+  sessionId?: string | null;
   value: AnswerPayload | null;
   onChange: (payload: AnswerPayload | null) => void;
   onSubmitShortcut: () => void;
+  onSkipSpeaking?: () => void;
   disabled: boolean;
   soundEnabled: boolean;
   feedbackStatus?: "correct" | "incorrect" | null;
@@ -26,9 +30,12 @@ export interface ExerciseRendererProps {
 
 export function ExerciseRegistry({
   exercise,
+  listening = false,
+  sessionId = null,
   value,
   onChange,
   onSubmitShortcut,
+  onSkipSpeaking,
   disabled,
   soundEnabled,
   feedbackStatus = null,
@@ -39,6 +46,7 @@ export function ExerciseRegistry({
       return (
         <MultipleChoiceExercise
           exercise={exercise}
+          listening={listening}
           value={value}
           onChange={onChange}
           disabled={disabled}
@@ -88,6 +96,20 @@ export function ExerciseRegistry({
           onSubmitShortcut={onSubmitShortcut}
           disabled={disabled}
           soundEnabled={soundEnabled}
+        />
+      );
+    case "speaking":
+      return (
+        <SpeakingExercise
+          key={exercise.id}
+          exercise={exercise}
+          sessionId={sessionId}
+          value={value}
+          onChange={onChange}
+          onSkipSpeaking={onSkipSpeaking}
+          disabled={disabled}
+          soundEnabled={soundEnabled}
+          feedbackStatus={feedbackStatus}
         />
       );
     default:

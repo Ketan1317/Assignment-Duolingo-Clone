@@ -1,9 +1,44 @@
+import logging
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from app.core.constants import DAILY_GOAL_OPTIONS
+
+logger = logging.getLogger("duolingo.user")
+
+HEX_COLOR_PATTERN = r"^#[0-9A-Fa-f]{6}$"
+
+
+class AvatarConfig(BaseModel):
+    """Customizable character avatar configuration persisted per learner."""
+
+    skin_tone: str = Field(default="#6D3B32", pattern=HEX_COLOR_PATTERN)
+    body: Literal["slim", "standard", "broad", "tapered", "relaxed", "round"] = "standard"
+    eye_color: str = Field(default="#4B4B4B", pattern=HEX_COLOR_PATTERN)
+    expression: Literal["smile", "grin", "happy", "smirk", "surprised", "calm"] = "smile"
+    hair_color: str = Field(default="#4B4B4B", pattern=HEX_COLOR_PATTERN)
+    hairstyle: Literal["none", "buzz", "curl", "tuft", "fade", "bob", "afro", "parted"] = "none"
+    glasses_color: str = Field(default="#1859B8", pattern=HEX_COLOR_PATTERN)
+    glasses: Literal["none", "thick_square", "round_retro", "half_rim", "sunglasses", "rectangular"] = "none"
+    facial_hair_color: str = Field(default="#4B4B4B", pattern=HEX_COLOR_PATTERN)
+    facial_hair: Literal["none", "mustache", "full_beard", "goatee", "stubble", "short_beard"] = "none"
+    headwear_color: str = Field(default="#9069CD", pattern=HEX_COLOR_PATTERN)
+    headwear: Literal["none", "cap", "duo_cap", "bandana", "headband", "beanie", "turban"] = "none"
+    clothing_color: str = Field(default="#C78CE8", pattern=HEX_COLOR_PATTERN)
+    background_color: str = Field(default="#E5E5E5", pattern=HEX_COLOR_PATTERN)
+
+
+def parse_avatar_config(raw: str | None) -> AvatarConfig | None:
+    """Validate serialized avatar JSON safely; ignore corrupt payloads with a warning."""
+    if not raw:
+        return None
+    try:
+        return AvatarConfig.model_validate_json(raw)
+    except ValidationError:
+        logger.warning("Ignoring invalid stored avatar_config_json payload.")
+        return None
 
 
 class UserSummary(BaseModel):
@@ -15,6 +50,7 @@ class UserSummary(BaseModel):
     username: str
     display_name: str
     avatar_color: str
+    avatar_config: AvatarConfig | None = None
     total_xp: int
     weekly_xp: int
     daily_xp_goal: int

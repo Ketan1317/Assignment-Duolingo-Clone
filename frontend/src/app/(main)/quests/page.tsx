@@ -1,19 +1,32 @@
 "use client";
 
-import { Award, CheckCircle2, Clock, Flame, Lock, Users } from "lucide-react";
-import React from "react";
+import { Award, CheckCircle2, ChevronDown, Clock, Flame } from "lucide-react";
+import Link from "next/link";
+import React, { useEffect } from "react";
 
-import { DuoMascot, LightningBoltIcon, TreasureChestIcon } from "@/components/icons/DuoIcons";
+import { ArtworkIcon } from "@/components/icons/ArtworkIcon";
+import { LightningBoltIcon, TreasureChestIcon } from "@/components/icons/DuoIcons";
+import { MonthlyChallengesCard } from "@/components/quests/MonthlyChallengesCard";
+import { MascotLoader } from "@/components/ui/MascotLoader";
 import { LoadError } from "@/components/ui/LoadError";
+import { ProgressBar } from "@/components/ui/ProgressBar";
 import { useMeQuery } from "@/features/gamification/hooks";
+import { triggerCelebration } from "@/lib/confetti";
 
 export default function QuestsPage() {
   const { data: me, isLoading, isError, refetch } = useMeQuery();
 
+  useEffect(() => {
+    if (me && me.daily_xp_earned >= me.daily_xp_goal) {
+      const todayKey = new Date().toISOString().slice(0, 10);
+      triggerCelebration("dailyGoalComplete", `quests-daily-${todayKey}`);
+    }
+  }, [me]);
+
   if (isError) return <LoadError label="your quests" retry={() => void refetch()} />;
 
   if (isLoading || !me) {
-    return <div className="h-64 rounded-2xl bg-[rgb(var(--color-swan))] animate-pulse" />;
+    return <MascotLoader label="Loading quests…" />;
   }
 
   const dailyPct = Math.min(100, Math.round((me.daily_xp_earned / me.daily_xp_goal) * 100));
@@ -37,125 +50,104 @@ export default function QuestsPage() {
   ];
 
   return (
-    <div className="space-y-6">
-      {/* Purple Welcome Hero Banner matching official Duolingo Quests */}
-      <div className="rounded-2xl bg-[#CE82FF] text-[#131F24] p-6 flex items-center justify-between gap-4 overflow-hidden">
-        <div className="max-w-xs">
-          <h1 className="text-2xl font-black mb-1.5">Welcome!</h1>
-          <p className="text-sm font-bold leading-snug opacity-90">
-            Complete quests to earn rewards! Quests refresh every day.
+    <div className="space-y-7">
+      <header className="flex min-h-36 items-center justify-between gap-4 rounded-2xl bg-[rgb(var(--color-beetle))] p-5 text-slate-950 sm:min-h-48 sm:p-7">
+        <div className="min-w-0 max-w-xs">
+          <h1 className="text-2xl leading-tight font-black">Welcome to Quests</h1>
+          <p className="mt-2 text-sm leading-snug font-bold sm:text-base">
+            Complete daily goals to keep your Spanish practice on track.
           </p>
         </div>
-        <div className="relative flex items-end shrink-0">
-          <TreasureChestIcon unlocked className="w-10 h-9 -mr-3 mb-7 relative z-20" />
-          <DuoMascot mood="celebrate" size={96} />
+        <ArtworkIcon name="quest-banner" className="h-auto w-20 shrink-0 sm:w-32" />
+      </header>
+
+      <section aria-labelledby="daily-quests-heading" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <h2 id="daily-quests-heading" className="text-xl font-black">
+            Daily Quests
+          </h2>
+          <span className="inline-flex items-center gap-1.5 text-xs font-black text-[rgb(var(--color-fox))]">
+            <Clock aria-hidden="true" className="size-4" />
+            Refreshes daily
+          </span>
         </div>
-      </div>
 
-      {/* Daily Quests Header */}
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-black text-[rgb(var(--color-black-text))]">Daily Quests</h2>
-        <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[rgb(var(--color-fox))]">
-          <Clock className="w-4 h-4" />
-          <span>Active Today</span>
-        </span>
-      </div>
-
-      {/* Main Daily XP Quest Card matching docked-chest progress bar */}
-      <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-5 flex items-center gap-4">
-        <LightningBoltIcon className="w-11 h-11 shrink-0" />
-        <div className="flex-1 min-w-0">
-          <p className="font-extrabold text-[16px] text-[rgb(var(--color-black-text))] mb-2.5">
-            Earn {me.daily_xp_goal} XP
-          </p>
-          <div className="flex items-center">
-            <div className="relative h-5 flex-1 rounded-l-full bg-[rgb(var(--color-swan))] overflow-hidden">
-              <div
-                className="h-full rounded-l-full bg-[#FFC700] transition-all duration-500"
-                style={{ width: `${dailyPct}%` }}
-              />
-              <span
-                className={`absolute inset-0 flex items-center justify-center text-xs font-black ${
-                  dailyPct >= 45 ? "text-[#3C3C3C]" : "text-[rgb(var(--color-wolf))]"
-                }`}
+        <div className="flex items-center gap-3 rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-4 sm:gap-4 sm:p-5">
+          <LightningBoltIcon className="size-10 shrink-0 sm:size-12" />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+              <h3 className="font-black">Earn {me.daily_xp_goal} XP</h3>
+              <Link
+                href="/settings"
+                className="text-xs font-black text-[rgb(var(--color-macaw))] hover:underline"
               >
-                {me.daily_xp_earned} / {me.daily_xp_goal}
-              </span>
+                Adjust goal
+              </Link>
             </div>
-            <TreasureChestIcon
-              unlocked={me.daily_xp_earned >= me.daily_xp_goal}
-              className="w-10 h-9 -ml-1.5 shrink-0 z-10"
-            />
+            <div className="mt-2 flex items-center gap-2">
+              <ProgressBar
+                percent={dailyPct}
+                barColor="rgb(var(--color-bee))"
+                ariaLabel="Daily XP goal progress"
+                heightClassName="h-3"
+              />
+              <span className="shrink-0 text-xs font-bold tabular-nums text-[rgb(var(--color-wolf))]">
+                {me.daily_xp_earned}/{me.daily_xp_goal}
+              </span>
+              <TreasureChestIcon
+                unlocked={me.daily_xp_earned >= me.daily_xp_goal}
+                className="h-8 w-9 shrink-0"
+              />
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Bonus Tracked Quests */}
-      <div className="space-y-3">
-        {bonusQuests.map((q) => {
-          const pct = Math.min(100, Math.round((q.progress / q.target) * 100));
-          const done = q.progress >= q.target;
-          const Icon = q.icon;
-          return (
-            <div
-              key={q.id}
-              className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-5 flex items-center gap-4"
-            >
-              <div
-                className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
-                style={{ backgroundColor: "rgb(var(--color-polar))" }}
-              >
-                <Icon className="w-6 h-6" style={{ color: q.color }} />
-              </div>
-
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className="font-extrabold text-[15px] text-[rgb(var(--color-black-text))]">
-                    {q.title}
-                  </h3>
-                  {done ? (
-                    <span className="inline-flex items-center gap-1 text-xs font-black uppercase text-[rgb(var(--color-tree-frog))]">
-                      <CheckCircle2 className="w-4 h-4" /> Complete
+        <details className="group rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))]">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-4 font-black [&::-webkit-details-marker]:hidden">
+            More daily quests
+            <ChevronDown
+              aria-hidden="true"
+              className="size-5 shrink-0 text-[rgb(var(--color-wolf))] group-open:rotate-180"
+            />
+          </summary>
+          <ul className="divide-y divide-[rgb(var(--color-swan))] border-t border-[rgb(var(--color-swan))]">
+            {bonusQuests.map((quest) => {
+              const Icon = quest.icon;
+              const complete = quest.progress >= quest.target;
+              return (
+                <li key={quest.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 p-4">
+                  <Icon
+                    aria-hidden="true"
+                    className="size-5 shrink-0"
+                    style={{ color: quest.color }}
+                  />
+                  <span className="flex-1 text-sm font-bold">{quest.title}</span>
+                  {complete ? (
+                    <span className="inline-flex items-center gap-1 text-xs font-black text-[rgb(var(--color-tree-frog))]">
+                      <CheckCircle2 aria-hidden="true" className="size-4" />
+                      Complete
                     </span>
                   ) : (
-                    <span className="text-xs font-extrabold text-[rgb(var(--color-wolf))]">
-                      {q.progress} / {q.target}
+                    <span className="text-xs font-bold text-[rgb(var(--color-wolf))]">
+                      {quest.progress}/{quest.target}
                     </span>
                   )}
-                </div>
+                </li>
+              );
+            })}
+          </ul>
+        </details>
 
-                <div className="relative h-4 w-full rounded-full bg-[rgb(var(--color-swan))] overflow-hidden">
-                  <div
-                    className="h-full rounded-full transition-all duration-500"
-                    style={{ width: `${pct}%`, backgroundColor: q.color }}
-                  />
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+        <div className="flex items-center gap-3 rounded-2xl border-2 border-dashed border-[rgb(var(--color-swan))] bg-[rgb(var(--color-polar))] p-4">
+          <ArtworkIcon name="quest-coming-soon" className="size-10 shrink-0" />
+          <p className="text-sm font-bold text-[rgb(var(--color-wolf))]">
+            Friends quests are coming soon.
+          </p>
+        </div>
+      </section>
 
-      {/* Locked Placeholder Rows matching Duolingo */}
-      <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-5 flex items-center gap-4 opacity-70">
-        <div className="w-11 h-11 rounded-xl bg-[rgb(var(--color-polar))] flex items-center justify-center shrink-0">
-          <Lock className="w-5 h-5 text-[rgb(var(--color-hare))]" />
-        </div>
-        <p className="font-bold text-sm text-[rgb(var(--color-wolf))]">More quests unlock soon</p>
-      </div>
-
-      <div className="rounded-2xl border-2 border-dashed border-[rgb(var(--color-swan))] bg-[rgb(var(--color-polar))] p-5 flex items-center gap-4">
-        <div className="w-11 h-11 rounded-xl bg-[#F3E8FF] text-[#9333EA] flex items-center justify-center shrink-0">
-          <Users className="w-5 h-5" />
-        </div>
-        <div>
-          <span className="inline-block px-2 py-0.5 rounded-md bg-[rgb(var(--color-swan))] text-[10px] font-black uppercase tracking-wider text-[rgb(var(--color-wolf))] mb-1">
-            Coming Soon
-          </span>
-          <h3 className="font-extrabold text-sm text-[rgb(var(--color-black-text))]">
-            Friends Quests
-          </h3>
-        </div>
+      <div className="min-[1054px]:hidden">
+        <MonthlyChallengesCard />
       </div>
     </div>
   );

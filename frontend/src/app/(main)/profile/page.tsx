@@ -1,78 +1,87 @@
 "use client";
 
 import Link from "next/link";
-import { Award, BookCheck, Pencil } from "lucide-react";
+import { Award, BookCheck, Flame, Pencil, Sparkles, Trophy, Zap } from "lucide-react";
 import React from "react";
 
 import {
   LeagueShieldIcon,
   LightningBoltIcon,
-  ProfileAvatarSilhouette,
   SpanishFlagIcon,
   StreakFlameIcon,
 } from "@/components/icons/DuoIcons";
+import { AvatarCharacter } from "@/components/avatar/AvatarCharacter";
+import { DEFAULT_AVATAR_CONFIG } from "@/components/avatar/avatarOptions";
+import { ProfileFamilyCard } from "@/components/profile/ProfileFamilyCard";
+import { MascotLoader } from "@/components/ui/MascotLoader";
 import { LoadError } from "@/components/ui/LoadError";
+import { ProgressBar } from "@/components/ui/ProgressBar";
 import { useProfileQuery } from "@/features/profile/hooks";
-import { useUiStore } from "@/stores/uiStore";
+
+const BADGE_ICONS = new Map([
+  ["streak", Flame],
+  ["xp", Zap],
+  ["mastery", Trophy],
+  ["accuracy", Sparkles],
+]);
 
 export default function ProfilePage() {
-  const pushToast = useUiStore((s) => s.pushToast);
   const { data, isLoading, isError, refetch } = useProfileQuery();
 
   if (isError) return <LoadError label="your profile" retry={() => void refetch()} />;
 
   if (isLoading || !data) {
-    return <div className="h-80 rounded-2xl bg-[rgb(var(--color-swan))] animate-pulse" />;
+    return <MascotLoader label="Loading your profile…" />;
   }
 
-  const { user, lessons_completed, total_lessons, weekly_history, achievements } = data;
+  const { user, joined_on, lessons_completed, total_lessons, weekly_history, achievements } = data;
+  const avatarConfig = user.avatar_config ?? DEFAULT_AVATAR_CONFIG;
+  const joinedMonth = joined_on
+    ? new Date(`${joined_on}T00:00:00Z`).toLocaleDateString("en-US", {
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
+      })
+    : null;
   const maxXp = Math.max(50, ...weekly_history.map((d) => d.xp_earned));
 
   return (
     <div className="space-y-8">
-      {/* Top Banner matching duolingo.com/profile */}
-      <div>
-        <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-polar))] h-44 relative flex items-end justify-center overflow-hidden">
-          <ProfileAvatarSilhouette className="w-36 h-36 -mb-1" />
+      <header>
+        <div
+          className="relative isolate flex min-h-48 items-end justify-center overflow-hidden rounded-2xl bg-[rgb(var(--color-polar))] sm:min-h-60"
+          style={{ backgroundColor: avatarConfig.background_color }}
+        >
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_bottom,rgb(var(--color-macaw)/0.16),transparent_70%)]"
+          />
+          <AvatarCharacter
+            config={avatarConfig}
+            transparentBg
+            className="h-44 w-44 -mb-3 sm:h-56 sm:w-56"
+          />
           <Link
-            href="/settings"
-            aria-label="Edit profile settings"
-            className="absolute top-3.5 right-3.5 w-10 h-10 rounded-xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] hover:bg-[rgb(var(--color-polar))] flex items-center justify-center text-[rgb(var(--color-wolf))]"
+            href="/settings/avatar"
+            aria-label="Edit avatar"
+            className="absolute top-3 right-3 grid size-11 place-items-center rounded-xl border-2 border-b-4 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] text-[rgb(var(--color-black-text))] hover:bg-[rgb(var(--color-polar))] active:translate-y-px sm:top-4 sm:right-4"
           >
-            <Pencil className="w-4 h-4" />
+            <Pencil aria-hidden="true" className="size-5" />
           </Link>
         </div>
 
-        <div className="flex items-start justify-between gap-4 pt-5 pb-6 border-b-2 border-[rgb(var(--color-swan))]">
-          <div>
-            <h1 className="text-2xl font-black text-[rgb(var(--color-black-text))]">
+        <div className="flex items-end justify-between gap-3 border-b-2 border-[rgb(var(--color-swan))] pt-5 pb-6 sm:pt-7">
+          <div className="min-w-0 break-words">
+            <h1 className="text-2xl leading-tight font-black text-[rgb(var(--color-black-text))] sm:text-3xl">
               {user.display_name}
             </h1>
-            <p className="text-sm font-bold text-[rgb(var(--color-wolf))]">@{user.username}</p>
-            <p className="text-xs font-bold text-[rgb(var(--color-hare))] mt-1">
-              Learning Spanish • Daily goal {user.daily_xp_goal} XP
-            </p>
-            <div className="flex items-center gap-4 mt-2.5 text-sm font-extrabold text-[rgb(var(--color-macaw))]">
-              <button
-                type="button"
-                onClick={() => pushToast("Friends & Following coming soon!", "blue")}
-                className="hover:underline cursor-pointer"
-              >
-                0 Following
-              </button>
-              <button
-                type="button"
-                onClick={() => pushToast("Friends & Followers coming soon!", "blue")}
-                className="hover:underline cursor-pointer"
-              >
-                0 Followers
-              </button>
-            </div>
+            <p className="mt-1 text-sm font-bold text-[rgb(var(--color-wolf))]">@{user.username}</p>
+            {joinedMonth && <p className="mt-2 text-sm font-semibold">Joined {joinedMonth}</p>}
           </div>
 
-          <SpanishFlagIcon className="w-9 h-7 mt-1 shrink-0" />
+          <SpanishFlagIcon className="h-7 w-9 shrink-0" />
         </div>
-      </div>
+      </header>
 
       {/* Statistics 2x2 Grid */}
       <div>
@@ -80,7 +89,7 @@ export default function ProfilePage() {
           Statistics
         </h2>
         <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] p-4 flex items-center gap-3.5">
+          <div className="flex items-center gap-2 rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-3 sm:gap-3.5 sm:p-4">
             <StreakFlameIcon active={user.current_streak > 0} className="w-8 h-8 shrink-0" />
             <div>
               <p className="font-black text-xl text-[rgb(var(--color-black-text))]">
@@ -90,7 +99,7 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] p-4 flex items-center gap-3.5">
+          <div className="flex items-center gap-2 rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-3 sm:gap-3.5 sm:p-4">
             <LightningBoltIcon className="w-8 h-8 shrink-0" />
             <div>
               <p className="font-black text-xl text-[rgb(var(--color-black-text))]">
@@ -100,7 +109,7 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] p-4 flex items-center gap-3.5">
+          <div className="flex items-center gap-2 rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-3 sm:gap-3.5 sm:p-4">
             <LeagueShieldIcon color="#94A3B8" accent="#CBD5E1" className="w-8 h-9 shrink-0" />
             <div>
               <p className="font-black text-xl text-[rgb(var(--color-black-text))]">
@@ -110,7 +119,7 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] p-4 flex items-center gap-3.5">
+          <div className="flex items-center gap-2 rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-3 sm:gap-3.5 sm:p-4">
             <BookCheck className="w-8 h-8 text-[rgb(var(--color-owl))] shrink-0" />
             <div>
               <p className="font-black text-xl text-[rgb(var(--color-black-text))]">
@@ -120,6 +129,10 @@ export default function ProfilePage() {
             </div>
           </div>
         </div>
+      </div>
+
+      <div className="min-[1054px]:hidden">
+        <ProfileFamilyCard />
       </div>
 
       {/* 7-Day XP Activity Chart */}
@@ -160,7 +173,6 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {/* Achievements matching duolingo.com/profile vertical badge cards */}
       <div>
         <div className="flex items-center justify-between mb-3.5">
           <h2 className="text-xl font-black text-[rgb(var(--color-black-text))]">Achievements</h2>
@@ -168,49 +180,45 @@ export default function ProfilePage() {
             {achievements.filter((a) => a.unlocked).length} Unlocked
           </span>
         </div>
-        <div className="space-y-3">
+        <ul className="divide-y divide-[rgb(var(--color-swan))] rounded-2xl border-2 border-[rgb(var(--color-swan))]">
           {achievements.map((ach) => {
             const pct = Math.min(100, Math.round((ach.progress_value / ach.target_value) * 100));
+            const BadgeIcon = BADGE_ICONS.get(ach.category) ?? Award;
             return (
-              <div
-                key={ach.code}
-                className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-4 flex items-center gap-4"
-              >
+              <li key={ach.code} className="flex items-center gap-3 p-3 sm:gap-4 sm:p-4">
                 <div
-                  className={`w-20 h-24 rounded-2xl flex flex-col items-center justify-between py-2.5 px-2 text-white shrink-0 ${
-                    ach.unlocked ? "" : "opacity-45 grayscale"
-                  }`}
+                  className="grid size-12 shrink-0 place-items-center rounded-xl border-b-4 border-black/20 text-slate-950 sm:size-14"
                   style={{ backgroundColor: ach.badge_color }}
                 >
-                  <Award className="w-9 h-9 mt-2" />
-                  <span className="text-[10px] font-black uppercase tracking-wider bg-black/20 px-2 py-0.5 rounded-md">
-                    {ach.unlocked ? "Level 1" : "Locked"}
-                  </span>
+                  <BadgeIcon aria-hidden="true" className="size-6" />
                 </div>
 
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between mb-1.5">
+                  <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-2">
                     <h3 className="font-black text-base text-[rgb(var(--color-black-text))]">
                       {ach.title}
                     </h3>
                     <span className="text-xs font-extrabold text-[rgb(var(--color-wolf))]">
+                      {ach.unlocked ? "Unlocked · " : ""}
                       {ach.progress_value}/{ach.target_value}
                     </span>
                   </div>
-                  <div className="h-3.5 rounded-full bg-[rgb(var(--color-swan))] overflow-hidden mb-2">
-                    <div
-                      className="h-full rounded-full transition-all"
-                      style={{ width: `${pct}%`, backgroundColor: ach.badge_color }}
+                  <div className="mb-2">
+                    <ProgressBar
+                      percent={pct}
+                      barColor={ach.badge_color}
+                      heightClassName="h-2"
+                      ariaLabel={`${ach.title} progress`}
                     />
                   </div>
                   <p className="text-sm font-semibold text-[rgb(var(--color-wolf))]">
                     {ach.description}
                   </p>
                 </div>
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       </div>
     </div>
   );

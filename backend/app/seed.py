@@ -17,6 +17,7 @@ from app.schemas.lesson import (
     SeedMatchPairsExercise,
     SeedMultipleChoiceExercise,
     SeedMultipleChoiceOption,
+    SeedSpeakingExercise,
     SeedTypeAnswerExercise,
     SeedWordBankExercise,
 )
@@ -136,6 +137,111 @@ def _ta(
         hint_text=hint,
         accepted_answers_json=json.dumps(accepted),
     )
+
+
+def _sp(
+    lesson_id: int,
+    order: int,
+    prompt: str,
+    accepted: list[str],
+    hint: str,
+) -> Exercise:
+    return Exercise(
+        lesson_id=lesson_id,
+        order_index=order,
+        exercise_type="speaking",
+        prompt_instruction="Speak this sentence",
+        prompt_text=prompt,
+        prompt_audio_text=prompt,
+        hint_text=hint,
+        accepted_answers_json=json.dumps(accepted),
+    )
+
+
+SPEAKING_BY_LESSON_GLOBAL: dict[int, tuple[str, list[str], str]] = {
+    1: ("Buenos días", ["Buenos días", "Buenos dias"], "Good morning"),
+    3: (
+        "Un café, por favor",
+        ["Un café, por favor", "Un cafe por favor", "Por favor un café"],
+        "A coffee, please",
+    ),
+    5: ("Tengo dos hermanos", ["Tengo dos hermanos", "Tengo 2 hermanos"], "I have two siblings"),
+    8: ("La cuenta, por favor", ["La cuenta, por favor", "La cuenta por favor"], "The check, please"),
+    10: ("¿Dónde está el museo?", ["¿Dónde está el museo?", "Donde esta el museo"], "Where is the museum?"),
+}
+
+
+def _ensure_speaking_exercises(db: Session) -> None:
+    """Idempotently attach speaking exercises across curriculum lessons without resetting progress."""
+    lessons = list(
+        db.scalars(select(Lesson).where(Lesson.global_order.in_(list(SPEAKING_BY_LESSON_GLOBAL)))).all()
+    )
+    added = False
+    for lesson in lessons:
+        has_speaking = db.scalar(
+            select(Exercise.id).where(Exercise.lesson_id == lesson.id, Exercise.exercise_type == "speaking")
+        )
+        if has_speaking is not None:
+            continue
+        spec = SPEAKING_BY_LESSON_GLOBAL[lesson.global_order]
+        prompt, accepted, hint = spec
+        _SEED_EXERCISE_ADAPTER.validate_python(
+            SeedSpeakingExercise(
+                type="speaking",
+                instruction="Speak this sentence",
+                prompt=prompt,
+                audio=prompt,
+                hint=hint,
+                accepted=accepted,
+            )
+        )
+        max_order = (
+            db.scalar(select(func.max(Exercise.order_index)).where(Exercise.lesson_id == lesson.id)) or 0
+        )
+        db.add(_sp(lesson.id, int(max_order) + 1, prompt, accepted, hint))
+        added = True
+    if added:
+        db.commit()
+
+
+def _ensure_listening_exercises(db: Session) -> None:
+    """Seed original minimal pairs for the standalone Spanish listening round."""
+    if db.scalar(select(Exercise.id).where(Exercise.is_listening_practice.is_(True)).limit(1)):
+        return
+    lesson = db.scalar(select(Lesson).where(Lesson.global_order == 1))
+    if lesson is None:
+        return
+
+    pairs = [
+        ("peso", "piso", "piso"),
+        ("pala", "bala", "pala"),
+        ("coro", "corro", "corro"),
+        ("beso", "vaso", "beso"),
+        ("mapa", "mata", "mata"),
+        ("luna", "lana", "luna"),
+    ]
+    last_order = db.scalar(select(func.max(Exercise.order_index)).where(Exercise.lesson_id == lesson.id)) or 0
+    for order, (first, second, spoken) in enumerate(pairs, start=last_order + 1):
+        spec = SeedMultipleChoiceExercise(
+            type="multiple_choice",
+            instruction="Which Spanish word did you hear?",
+            prompt="",
+            audio=spoken,
+            options=[
+                SeedMultipleChoiceOption(text=word, is_correct=word == spoken) for word in (first, second)
+            ],
+        )
+        exercise = _mc(
+            lesson.id,
+            order,
+            spec.instruction,
+            spec.prompt,
+            [(option.text, option.is_correct, option.icon_hint) for option in spec.options],
+            audio=spec.audio,
+        )
+        exercise.is_listening_practice = True
+        db.add(exercise)
+    db.commit()
 
 
 # 12 lessons × 5 exercises = 60 original Spanish exercises covering all 5 types
@@ -837,10 +943,8 @@ CURRICULUM_SPEC: list[dict[str, Any]] = [
 ]
 
 ACHIEVEMENTS_SPEC = [
-    ("first_lesson", "First Steps", "Complete your first Spanish lesson", "lessons", 1, "#58CC02"),
     ("xp_100", "Scholar", "Earn 100 total XP", "xp", 100, "#1CB0F6"),
     ("streak_7", "Wildfire", "Reach a 7-day learning streak", "streak", 7, "#FF9600"),
-    ("xp_500", "Sage", "Earn 500 total XP", "xp", 500, "#CE82FF"),
     ("unit_1_master", "Unit 1 Champion", "Complete all 4 lessons in Unit 1", "mastery", 4, "#FFC700"),
     ("perfect_lesson", "Perfectionist", "Finish a lesson with zero mistakes", "accuracy", 1, "#FF4B4B"),
 ]
@@ -862,6 +966,8 @@ def seed_database(db: Session) -> bool:
     """Idempotently seed Spanish curriculum, default learner, rivals, and achievements."""
     existing_courses = db.scalar(select(func.count(Course.id))) or 0
     if existing_courses > 0:
+        _ensure_speaking_exercises(db)
+        _ensure_listening_exercises(db)
         return False
 
     course = Course(
@@ -984,7 +1090,7 @@ def seed_database(db: Session) -> bool:
 
     clock = SystemClock()
     now = clock.now_utc()
-    # Default learner: Alex Rivera (4/5 hearts, 5-day streak ending yesterday, 45/50 XP today)
+    # Default learner: Alex Rivera (4/5 hearts, 3-day streak ending yesterday, 45/50 XP today)
     alex = User(
         username="alex_learns",
         display_name="Alex Rivera",
@@ -994,7 +1100,7 @@ def seed_database(db: Session) -> bool:
         total_xp=340,
         weekly_xp=145,
         daily_xp_goal=50,
-        current_streak=5,
+        current_streak=3,
         longest_streak=12,
         hearts=4,
         max_hearts=5,
@@ -1110,14 +1216,10 @@ def seed_database(db: Session) -> bool:
 
         prog_val = 0
         unlocked_at = None
-        if code == "first_lesson":
-            prog_val, unlocked_at = 1, now - timedelta(days=4)
-        elif code == "xp_100":
+        if code == "xp_100":
             prog_val, unlocked_at = 100, now - timedelta(days=3)
         elif code == "streak_7":
             prog_val, unlocked_at = 7, now - timedelta(days=10)
-        elif code == "xp_500":
-            prog_val = 340
         elif code == "unit_1_master":
             prog_val = 2
 
@@ -1131,6 +1233,8 @@ def seed_database(db: Session) -> bool:
         )
 
     db.commit()
+    _ensure_speaking_exercises(db)
+    _ensure_listening_exercises(db)
     return True
 
 

@@ -16,6 +16,11 @@ def utc_to_local_date(now_utc: datetime, tz_name: str) -> date:
     return aware_utc.astimezone(tz).date()
 
 
+def league_week_start(today: date) -> date:
+    """Return the Sunday that starts the leaderboard week."""
+    return today - timedelta(days=(today.weekday() + 1) % 7)
+
+
 class Clock(Protocol):
     """Abstract time source so streak and heart regeneration never call datetime.now() directly."""
 

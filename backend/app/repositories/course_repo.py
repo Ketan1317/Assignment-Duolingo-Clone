@@ -30,7 +30,19 @@ class CourseRepository:
         return self._db.scalar(
             select(Lesson)
             .where(Lesson.id == lesson_id)
-            .options(selectinload(Lesson.exercises).selectinload(Exercise.options))
+            .options(
+                selectinload(Lesson.exercises.and_(Exercise.is_listening_practice.is_(False))).selectinload(
+                    Exercise.options
+                )
+            )
+            .execution_options(populate_existing=True)
+        )
+
+    def list_skill_lesson_ids(self, skill_id: int) -> list[int]:
+        return list(
+            self._db.scalars(
+                select(Lesson.id).where(Lesson.skill_id == skill_id).order_by(Lesson.order_index)
+            )
         )
 
     def get_lesson_by_id(self, lesson_id: int) -> Lesson | None:
@@ -48,9 +60,18 @@ class CourseRepository:
         return list(
             self._db.scalars(
                 select(Exercise)
-                .where(Exercise.lesson_id.in_(lesson_ids))
+                .where(Exercise.lesson_id.in_(lesson_ids), Exercise.is_listening_practice.is_(False))
                 .options(selectinload(Exercise.options))
             ).all()
+        )
+
+    def list_listening_exercises(self) -> list[Exercise]:
+        return list(
+            self._db.scalars(
+                select(Exercise)
+                .where(Exercise.is_listening_practice.is_(True))
+                .options(selectinload(Exercise.options))
+            )
         )
 
     def list_exercises_by_ids(self, exercise_ids: list[int]) -> list[Exercise]:
@@ -66,3 +87,17 @@ class CourseRepository:
         return self._db.scalar(
             select(Exercise).where(Exercise.id == exercise_id).options(selectinload(Exercise.options))
         )
+
+    def get_course_language_for_exercise(self, exercise_id: int) -> tuple[str | None, str | None]:
+        """Resolve (flag_code, target_language) for the course owning an exercise."""
+        row = self._db.execute(
+            select(Course.flag_code, Course.target_language)
+            .join(Unit, Unit.course_id == Course.id)
+            .join(Skill, Skill.unit_id == Unit.id)
+            .join(Lesson, Lesson.skill_id == Skill.id)
+            .join(Exercise, Exercise.lesson_id == Lesson.id)
+            .where(Exercise.id == exercise_id)
+        ).first()
+        if not row:
+            return (None, None)
+        return (row[0], row[1])

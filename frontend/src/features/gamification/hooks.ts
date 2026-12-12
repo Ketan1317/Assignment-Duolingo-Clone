@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useUiStore } from "@/stores/uiStore";
 import { gamificationApi } from "./api";
-import type { UserSettingsUpdate } from "./types";
+import type { AvatarConfig, UserSettingsUpdate } from "./types";
 
 export function useMeQuery() {
   return useQuery({
@@ -25,6 +25,21 @@ export function useUpdateSettingsMutation(onSaved: () => void) {
     mutationFn: (payload: UserSettingsUpdate) => gamificationApi.updateSettings(payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["me"] });
+      onSaved();
+    },
+    onError: (error) => pushToast(error.message, "red"),
+  });
+}
+
+export function useUpdateAvatarMutation(onSaved: () => void) {
+  const pushToast = useUiStore((s) => s.pushToast);
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: AvatarConfig) => gamificationApi.updateAvatar(payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["me"] });
+      void queryClient.invalidateQueries({ queryKey: ["profile"] });
+      void queryClient.invalidateQueries({ queryKey: ["leaderboard"] });
       onSaved();
     },
     onError: (error) => pushToast(error.message, "red"),

@@ -1,14 +1,18 @@
+import { z } from "zod";
+
 import { apiRequest, validateInput } from "@/lib/api-client";
 
 import {
   AnswerRequestSchema,
-  AttemptIdSchema,
-  LessonIdSchema,
-  TimedSchema,
   AnswerResponseSchema,
+  AttemptIdSchema,
   CompleteLessonResponseSchema,
+  LessonIdSchema,
   LessonStartResponseSchema,
   SessionResumeResponseSchema,
+  SkipSpeakingResponseSchema,
+  SpeechTranscribeResponseSchema,
+  TimedSchema,
 } from "./schemas";
 import type {
   AnswerPayload,
@@ -16,12 +20,14 @@ import type {
   CompleteLessonResponse,
   LessonStartResponse,
   SessionResumeResponse,
+  SkipSpeakingResponse,
+  SpeechTranscribeResponse,
 } from "./types";
 
 export const lessonApi = {
-  startLesson: async (lessonId: number): Promise<LessonStartResponse> =>
+  startLesson: async (lessonId: number, legendary = false): Promise<LessonStartResponse> =>
     apiRequest({
-      path: `/api/lessons/${validateInput(LessonIdSchema, lessonId)}/attempts`,
+      path: `/api/lessons/${validateInput(LessonIdSchema, lessonId)}/attempts?legendary=${validateInput(TimedSchema, legendary)}`,
       method: "POST",
       body: {},
       outputSchema: LessonStartResponseSchema,
@@ -33,6 +39,21 @@ export const lessonApi = {
       method: "POST",
       body: {},
       outputSchema: LessonStartResponseSchema,
+    }),
+
+  startListening: () =>
+    apiRequest({
+      path: "/api/listening/attempts",
+      method: "POST",
+      outputSchema: LessonStartResponseSchema,
+    }),
+
+  abandonAttempt: (attemptId: string) =>
+    apiRequest({
+      path: `/api/attempts/${validateInput(AttemptIdSchema, attemptId)}/abandon`,
+      method: "POST",
+      body: {},
+      outputSchema: z.object({ abandoned: z.literal(true) }),
     }),
 
   resumeAttempt: async (attemptId: string): Promise<SessionResumeResponse> =>
@@ -63,4 +84,33 @@ export const lessonApi = {
       body: {},
       outputSchema: CompleteLessonResponseSchema,
     }),
+
+  transcribeSpeech: async (
+    attemptId: string,
+    exerciseId: number,
+    audioBlob: Blob,
+  ): Promise<SpeechTranscribeResponse> => {
+    const validAttempt = validateInput(AttemptIdSchema, attemptId);
+    const validExercise = validateInput(LessonIdSchema, exerciseId);
+    const formData = new FormData();
+    formData.append("exercise_id", String(validExercise));
+    formData.append("audio", audioBlob, "recording.webm");
+    return apiRequest({
+      path: `/api/attempts/${validAttempt}/speech/transcribe`,
+      method: "POST",
+      body: formData,
+      outputSchema: SpeechTranscribeResponseSchema,
+    });
+  },
+
+  skipSpeaking: async (attemptId: string, exerciseId: number): Promise<SkipSpeakingResponse> => {
+    const validAttempt = validateInput(AttemptIdSchema, attemptId);
+    const validExercise = validateInput(LessonIdSchema, exerciseId);
+    return apiRequest({
+      path: `/api/attempts/${validAttempt}/speaking/${validExercise}/skip`,
+      method: "POST",
+      body: {},
+      outputSchema: SkipSpeakingResponseSchema,
+    });
+  },
 };

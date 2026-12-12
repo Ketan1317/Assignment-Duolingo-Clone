@@ -1,5 +1,24 @@
 import { z } from "zod";
 
+const HexColorSchema = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
+
+export const AvatarConfigSchema = z.object({
+  skin_tone: HexColorSchema,
+  body: z.enum(["slim", "standard", "broad", "tapered", "relaxed", "round"]),
+  eye_color: HexColorSchema,
+  expression: z.enum(["smile", "grin", "happy", "smirk", "surprised", "calm"]),
+  hair_color: HexColorSchema,
+  hairstyle: z.enum(["none", "buzz", "curl", "tuft", "fade", "bob", "afro", "parted"]),
+  glasses_color: HexColorSchema,
+  glasses: z.enum(["none", "thick_square", "round_retro", "half_rim", "sunglasses", "rectangular"]),
+  facial_hair_color: HexColorSchema,
+  facial_hair: z.enum(["none", "mustache", "full_beard", "goatee", "stubble", "short_beard"]),
+  headwear_color: HexColorSchema,
+  headwear: z.enum(["none", "cap", "duo_cap", "bandana", "headband", "beanie", "turban"]),
+  clothing_color: HexColorSchema,
+  background_color: HexColorSchema,
+});
+
 export const DailyGoalOptionSchema = z.union([
   z.literal(10),
   z.literal(20),
@@ -12,6 +31,7 @@ export const UserSummarySchema = z.object({
   username: z.string(),
   display_name: z.string(),
   avatar_color: z.string(),
+  avatar_config: AvatarConfigSchema.nullable().optional(),
   total_xp: z.number().int().nonnegative(),
   weekly_xp: z.number().int().nonnegative(),
   daily_xp_goal: DailyGoalOptionSchema,

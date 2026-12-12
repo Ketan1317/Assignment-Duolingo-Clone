@@ -3,6 +3,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  color-scheme: light;
   --color-snow: 255, 255, 255;
   --color-polar: 247, 247, 247;
   --color-swan: 229, 229, 229;
@@ -33,6 +34,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --color-snow: 19, 31, 36;
   --color-polar: 32, 47, 54;
   --color-swan: 55, 70, 79;
@@ -76,6 +78,25 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+@keyframes landing-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+.landing-float,
+.landing-float-delay {
+  animation: landing-float 4s ease-in-out infinite;
+}
+
+.landing-float-delay {
+  animation-delay: -2s;
+}
+
 .duo-btn-3d {
   display: inline-flex;
   align-items: center;
@@ -108,6 +129,11 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .landing-float,
+  .landing-float-delay {
+    animation: none;
+  }
+
   .duo-btn-3d,
   .duo-card-tactile {
     transition: none;

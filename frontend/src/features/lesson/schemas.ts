@@ -10,7 +10,10 @@ export const ExerciseTypeSchema = z.enum([
   "match_pairs",
   "fill_in_blank",
   "type_answer",
+  "speaking",
 ]);
+
+export const LessonTypeSchema = z.enum(["standard", "chest", "legendary"]);
 
 export const ExerciseOptionSchema = z.object({
   id: z.number().int(),
@@ -36,6 +39,7 @@ export const LessonStartResponseSchema = z.object({
   session_id: AttemptIdSchema,
   lesson_id: z.number().int(),
   lesson_title: z.string(),
+  lesson_type: LessonTypeSchema.default("standard"),
   is_practice_mode: z.boolean(),
   time_limit_seconds: z.number().int().nullable().optional(),
   hearts: z.number().int().nonnegative(),
@@ -48,6 +52,7 @@ export const SessionResumeResponseSchema = z.object({
   session_id: AttemptIdSchema,
   lesson_id: z.number().int(),
   lesson_title: z.string(),
+  lesson_type: LessonTypeSchema.default("standard"),
   status: z.enum(["in_progress", "completed", "failed", "abandoned"]),
   is_practice_mode: z.boolean(),
   hearts: z.number().int().nonnegative(),
@@ -87,7 +92,25 @@ export const AnswerPayloadSchema = z.discriminatedUnion("type", [
     type: z.literal("type_answer"),
     text: z.string().min(1).max(255),
   }),
+  z.object({
+    type: z.literal("speaking"),
+    transcript: z.string().min(1).max(300),
+  }),
 ]);
+
+export const SpeechTranscribeResponseSchema = z.object({
+  transcript: z.string(),
+  confidence: z.number(),
+  language: z.string(),
+  model: z.string(),
+  remaining_attempts: z.number().int().nonnegative(),
+});
+
+export const SkipSpeakingResponseSchema = z.object({
+  skipped: z.boolean(),
+  exercise_id: z.number().int(),
+  session_status: z.enum(["in_progress", "completed", "failed", "abandoned"]),
+});
 
 export const AnswerRequestSchema = z.object({
   exercise_id: z.number().int().positive(),

@@ -6,6 +6,7 @@ import { ArrowLeft, Volume2 } from "lucide-react";
 import React from "react";
 
 import { CompanionCharacter, MascotWithConfetti } from "@/components/icons/DuoIcons";
+import { MascotLoader } from "@/components/ui/MascotLoader";
 import { LoadError } from "@/components/ui/LoadError";
 import { useMeQuery } from "@/features/gamification/hooks";
 import { useLearningPathQuery } from "@/features/path/hooks";
@@ -42,7 +43,7 @@ export default function GuidebookPage() {
   if (isError) return <LoadError label="the guidebook" retry={() => void refetch()} />;
 
   if (isLoading || !path) {
-    return <div className="h-72 rounded-2xl bg-[rgb(var(--color-swan))] animate-pulse" />;
+    return <MascotLoader label="Loading the guidebook…" />;
   }
 
   const unit = path.units.find((u) => u.order_index === unitOrder) ?? path.units[0];

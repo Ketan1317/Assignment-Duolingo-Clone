@@ -58,8 +58,8 @@ function SettingsContent() {
   const searchParams = useSearchParams();
   const activeTab = searchParams.get("tab") ?? "preferences";
 
-  const darkMode = useUiStore((s) => s.darkMode);
-  const setDarkMode = useUiStore((s) => s.setDarkMode);
+  const theme = useUiStore((s) => s.theme);
+  const setTheme = useUiStore((s) => s.setTheme);
   const pushToast = useUiStore((s) => s.pushToast);
 
   const { data: me } = useMeQuery();
@@ -167,6 +167,21 @@ function SettingsContent() {
           <p className="text-xs font-semibold text-[rgb(var(--color-wolf))] pt-1">
             Authentication & profile editing endpoints are mocked for this assignment.
           </p>
+        </div>
+
+        <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] p-5 flex items-center justify-between gap-4">
+          <div className="space-y-1">
+            <p className="font-black text-base text-[rgb(var(--color-black-text))]">Avatar</p>
+            <p className="text-xs font-semibold text-[rgb(var(--color-wolf))]">
+              Customize your skin tone, hair, expression, glasses, headwear, clothing, and background.
+            </p>
+          </div>
+          <Link
+            href="/settings/avatar"
+            className="shrink-0 inline-flex items-center justify-center px-4 py-2.5 rounded-xl border-2 border-b-4 border-[rgb(var(--color-macaw-shadow))] bg-[rgb(var(--color-macaw))] text-white font-black text-xs uppercase tracking-wider hover:brightness-105 active:translate-y-[1px]"
+          >
+            Edit Avatar
+          </Link>
         </div>
 
         {/* Daily XP Goal */}
@@ -300,7 +315,7 @@ function SettingsContent() {
               onClick={() => setDarkSelectOpen((v) => !v)}
               className="w-full rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] px-4 h-12 flex items-center justify-between text-[14px] font-extrabold uppercase tracking-wider text-[rgb(var(--color-black-text))] hover:bg-[rgb(var(--color-polar))] focus:outline-none focus:border-[rgb(var(--color-macaw))] cursor-pointer transition-colors"
             >
-              <span>{darkMode ? "ON" : "OFF"}</span>
+              <span>{theme}</span>
               <ChevronDown
                 className={`w-5 h-5 text-[rgb(var(--color-wolf))] transition-transform ${
                   darkSelectOpen ? "rotate-180" : ""
@@ -314,11 +329,14 @@ function SettingsContent() {
                 aria-labelledby="dark-mode-label"
                 className="absolute left-0 right-0 top-full mt-2 rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] shadow-xl z-20 overflow-hidden"
               >
-                {[
-                  { value: false, label: "OFF" },
-                  { value: true, label: "ON" },
-                ].map((opt) => {
-                  const selected = darkMode === opt.value;
+                {(
+                  [
+                    { value: "light", label: "Light" },
+                    { value: "dark", label: "Dark" },
+                    { value: "system", label: "System" },
+                  ] as const
+                ).map((opt) => {
+                  const selected = theme === opt.value;
                   return (
                     <button
                       key={opt.label}
@@ -326,7 +344,7 @@ function SettingsContent() {
                       role="option"
                       aria-selected={selected}
                       onClick={() => {
-                        setDarkMode(opt.value);
+                        setTheme(opt.value);
                         setDarkSelectOpen(false);
                       }}
                       className={`w-full px-4 py-3 text-left text-[14px] font-extrabold uppercase tracking-wider transition-colors cursor-pointer ${
@@ -400,13 +418,13 @@ function SettingsContent() {
       <div className="rounded-2xl border-2 border-dashed border-[rgb(var(--color-swan))] divide-y-2 divide-dashed divide-[rgb(var(--color-swan))]">
         <div className="p-4 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <Mic className="w-4 h-4 text-[rgb(var(--color-hare))]" />
+            <Mic className="w-4 h-4 text-[rgb(var(--color-owl))]" />
             <span className="text-sm font-extrabold text-[rgb(var(--color-black-text))]">
-              Speaking exercises
+              Speaking exercises (Deepgram STT)
             </span>
           </div>
-          <span className="px-2.5 py-1 rounded-lg bg-[rgb(var(--color-swan))] text-[11px] font-black uppercase text-[rgb(var(--color-wolf))]">
-            Coming Soon
+          <span className="px-2.5 py-1 rounded-lg bg-[rgb(var(--color-iguana))] border border-[rgb(var(--color-sky-border))] text-[11px] font-black uppercase text-[rgb(var(--color-macaw))]">
+            Active
           </span>
         </div>
         <div className="p-4 flex items-center justify-between gap-4">

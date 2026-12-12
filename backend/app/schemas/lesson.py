@@ -39,12 +39,18 @@ class TypeAnswerPayload(BaseModel):
     text: str = Field(..., min_length=1, max_length=255)
 
 
+class SpeakingAnswerPayload(BaseModel):
+    type: Literal["speaking"]
+    transcript: str = Field(..., min_length=1, max_length=300)
+
+
 AnswerPayloadUnion = Annotated[
     MultipleChoiceAnswerPayload
     | FillInBlankAnswerPayload
     | WordBankAnswerPayload
     | MatchPairsAnswerPayload
-    | TypeAnswerPayload,
+    | TypeAnswerPayload
+    | SpeakingAnswerPayload,
     Field(discriminator="type"),
 ]
 
@@ -87,12 +93,15 @@ class SeedMatchPairsExercise(BaseModel):
 
 class SeedTypeAnswerExercise(BaseModel):
     schema_version: Literal[1] = 1
-    type: Literal["type_answer"]
+    type: Literal["type_answer", "speaking"]
     instruction: str
     prompt: str
     audio: str | None = None
     hint: str | None = None
     accepted: AcceptedTexts
+
+
+SeedSpeakingExercise = SeedTypeAnswerExercise
 
 
 SeedExercisePayload = Annotated[
@@ -117,7 +126,14 @@ class ExerciseOut(BaseModel):
     id: int
     order_index: int
     schema_version: Literal[1] = 1
-    exercise_type: Literal["multiple_choice", "word_bank", "match_pairs", "fill_in_blank", "type_answer"]
+    exercise_type: Literal[
+        "multiple_choice",
+        "word_bank",
+        "match_pairs",
+        "fill_in_blank",
+        "type_answer",
+        "speaking",
+    ]
     prompt_instruction: str
     prompt_text: str
     prompt_audio_text: str | None = None
@@ -129,6 +145,7 @@ class LessonStartResponse(BaseModel):
     session_id: str
     lesson_id: int
     lesson_title: str
+    lesson_type: Literal["standard", "chest", "legendary"] = "standard"
     is_practice_mode: bool
     time_limit_seconds: int | None = None
     hearts: int
@@ -141,6 +158,7 @@ class SessionResumeResponse(BaseModel):
     session_id: str
     lesson_id: int
     lesson_title: str
+    lesson_type: Literal["standard", "chest", "legendary"] = "standard"
     status: Literal["in_progress", "completed", "failed", "abandoned"]
     is_practice_mode: bool
     hearts: int
@@ -162,6 +180,20 @@ class AnswerResponse(BaseModel):
     correct_display: str
     feedback_message: str
     hearts_remaining: int
+    session_status: Literal["in_progress", "completed", "failed", "abandoned"]
+
+
+class SpeechTranscribeResponse(BaseModel):
+    transcript: str
+    confidence: float
+    language: str
+    model: str
+    remaining_attempts: int
+
+
+class SkipSpeakingResponse(BaseModel):
+    skipped: bool
+    exercise_id: int
     session_status: Literal["in_progress", "completed", "failed", "abandoned"]
 
 

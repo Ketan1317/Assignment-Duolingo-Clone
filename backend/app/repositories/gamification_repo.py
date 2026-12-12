@@ -1,8 +1,8 @@
 """Daily activity, XP ledger, achievements, and simulated clock persistence."""
 
-from datetime import date
+from datetime import date, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.gamification import (
@@ -19,6 +19,16 @@ class GamificationRepository:
 
     def __init__(self, db: Session) -> None:
         self._db = db
+
+    def sum_weekly_xp(self, user_id: int, start: date) -> int:
+        total = self._db.scalar(
+            select(func.sum(DailyActivity.xp_earned)).where(
+                DailyActivity.user_id == user_id,
+                DailyActivity.activity_date >= start,
+                DailyActivity.activity_date < start + timedelta(days=7),
+            )
+        )
+        return int(total or 0)
 
     def get_daily_activity(self, user_id: int, activity_date: date) -> DailyActivity | None:
         return self._db.scalar(
@@ -67,8 +77,10 @@ class GamificationRepository:
         self._db.add(tx)
         self._db.flush()
 
-    def list_achievements(self) -> list[Achievement]:
-        return list(self._db.scalars(select(Achievement).order_by(Achievement.id)).all())
+    def list_achievements(self, codes: tuple[str, ...]) -> list[Achievement]:
+        return list(
+            self._db.scalars(select(Achievement).where(Achievement.code.in_(codes)).order_by(Achievement.id))
+        )
 
     def get_user_achievements_map(self, user_id: int) -> dict[int, UserAchievement]:
         rows = self._db.scalars(select(UserAchievement).where(UserAchievement.user_id == user_id)).all()
@@ -79,7 +91,7 @@ class GamificationRepository:
         self._db.flush()
 
     def list_achievements_with_progress(
-        self, user_id: int
+        self, user_id: int, codes: tuple[str, ...]
     ) -> list[tuple[Achievement, UserAchievement | None]]:
         rows = self._db.execute(
             select(Achievement, UserAchievement)
@@ -87,6 +99,7 @@ class GamificationRepository:
                 UserAchievement,
                 (UserAchievement.achievement_id == Achievement.id) & (UserAchievement.user_id == user_id),
             )
+            .where(Achievement.code.in_(codes))
             .order_by(Achievement.id)
         ).all()
         return [(ach, ua) for ach, ua in rows]

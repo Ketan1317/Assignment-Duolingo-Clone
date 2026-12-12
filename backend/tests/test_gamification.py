@@ -1,10 +1,39 @@
 from datetime import date, datetime, timedelta
 
+from app.core.clock import OffsetClock
 from app.core.config import settings
+from app.core.dependencies import get_clock
+from app.main import app
+from app.models.gamification import Achievement, DailyActivity
+from app.models.user import User
 from app.repositories.leaderboard_repo import LeaderboardRepository
 from app.services.hearts_service import regenerate_hearts_pure
 from app.services.lesson_service import xp_for_attempt
 from app.services.streak_service import next_streak_state
+
+
+def test_profile_lists_four_active_achievements_with_legacy_badges_present(client, db_session):
+    legacy = Achievement(
+        code="xp_500",
+        title="Sage",
+        description="Earn 500 total XP",
+        category="xp",
+        target_value=500,
+        badge_color="#CE82FF",
+    )
+    db_session.add(legacy)
+    db_session.commit()
+
+    response = client.get("/api/profile")
+    assert response.status_code == 200
+    learner = db_session.get(User, response.json()["user"]["id"])
+    assert learner is not None
+    assert response.json()["joined_on"] == learner.created_at.date().isoformat()
+    badges = response.json()["achievements"]
+    assert len(badges) == 4
+    assert {badge["code"] for badge in badges} == {"streak_7", "xp_100", "unit_1_master", "perfect_lesson"}
+    assert next(badge for badge in badges if badge["code"] == "xp_100")["unlocked"]
+    assert db_session.get(Achievement, legacy.id) is not None
 
 
 def test_pure_heart_regeneration_and_streak_and_xp_rules():
@@ -145,3 +174,72 @@ def test_cors_allows_any_localhost_dev_port(client):
     )
     assert resp.status_code == 200
     assert resp.headers.get("access-control-allow-origin") == "http://localhost:3001"
+
+
+def test_league_rollover_promotes_once_and_excludes_prior_week_xp(client, db_session):
+    from sqlalchemy import select
+
+    app.dependency_overrides[get_clock] = lambda: OffsetClock(base_utc=datetime(2030, 1, 6, 12))
+    assert client.get("/api/leaderboard").json()["resets_in_days"] == 7
+    learner = db_session.scalar(select(User).where(User.is_default_learner))
+    assert learner is not None
+    db_session.add(
+        DailyActivity(
+            user_id=learner.id,
+            activity_date=date(2030, 1, 7),
+            xp_earned=100,
+            lessons_completed=1,
+            best_accuracy=100,
+            goal_met=True,
+        )
+    )
+    db_session.commit()
+
+    app.dependency_overrides[get_clock] = lambda: OffsetClock(base_utc=datetime(2030, 1, 13, 12))
+    first = client.get("/api/leaderboard").json()
+    assert first["league_name"] == "Gold League"
+    assert first["current_user_rank"] == 1
+    assert first["entries"][0]["weekly_xp"] == 0
+    assert client.get("/api/leaderboard").json() == first
+    assert client.get("/api/me").json()["weekly_xp"] == 0
+
+
+def test_avatar_update_persistence_and_validation(client):
+    initial = client.get("/api/me")
+    assert initial.status_code == 200
+    assert initial.json()["avatar_config"] is None
+
+    payload = {
+        "skin_tone": "#8B5138",
+        "body": "broad",
+        "eye_color": "#1899D5",
+        "expression": "grin",
+        "hair_color": "#1E1E24",
+        "hairstyle": "curly_tuft" if False else "tuft",
+        "glasses_color": "#1859B8",
+        "glasses": "thick_square",
+        "facial_hair_color": "#1E1E24",
+        "facial_hair": "mustache",
+        "headwear_color": "#58CC02",
+        "headwear": "duo_cap",
+        "clothing_color": "#CE82FF",
+        "background_color": "#D44D89",
+    }
+    res = client.patch("/api/me/avatar", json=payload)
+    assert res.status_code == 200
+    assert res.json()["avatar_config"] == payload
+
+    profile_res = client.get("/api/profile")
+    assert profile_res.status_code == 200
+    assert profile_res.json()["user"]["avatar_config"] == payload
+
+    board_res = client.get("/api/leaderboard")
+    assert board_res.status_code == 200
+    me_entry = next(entry for entry in board_res.json()["entries"] if entry["is_current_user"])
+    assert me_entry["avatar_config"] == payload
+
+    bad_color = client.patch("/api/me/avatar", json={**payload, "skin_tone": "not-hex"})
+    assert bad_color.status_code == 422
+
+    bad_style = client.patch("/api/me/avatar", json={**payload, "headwear": "crown_hack"})
+    assert bad_style.status_code == 422

@@ -1,7 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Check, Clock, Flag, RotateCcw, ShieldCheck, ThumbsDown, ThumbsUp, X } from "lucide-react";
+import {
+  Check,
+  Clock,
+  Flag,
+  Flame,
+  Headphones,
+  RotateCcw,
+  ShieldCheck,
+  ThumbsDown,
+  ThumbsUp,
+  X,
+} from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import React, { useCallback, useEffect, useReducer, useRef, useState } from "react";
 
@@ -13,7 +24,9 @@ import {
   TargetBullseyeIcon,
 } from "@/components/icons/DuoIcons";
 import { OutOfHeartsModal } from "@/components/modals/OutOfHeartsModal";
+import { LessonReviewModal } from "@/components/lesson/LessonReviewModal";
 import { Button } from "@/components/ui/Button";
+import { MascotLoader } from "@/components/ui/MascotLoader";
 import { Modal } from "@/components/ui/Modal";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { useMeQuery } from "@/features/gamification/hooks";
@@ -23,19 +36,9 @@ import { useLessonMutations } from "@/features/lesson/hooks";
 import { createInitialLessonState, lessonReducer } from "@/features/lesson/lessonReducer";
 import type { Exercise } from "@/features/lesson/types";
 import { ApiError } from "@/lib/api-error";
+import { triggerCelebration } from "@/lib/confetti";
 import { playCelebrationFanfare, playCorrectChime, playWrongTone } from "@/lib/sound";
 import { useUiStore } from "@/stores/uiStore";
-
-const CONFETTI_PIECES = [
-  { x: -160, y: -95, color: "rgb(var(--color-owl))", rotate: 35 },
-  { x: -105, y: -135, color: "rgb(var(--color-bee))", rotate: -45 },
-  { x: -50, y: -115, color: "rgb(var(--color-macaw))", rotate: 70 },
-  { x: 50, y: -120, color: "rgb(var(--color-cardinal))", rotate: -65 },
-  { x: 110, y: -130, color: "rgb(var(--color-beetle))", rotate: 45 },
-  { x: 165, y: -90, color: "rgb(var(--color-fox))", rotate: -35 },
-  { x: -130, y: -35, color: "rgb(var(--color-macaw))", rotate: 20 },
-  { x: 135, y: -35, color: "rgb(var(--color-owl))", rotate: -25 },
-];
 
 function AnimatedXpCounter({ target }: { target: number }) {
   const [display, setDisplay] = useState(0);
@@ -56,10 +59,12 @@ export function LessonPlayer({
   mode,
   lessonId,
   timed = false,
+  legendary = false,
 }: {
-  mode: "standard" | "practice";
+  mode: "standard" | "practice" | "listening";
   lessonId?: number;
   timed?: boolean;
+  legendary?: boolean;
 }) {
   const router = useRouter();
   const pushToast = useUiStore((s) => s.pushToast);
@@ -69,12 +74,16 @@ export function LessonPlayer({
   const { submitAnswer, completeAttempt } = useLessonMutations();
 
   const finishAttempt = completeAttempt.mutateAsync;
-  const storageKey =
-    mode === "practice"
+  const listening = mode === "listening";
+  const returnPath = listening ? "/sounds" : mode === "practice" ? "/practice" : "/learn";
+  const storageKey = listening
+    ? "duo_active_listening_session"
+    : mode === "practice"
       ? timed
         ? "duo_active_timed_practice_session"
         : "duo_active_practice_session"
-      : `duo_active_lesson_${lessonId}`;
+      : `duo_active_lesson_${lessonId}${legendary ? "_legendary" : ""}`;
+  const deadlineRef = useRef<number | null>(null);
   const queueStorageKey = `${storageKey}_queue`;
 
   const [state, dispatch] = useReducer(lessonReducer, timed, createInitialLessonState);
@@ -108,6 +117,10 @@ export function LessonPlayer({
                 return;
               }
               if (remaining.length > 0) {
+                deadlineRef.current =
+                  resumed.time_limit_seconds == null
+                    ? null
+                    : performance.now() + resumed.time_limit_seconds * 1000;
                 let orderedRemaining = remaining;
                 try {
                   const savedOrder = JSON.parse(
@@ -129,6 +142,7 @@ export function LessonPlayer({
                   payload: {
                     sessionId: resumed.session_id,
                     lessonTitle: resumed.lesson_title,
+                    lessonType: resumed.lesson_type,
 
                     queue: orderedRemaining,
                     totalUnique: resumed.exercises.length,
@@ -151,10 +165,16 @@ export function LessonPlayer({
         }
 
         const started =
-          mode === "practice"
-            ? await lessonApi.startPractice(timed)
-            : await lessonApi.startLesson(lessonId!);
+          mode === "listening"
+            ? await lessonApi.startListening()
+            : mode === "practice"
+              ? await lessonApi.startPractice(timed)
+              : await lessonApi.startLesson(lessonId!, legendary);
 
+        deadlineRef.current =
+          started.time_limit_seconds == null
+            ? null
+            : performance.now() + started.time_limit_seconds * 1000;
         sessionStorage.setItem(storageKey, started.session_id);
         sessionStorage.setItem(queueStorageKey, JSON.stringify(started.exercises.map((e) => e.id)));
 
@@ -163,6 +183,7 @@ export function LessonPlayer({
           payload: {
             sessionId: started.session_id,
             lessonTitle: started.lesson_title,
+            lessonType: started.lesson_type,
 
             queue: started.exercises,
             totalUnique: started.exercises.length,
@@ -188,7 +209,7 @@ export function LessonPlayer({
     }
 
     void init();
-  }, [finishAttempt, lessonId, mode, queueStorageKey, storageKey, timed]);
+  }, [finishAttempt, legendary, lessonId, mode, queueStorageKey, storageKey, timed]);
 
   useEffect(() => {
     if (
@@ -200,10 +221,18 @@ export function LessonPlayer({
     ) {
       return;
     }
-    const id = setInterval(() => {
-      dispatch({ type: "TICK_TIMER" });
-    }, 1000);
-    return () => clearInterval(id);
+    const updateTimer = () => {
+      if (deadlineRef.current !== null) {
+        const seconds = Math.max(0, Math.ceil((deadlineRef.current - performance.now()) / 1000));
+        dispatch({ type: "TICK_TIMER", seconds });
+      }
+    };
+    const id = setInterval(updateTimer, 200);
+    document.addEventListener("visibilitychange", updateTimer);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", updateTimer);
+    };
   }, [state.phase, state.timeExpired, timed]);
 
   useEffect(() => {
@@ -326,6 +355,63 @@ export function LessonPlayer({
     dispatch({ type: "SKIP_EXERCISE" });
   }, [currentExercise, queueStorageKey, state.phase, state.queue]);
 
+  const handleSkipSpeaking = useCallback(async () => {
+    if (state.phase !== "answering" || !currentExercise || !state.sessionId) return;
+    try {
+      await lessonApi.skipSpeaking(state.sessionId, currentExercise.id);
+      const nextQueue = state.queue.filter((ex) => ex.id !== currentExercise.id);
+      sessionStorage.setItem(queueStorageKey, JSON.stringify(nextQueue.map((e) => e.id)));
+      attemptKeyRef.current = null;
+      dispatch({ type: "SKIP_SPEAKING_SUCCESS", exerciseId: currentExercise.id });
+      pushToast("Speaking exercise skipped for now.", "blue");
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : "Could not skip speaking right now", "red");
+    }
+  }, [currentExercise, pushToast, queueStorageKey, state.phase, state.queue, state.sessionId]);
+
+  useEffect(() => {
+    if (state.phase !== "finished" || !state.completion) return;
+    const comp = state.completion;
+    const timers: Array<ReturnType<typeof setTimeout>> = [];
+
+    if (state.lessonType === "legendary") {
+      triggerCelebration("legendaryComplete", `legendary-${comp.session_id}`);
+    } else if (comp.accuracy_percent === 100) {
+      triggerCelebration("perfectScore", `perfect-${comp.session_id}`);
+    } else {
+      triggerCelebration("lessonComplete", `lesson-${comp.session_id}`);
+    }
+
+    if (comp.newly_unlocked_achievements.length > 0) {
+      timers.push(
+        setTimeout(() => {
+          triggerCelebration(
+            "achievementUnlock",
+            `ach-${comp.session_id}-${comp.newly_unlocked_achievements.join(",")}`,
+          );
+        }, 380),
+      );
+    }
+    if (comp.streak_incremented) {
+      timers.push(
+        setTimeout(() => {
+          triggerCelebration("streakMilestone", `streak-${comp.session_id}-${comp.new_streak}`);
+        }, 560),
+      );
+    }
+    if (comp.daily_goal_met) {
+      timers.push(
+        setTimeout(() => {
+          triggerCelebration("dailyGoalComplete", `daily-${comp.session_id}`);
+        }, 720),
+      );
+    }
+
+    return () => {
+      timers.forEach((id) => clearTimeout(id));
+    };
+  }, [state.phase, state.completion, state.lessonType]);
+
   useEffect(() => {
     if (state.quitConfirmOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -349,38 +435,46 @@ export function LessonPlayer({
   }, [handleCheck, handleContinue, state.currentAnswer, state.phase, state.quitConfirmOpen]);
 
   if (state.phase === "loading") {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-[rgb(var(--color-snow))]">
-        <motion.div animate={{ y: [0, -10, 0] }} transition={{ duration: 0.9, repeat: Infinity }}>
-          <DuoMascot mood="happy" size={110} />
-        </motion.div>
-        <p className="font-black text-sm uppercase tracking-widest text-[rgb(var(--color-wolf))]">
-          Loading lesson...
-        </p>
-      </div>
-    );
+    return <MascotLoader label="Loading lesson…" fullScreen tip="After a lesson, write down a few Spanish phrases from memory." />;
   }
 
   if (state.initError) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6 bg-[rgb(var(--color-snow))]">
+      <div className="min-h-dvh flex items-center justify-center p-6 bg-[rgb(var(--color-snow))]">
         <div className="max-w-md w-full rounded-3xl border-2 border-[rgb(var(--color-swan))] p-8 text-center">
           <DuoMascot mood="sad" size={88} className="mx-auto mb-3" />
           <h2 className="text-xl font-black mb-2">Could not open lesson</h2>
           <p className="text-sm font-semibold text-[rgb(var(--color-wolf))] mb-6">
             {state.initError}
           </p>
-          <Button variant="blue" fullWidth onClick={() => router.push("/learn")}>
-            Back to Path
+          <Button variant="blue" fullWidth onClick={() => router.push(returnPath)}>
+            {listening ? "Back to Sounds" : "Back to Path"}
           </Button>
         </div>
       </div>
     );
   }
 
+  if (state.phase === "legendary_failed") {
+    return (
+      <main className="min-h-dvh grid place-items-center p-6">
+        <div className="max-w-sm space-y-4 text-center">
+          <h1 className="text-2xl font-black">Legendary challenge ended</h1>
+          <p>A Legendary run requires every answer to be correct. Your hearts are safe.</p>
+          <Button fullWidth variant="blue" onClick={() => window.location.reload()}>
+            Try again
+          </Button>
+          <Button fullWidth variant="outline" onClick={() => router.push("/learn")}>
+            Back to path
+          </Button>
+        </div>
+      </main>
+    );
+  }
+
   if (state.timeExpired && state.phase !== "finished") {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6 bg-[rgb(var(--color-snow))]">
+      <div className="min-h-dvh flex items-center justify-center p-6 bg-[rgb(var(--color-snow))]">
         <div className="max-w-md w-full rounded-3xl border-2 border-[rgb(var(--color-swan))] p-8 text-center">
           <DuoMascot mood="sad" size={88} className="mx-auto mb-3" />
           <h2 className="text-2xl font-black mb-2">Time&apos;s up!</h2>
@@ -418,6 +512,13 @@ export function LessonPlayer({
 
   if (state.phase === "finished" && state.completion) {
     const completion = state.completion;
+    let completionTitle = "Lesson Complete!";
+    if (listening) completionTitle = "Listening Challenge Complete!";
+    else if (legendary) completionTitle = "Legendary Earned!";
+    else if (timed) completionTitle = "XP Blitz Complete!";
+    else if (mode === "practice") {
+      completionTitle = completion.hearts_restored > 0 ? "Heart Restored!" : "Practice Complete!";
+    }
     const accuracyTag =
       completion.accuracy_percent === 100
         ? "AMAZING!"
@@ -426,22 +527,9 @@ export function LessonPlayer({
           : "NICE!";
 
     return (
-      <div className="min-h-screen flex flex-col justify-between bg-[rgb(var(--color-snow))] overflow-hidden">
+      <div className="min-h-dvh flex flex-col justify-between bg-[rgb(var(--color-snow))] overflow-hidden">
         <div className="flex-1 flex items-center justify-center px-4 py-10">
           <div className="max-w-xl w-full text-center relative">
-            <div className="pointer-events-none absolute inset-x-0 top-12 flex justify-center">
-              {CONFETTI_PIECES.map((p, idx) => (
-                <motion.span
-                  key={idx}
-                  initial={{ opacity: 1, x: 0, y: 0, scale: 0.4, rotate: 0 }}
-                  animate={{ opacity: 0, x: p.x, y: p.y, scale: 1.15, rotate: p.rotate }}
-                  transition={{ duration: 1.2, ease: "easeOut" }}
-                  className="absolute w-3.5 h-3.5 rounded-sm"
-                  style={{ backgroundColor: p.color }}
-                />
-              ))}
-            </div>
-
             <motion.div
               initial={{ scale: 0.72, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
@@ -452,7 +540,7 @@ export function LessonPlayer({
             </motion.div>
 
             <h1 className="text-3xl sm:text-4xl font-black text-[rgb(var(--color-bee))] mb-2">
-              {mode === "practice" ? "Heart Restored!" : "Lesson Complete!"}
+              {completionTitle}
             </h1>
             <p className="text-[rgb(var(--color-wolf))] font-bold mb-8">
               {state.lessonTitle} •{" "}
@@ -526,118 +614,117 @@ export function LessonPlayer({
             >
               REVIEW LESSON
             </Button>
-            <Button variant="green" onClick={() => router.push("/learn")} className="w-[160px]">
+            <Button
+              variant="green"
+              onClick={() => router.push(listening ? returnPath : "/learn")}
+              className="w-[160px]"
+            >
               CONTINUE
             </Button>
           </div>
         </footer>
 
-        <Modal
+        <LessonReviewModal
+          items={state.reviewLog}
           open={state.reviewOpen}
           onClose={() => dispatch({ type: "SET_REVIEW_OPEN", open: false })}
-          maxWidthClassName="max-w-lg max-h-[80vh] overflow-y-auto"
-          ariaLabel="Review Lesson"
-        >
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-black text-[rgb(var(--color-black-text))]">
-              Review Lesson ({state.reviewLog.length} answers)
-            </h2>
-            <button
-              type="button"
-              onClick={() => dispatch({ type: "SET_REVIEW_OPEN", open: false })}
-              className="p-2 rounded-xl hover:bg-[rgb(var(--color-polar))] text-[rgb(var(--color-wolf))] cursor-pointer"
-              aria-label="Close review"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-          <div className="space-y-2.5">
-            {state.reviewLog.map((item, i) => (
-              <div
-                key={i}
-                className={`rounded-2xl border-2 p-3.5 ${
-                  item.correct
-                    ? "border-[rgb(var(--color-owl))] bg-[rgb(var(--color-sea-sponge))]"
-                    : "border-[rgb(var(--color-cardinal))] bg-[rgb(var(--color-walking-fish))]"
-                }`}
-              >
-                <p className="text-sm font-extrabold text-[rgb(var(--color-black-text))]">
-                  {item.prompt}
-                </p>
-                <p className="text-xs font-bold text-[rgb(var(--color-eel))] mt-0.5">
-                  {item.solution}
-                </p>
-              </div>
-            ))}
-          </div>
-        </Modal>
+          soundEnabled={soundEnabled}
+        />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col justify-between bg-[rgb(var(--color-snow))]">
-      <header className="max-w-[1000px] w-full mx-auto px-4 sm:px-8 pt-6 pb-3 flex items-center gap-4">
+    <div className="min-h-dvh flex flex-col justify-between bg-[rgb(var(--color-snow))]">
+      <header className="mx-auto grid w-full max-w-[1000px] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 pt-5 pb-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-4 sm:px-8">
         <button
           type="button"
           onClick={() => dispatch({ type: "SET_QUIT_CONFIRM", open: true })}
           aria-label="Quit lesson"
-          className="p-2 -ml-2 rounded-xl text-[rgb(var(--color-hare))] hover:text-[rgb(var(--color-black-text))] hover:bg-[rgb(var(--color-polar))] cursor-pointer"
+          className="grid size-10 cursor-pointer place-items-center rounded-xl border-2 border-[rgb(var(--color-swan))] text-[rgb(var(--color-wolf))] hover:bg-[rgb(var(--color-polar))]"
         >
-          <X className="w-6 h-6" strokeWidth={2.8} />
+          <X className="size-5" aria-hidden="true" />
         </button>
 
-        <div className="flex-1">
+        <div className="order-last col-span-2 flex min-w-0 items-center gap-3 sm:order-none sm:col-span-1">
           <ProgressBar
-            percent={Math.max(progressPct, 4)}
+            percent={progressPct}
             barColor={state.comboCount >= 3 ? "rgb(var(--color-bee))" : "rgb(var(--color-owl))"}
             ariaLabel="Lesson progress"
+            heightClassName="h-3"
           />
+          <span
+            className="shrink-0 text-xs font-black tabular-nums text-[rgb(var(--color-wolf))]"
+            aria-hidden="true"
+          >
+            {state.completedUniqueIds.length}/{state.totalUnique}
+          </span>
         </div>
 
-        {state.comboCount >= 3 && (
-          <motion.span
-            initial={{ scale: 0.8, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            className="hidden sm:inline-block px-2 py-0.5 rounded-lg bg-[#FFF4CC] text-[#B45309] font-black text-xs uppercase tracking-wider shrink-0"
-          >
-            {state.comboCount}x Streak
-          </motion.span>
-        )}
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+          {state.comboCount >= 3 && (
+            <motion.span
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              className="inline-flex items-center gap-1 rounded-lg bg-amber-100 px-2 py-1 text-xs font-black text-amber-800 dark:bg-amber-950 dark:text-amber-200"
+            >
+              <Flame aria-hidden="true" className="size-3.5" />
+              {state.comboCount}× streak
+            </motion.span>
+          )}
 
-        {mode === "practice" ? (
-          <div className="flex items-center gap-2 shrink-0">
-            {state.secondsLeft !== null && (
-              <span
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl font-black text-xs ${
-                  state.secondsLeft <= 10
-                    ? "bg-[#FFE4E6] text-[#EA2B2B] animate-pulse"
-                    : "bg-[#FFF4CC] text-[#B45309]"
-                }`}
-              >
-                <Clock className="w-3.5 h-3.5" />
-                <span>{state.secondsLeft}s</span>
-              </span>
-            )}
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#EBF8FF] text-[#1899D6] font-extrabold text-xs uppercase tracking-wider">
-              <ShieldCheck className="w-4 h-4" />
-              <span>Practice</span>
+          {mode !== "standard" ? (
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {state.secondsLeft !== null && (
+                <span
+                  role="timer"
+                  aria-label="Time remaining"
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl font-black text-xs ${
+                    state.secondsLeft <= 10
+                      ? "bg-[rgb(var(--color-walking-fish))] text-[rgb(var(--color-cardinal))] motion-safe:animate-pulse"
+                      : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200"
+                  }`}
+                >
+                  <Clock className="w-3.5 h-3.5" />
+                  <motion.span
+                    key={state.secondsLeft}
+                    initial={{ opacity: 0.65 }}
+                    animate={{ opacity: 1 }}
+                  >
+                    {state.secondsLeft}s
+                  </motion.span>
+                </span>
+              )}
+              <div className="flex items-center gap-1.5 rounded-lg bg-[rgb(var(--color-iguana))] px-2.5 py-1 text-xs font-black text-[rgb(var(--color-eel))]">
+                {listening ? (
+                  <Headphones
+                    aria-hidden="true"
+                    className="size-4 text-[rgb(var(--color-macaw))]"
+                  />
+                ) : (
+                  <ShieldCheck
+                    aria-hidden="true"
+                    className="size-4 text-[rgb(var(--color-macaw))]"
+                  />
+                )}
+                <span>{listening ? "Listening" : timed ? "XP Blitz" : "Practice"}</span>
+              </div>
             </div>
-          </div>
-        ) : (
-          <motion.div
-            key={state.hearts}
-            initial={{ scale: 1.25, rotate: -10 }}
-            animate={{ scale: 1, rotate: 0 }}
-            transition={{ type: "spring", stiffness: 320, damping: 16 }}
-            className="flex items-center gap-1.5 shrink-0"
-          >
-            <HeartIcon filled={state.hearts > 0} className="w-7 h-7" />
-            <span className="font-black text-base text-[rgb(var(--color-cardinal))]">
-              {state.hearts}
-            </span>
-          </motion.div>
-        )}
+          ) : (
+            <motion.div
+              key={state.hearts}
+              initial={{ scale: 1.25, rotate: -10 }}
+              animate={{ scale: 1, rotate: 0 }}
+              transition={{ type: "spring", stiffness: 320, damping: 16 }}
+              className="flex items-center gap-1.5 shrink-0"
+            >
+              <HeartIcon filled={state.hearts > 0} className="w-7 h-7" />
+              <span className="font-black text-base text-[rgb(var(--color-cardinal))]">
+                {state.hearts}
+              </span>
+            </motion.div>
+          )}
+        </div>
       </header>
 
       <main
@@ -684,9 +771,12 @@ export function LessonPlayer({
                   )}
                   <ExerciseRegistry
                     exercise={currentExercise}
+                    listening={listening}
+                    sessionId={state.sessionId}
                     value={state.currentAnswer}
                     onChange={(answer) => dispatch({ type: "SET_ANSWER", answer })}
                     onSubmitShortcut={() => void handleCheck()}
+                    onSkipSpeaking={() => void handleSkipSpeaking()}
                     disabled={state.quitConfirmOpen || state.phase !== "answering"}
                     soundEnabled={soundEnabled}
                     isPreviousMistake={state.mistakeExerciseIds.includes(currentExercise.id)}
@@ -859,10 +949,16 @@ export function LessonPlayer({
           </Button>
           <button
             type="button"
-            onClick={() => {
+            onClick={async () => {
+              try {
+                if (state.sessionId) await lessonApi.abandonAttempt(state.sessionId);
+              } catch (error) {
+                pushToast(error instanceof Error ? error.message : "Could not end session.", "red");
+                return;
+              }
               sessionStorage.removeItem(storageKey);
               sessionStorage.removeItem(queueStorageKey);
-              router.push("/learn");
+              router.push(returnPath);
             }}
             className="py-2 font-extrabold text-sm uppercase tracking-wider text-[rgb(var(--color-cardinal))] hover:underline cursor-pointer"
           >

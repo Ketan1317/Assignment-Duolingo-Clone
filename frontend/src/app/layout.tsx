@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Fredoka, Nunito } from "next/font/google";
 import "./globals.css";
 import { AppProviders } from "@/components/providers/AppProviders";
@@ -16,13 +16,30 @@ const fredoka = Fredoka({
 });
 
 export const metadata: Metadata = {
-  title: "Duolingo — Learn Spanish with playful lessons",
-  description: "Interactive language learning path, lesson player, and gamification experience.",
+  title: "Learn Spanish — Lessons and Learning Path",
+  description: "Practice Spanish with short lessons, a guided learning path, and tracked progress.",
 };
+
+export const viewport: Viewport = { viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${nunito.variable} ${fredoka.variable} dark`}>
+    <html lang="en" className={`${nunito.variable} ${fredoka.variable}`} suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(() => {
+          let theme = "system";
+          try {
+            const old = localStorage.getItem("duo_dark_mode");
+            const saved = localStorage.getItem("duo_theme");
+            theme = saved === "light" || saved === "dark" || saved === "system" ? saved : (old === "1" ? "dark" : old === "0" ? "light" : "system");
+          } catch {}
+          document.documentElement.classList.toggle("dark", theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches));
+        })();`,
+          }}
+        />
+      </head>
       <body className="min-h-screen antialiased">
         <AppProviders>{children}</AppProviders>
       </body>

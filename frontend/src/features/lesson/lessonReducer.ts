@@ -1,4 +1,10 @@
-import type { AnswerPayload, AnswerResponse, CompleteLessonResponse, Exercise } from "./types";
+import type {
+  AnswerPayload,
+  AnswerResponse,
+  CompleteLessonResponse,
+  Exercise,
+  LessonType,
+} from "./types";
 
 export type LessonPhase =
   | "idle"
@@ -8,6 +14,7 @@ export type LessonPhase =
   | "feedback"
   | "review_intro"
   | "out_of_hearts"
+  | "legendary_failed"
   | "completing"
   | "finished";
 
@@ -15,12 +22,15 @@ export interface ReviewItem {
   prompt: string;
   solution: string;
   correct: boolean;
+  selectedWord?: string;
+  audioText?: string;
 }
 
 export interface LessonState {
   phase: LessonPhase;
   sessionId: string | null;
   lessonTitle: string;
+  lessonType: LessonType;
   exerciseStep: number;
   queue: Exercise[];
   totalUnique: number;
@@ -47,6 +57,7 @@ export type LessonAction =
       payload: {
         sessionId: string;
         lessonTitle: string;
+        lessonType?: LessonType;
         queue: Exercise[];
         totalUnique: number;
         completedUniqueIds: number[];
@@ -63,11 +74,12 @@ export type LessonAction =
   | { type: "CONTINUE_NEXT" }
   | { type: "START_MISTAKE_REVIEW" }
   | { type: "SKIP_EXERCISE" }
+  | { type: "SKIP_SPEAKING_SUCCESS"; exerciseId: number }
   | { type: "COMPLETE_START" }
   | { type: "COMPLETE_SUCCESS"; completion: CompleteLessonResponse; lessonTitle?: string }
   | { type: "COMPLETE_ERROR"; isOutOfHearts?: boolean }
   | { type: "EXPIRED" }
-  | { type: "TICK_TIMER" }
+  | { type: "TICK_TIMER"; seconds: number }
   | { type: "SET_QUIT_CONFIRM"; open: boolean }
   | { type: "SET_REVIEW_OPEN"; open: boolean }
   | { type: "CLOSE_OUT_OF_HEARTS_MODAL" };
@@ -77,6 +89,7 @@ export function createInitialLessonState(timed: boolean): LessonState {
     phase: "loading",
     sessionId: null,
     lessonTitle: "Lesson",
+    lessonType: "standard",
     exerciseStep: 0,
     queue: [],
     totalUnique: 5,
@@ -108,6 +121,7 @@ export function lessonReducer(state: LessonState, action: LessonAction): LessonS
         phase: "answering",
         sessionId: action.payload.sessionId,
         lessonTitle: action.payload.lessonTitle,
+        lessonType: action.payload.lessonType ?? "standard",
         exerciseStep: 0,
         queue: action.payload.queue,
         totalUnique: action.payload.totalUnique,
@@ -165,6 +179,15 @@ export function lessonReducer(state: LessonState, action: LessonAction): LessonS
         solution: response.correct_display || response.feedback_message,
         correct: response.is_correct,
       };
+      if (!currentExercise.prompt_text && currentExercise.prompt_audio_text) {
+        nextReview.audioText = currentExercise.prompt_audio_text;
+        const answer = state.currentAnswer;
+        if (answer?.type === "multiple_choice") {
+          nextReview.selectedWord = currentExercise.options.find(
+            (option) => option.id === answer.option_id,
+          )?.text;
+        }
+      }
 
       return {
         ...state,
@@ -189,7 +212,10 @@ export function lessonReducer(state: LessonState, action: LessonAction): LessonS
       if (state.feedback.session_status === "failed") {
         return {
           ...state,
-          phase: "out_of_hearts",
+          phase:
+            state.lessonType === "legendary" && state.hearts > 0
+              ? "legendary_failed"
+              : "out_of_hearts",
           feedback: null,
           currentAnswer: null,
         };
@@ -241,6 +267,26 @@ export function lessonReducer(state: LessonState, action: LessonAction): LessonS
       };
     }
 
+    case "SKIP_SPEAKING_SUCCESS": {
+      const nextQueue = state.queue.filter((ex) => ex.id !== action.exerciseId);
+      const nextMistakes = state.mistakeExerciseIds.filter((id) => id !== action.exerciseId);
+      const enteringReviewIntro =
+        nextQueue.length > 0 &&
+        !state.reviewIntroShown &&
+        nextQueue.every((ex) => nextMistakes.includes(ex.id));
+
+      return {
+        ...state,
+        phase: enteringReviewIntro ? "review_intro" : "answering",
+        exerciseStep: state.exerciseStep + 1,
+        queue: nextQueue,
+        totalUnique: Math.max(1, state.totalUnique - 1),
+        mistakeExerciseIds: nextMistakes,
+        currentAnswer: null,
+        feedback: null,
+      };
+    }
+
     case "COMPLETE_START":
       return {
         ...state,
@@ -267,7 +313,7 @@ export function lessonReducer(state: LessonState, action: LessonAction): LessonS
 
     case "TICK_TIMER": {
       if (state.secondsLeft === null || state.secondsLeft <= 0) return state;
-      const nextSec = state.secondsLeft - 1;
+      const nextSec = Math.min(state.secondsLeft, action.seconds);
       return {
         ...state,
         secondsLeft: nextSec,

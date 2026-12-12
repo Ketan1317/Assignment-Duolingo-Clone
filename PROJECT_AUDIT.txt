@@ -1,0 +1,141 @@
+# Project audit
+
+## Executive assessment
+
+The project has a solid full-stack foundation: the lesson flow is server-authoritative, FastAPI uses services and repositories, the frontend has a shared Zod-validating API client, and the curriculum repository uses eager loading. The main risks are public access to a paid speech service, untracked code and a migration that the application depends on, incomplete deployment, and large modules that make the project harder to explain and maintain.
+
+**Overall: promising assignment implementation, but not ready to submit or deploy without addressing the high-priority items below.** No Critical issue was verified.
+
+This audit was read-only. I did not edit files or run builds, tests, migrations, browser interactions, or API requests. The current worktree was already dirty; the findings account for that. The implementation plan's reported checks are claims in documentation, not checks I reran.
+
+## Prioritized findings
+
+### High — Speech limits can be bypassed, risking paid-service abuse
+
+The 10-second recording limit is implemented in the browser in [SpeakingExercise.tsx](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/frontend/src/components/lesson/exercises/SpeakingExercise.tsx:16>). The backend defines `SPEECH_MAX_RECORDING_SECONDS`, but the transcription service checks content type and byte size, not actual recording duration: [constants.py](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/backend/app/core/constants.py:32>), [lesson_service.py](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/backend/app/services/lesson_service.py:413>). Its 15-request limit is **per attempt**, while requests resolve to the shared default learner: [attempt_repo.py](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/backend/app/repositories/attempt_repo.py:61>), [dependencies.py](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/backend/app/core/dependencies.py:57>). The upload is parsed before the route reads a bounded number of bytes: [lesson.py](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/backend/app/routers/lesson.py:93>).
+
+**Impact:** A client can bypass browser-only limits and repeatedly consume Deepgram calls. The post-parse size check also does not by itself cap the incoming multipart request at the server or proxy.
+
+**Recommendation:** Given the assignment explicitly permits speech recognition as a placeholder, consider disabling the paid integration. Otherwise add server-enforced duration validation, request-size limits at ingress, and a global/user or IP-based quota that cannot be reset simply by starting another attempt. The shared demo identity is allowed for the assignment, but is not adequate protection for a public paid integration.
+
+**Effort:** 1-2 days, depending on whether speech is removed or hardened.
+
+### High — Untracked source and migration put deployment integrity at risk
+
+The worktree currently contains untracked implementation files, including the avatar components, landing components and [f4a19c2e8b11_add_user_avatar_config.py](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/backend/alembic/versions/f4a19c2e8b11_add_user_avatar_config.py:7>). The migration adds `avatar_config_json`, which the model expects: [user.py](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/backend/app/models/user.py:40>). The landing page imports untracked modules: [page.tsx](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/frontend/src/app/page.tsx:14>).
+
+If these files are omitted from a commit or deployment, the landing page can fail to build, and an existing database can lack a column the model queries. The migration is also the current chain head, while the implementation plan still reports `da4ea9175bc1`: [implementation_plan.md](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/implementation_plan.md:17>). Separately, `frontend/.next-final-smoke/` is untracked generated output; [.gitignore](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/.gitignore:13>) ignores `frontend/.next/`, not that directory.
+
+**Recommendation:** Before release, ensure required source and migrations are included, reconcile the documented migration head, and exclude generated output. I did not clean or alter any of these files.
+
+**Effort:** Under half a day, assuming the migration and source changes are complete.
+
+### High — Hosted demo is still pending; missing frontend configuration falls back to localhost
+
+The README says the live demo is pending and hosted checks remain outstanding: [README.md](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/README.md:3>), [README.md](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/README.md:240>). The API client silently defaults to `http://127.0.0.1:8000` when `NEXT_PUBLIC_API_BASE_URL` is unset: [api-client.ts](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/frontend/src/lib/api-client.ts:5>).
+
+**Impact:** The required hosted demo is not delivered, and a frontend deployment with a missing environment variable will send API requests to the visitor's own machine.
+
+**Recommendation:** Complete deployment and smoke checks, and fail clearly on a missing production API URL instead of using a localhost fallback.
+
+**Effort:** About half a day for configuration and smoke checks; hosting and persistent-database setup may take longer.
+
+### Medium — Two schema-initialization strategies can conflict
+
+Application startup calls `Base.metadata.create_all()` in [main.py](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/backend/app/main.py:24>), while the container runs Alembic migrations in [Dockerfile](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/backend/Dockerfile>). If a developer starts the app first against a new database, SQLAlchemy can create tables without Alembic's version state; a later migration run may then attempt to create those tables again. This is a **potential workflow conflict**, not a runtime failure I reproduced.
+
+**Recommendation:** Use Alembic as the sole application schema lifecycle; reserve `create_all()` for isolated tests if needed, and add a migration-upgrade check to CI.
+
+**Effort:** Half a day.
+
+### Medium — The `practice` refill endpoint can grant a heart without practice
+
+`POST /api/hearts/refill` dispatches `method="practice"` directly to `restore_one_heart()`: [gamification.py](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/backend/app/routers/gamification.py:27>), [hearts_service.py](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/backend/app/services/hearts_service.py:74>). The Shop's UI instead sends learners through an actual practice session, as described in [shop/page.tsx](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/frontend/src/app/(main)/shop/page.tsx:100>).
+
+**Impact:** The API contract permits bypassing the advertised five-exercise review and granting a heart directly. This is especially relevant while all visitors share one default learner.
+
+**Recommendation:** Remove the direct `practice` refill method or make heart restoration exclusively part of successful practice completion.
+
+**Effort:** Half a day.
+
+### Medium — Concurrent first-of-day completions can race on daily activity creation
+
+`get_or_create_daily_activity()` performs a read, then inserts when no row exists: [gamification_repo.py](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/backend/app/repositories/gamification_repo.py:41>). The table has a unique `(user_id, activity_date)` constraint: [gamification.py](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/backend/app/models/gamification.py:25>). Two concurrent first completions for that learner and date could contend on the insert and fail rather than both recording rewards.
+
+The default learner is also not protected by a uniqueness constraint, while `get_default_learner()` expects a singular result: [user.py](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/backend/app/models/user.py:41>), [user_repo.py](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/backend/app/repositories/user_repo.py:16>).
+
+**Recommendation:** Use an atomic SQLite upsert for daily activity and enforce at most one default learner at the database level.
+
+**Effort:** Half to one day.
+
+### Medium — Several settings controls report changes they do not apply or persist
+
+The Animations, Motivational messages, and Listening exercises switches only update component-local state and show a success toast: [settings/page.tsx](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/frontend/src/app/(main)/settings/page.tsx:257>). They reset on navigation or refresh and are not connected to the features they claim to control.
+
+**Recommendation:** Persist and apply these preferences, or label them as placeholders and avoid success messaging that implies app-wide behavior.
+
+**Effort:** Half a day.
+
+### Medium — Large modules make change review and interview explanation harder
+
+Several core modules have grown substantially: [lesson_service.py](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/backend/app/services/lesson_service.py:1>) is 643 lines; [LessonPlayer.tsx](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/frontend/src/components/lesson/LessonPlayer.tsx:1>) is 979 lines; [settings/page.tsx](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/frontend/src/app/(main)/settings/page.tsx:1>) is 454 lines; and [RightRail.tsx](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/frontend/src/components/layout/RightRail.tsx:1>) is 304 lines. The lesson modules combine standard lessons, practice, listening, timed and Legendary modes, along with speech handling and UI lifecycle state.
+
+The code is generally named and structured clearly, but these files require an evaluator to hold many behaviors in mind at once. This is the most significant **Code Modularity / Code Understanding** concern.
+
+**Recommendation:** After stabilizing behavior, separate the distinct lesson modes and settings panels into cohesive modules. Keep orchestration and avoid splitting into one-file-per-function abstractions.
+
+**Effort:** 1-2 days, incrementally.
+
+### Medium — Test and documentation claims do not match the current tree
+
+There are five frontend test files covering utilities, avatar options, the API client and lesson reducer; I found no Playwright or other end-to-end test files. The CI workflow runs unit tests and a build, but not browser flows or migration-upgrade tests: [ci.yml](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/.github/workflows/ci.yml:31>), [package.json](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/frontend/package.json:13>).
+
+Static inspection found 31 backend `def test_` declarations and 17 frontend `it()` declarations. The README reports 29 backend and 12 frontend tests, while the implementation plan reports 12 in one place and 14 in another: [README.md](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/README.md:41>), [implementation_plan.md](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/implementation_plan.md:15>), [implementation_plan.md](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/implementation_plan.md:31>). These are source declaration counts, not freshly collected test-run totals.
+
+There are other documented mismatches: the README describes six achievements, but later says four and the active rule registry contains four: [README.md](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/README.md:27>), [README.md](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/README.md:153>), [achievement_rules.py](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/backend/app/services/achievement_rules.py:56>). Speaking is active in the app but described as a placeholder in the help content: [help/page.tsx](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/frontend/src/app/help/page.tsx:54>), [settings/page.tsx](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/frontend/src/app/(main)/settings/page.tsx:420>). The README also gives conflicting exercise totals.
+
+**Recommendation:** Reconcile README and implementation-plan claims against the actual code, then add focused migration and end-to-end coverage for the highest-risk learner flows.
+
+**Effort:** Half to one day for documentation and tests; broader browser coverage takes longer.
+
+### Low — UI token and completion-summary inconsistencies
+
+Some components still embed raw colors rather than consistently using design tokens, such as [RightRail.tsx](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/frontend/src/components/layout/RightRail.tsx:144>) and [shop/page.tsx](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/frontend/src/app/(main)/shop/page.tsx:34>). Also, the completion card labels the amount earned in that lesson as "Total XP": [LessonPlayer.tsx](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/frontend/src/components/lesson/LessonPlayer.tsx:560>).
+
+These are maintainability and UX issues, not verified build failures. I could not compare current rendered screens or dark-mode behavior in a browser during this read-only audit.
+
+## Architecture, database, and security summary
+
+- **Architecture:** Good foundations: thin route handlers, Pydantic request/response contracts, repository-owned queries, dependency injection, and a reducer-based lesson flow. The [course repository](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/backend/app/repositories/course_repo.py:18>) uses `selectinload` for the course tree, so I found no obvious N+1 issue in that path.
+- **Database:** The schema has useful foreign keys, uniqueness constraints, heart bounds and idempotency guards. Improve invariant coverage for daily activity and default-learner uniqueness, and resolve the untracked migration before release.
+- **Security:** Deepgram credentials are configured server-side, and the backend validates exercise ownership and supported media types. The shared learner is explicitly documented as a demo limitation, not an authentication implementation: [README.md](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/README.md:240>). Combined with the paid speech endpoint, that makes the public deployment risk material.
+- **Persistence:** SQLite is configured for WAL and foreign keys in [database.py](<C:/Users/MANI COMPUTER LNG/Desktop/Duolingo/backend/app/core/database.py:18>). The README correctly warns that a persistent mounted volume and single replica are needed.
+
+## Evaluation scorecard
+
+Scores are provisional and based on source inspection; UI and runtime behavior were not independently exercised.
+
+| Category | Score / 10 | Basis |
+|---|---:|---|
+| Assignment compliance | 7 | Core path, lesson loop and gamification exist; hosted demo remains pending and speech exceeds the stated placeholder scope. |
+| Functional correctness | 6 | Server-side checking and idempotent completion are strong; refill and settings inconsistencies remain. |
+| Code quality | 6 | Types, schemas and tests are present; documentation and UI behavior have mismatches. |
+| Code modularity | 5 | Layering is good, but several feature files are oversized. |
+| Code understandability | 5 | Readable names and tests help; extra modes increase cognitive load. |
+| Architecture | 7 | Good service/repository patterns, with mixed schema lifecycle. |
+| Database design | 6 | Solid relational baseline; migration delivery, concurrency and some constraints need attention. |
+| Security | 4 | Server-side secret handling is good; public shared identity and paid endpoint limits are insufficient for production. |
+| Performance | 7 | Bounded leaderboard and eager loading; current dataset is small and not load-tested. |
+| UI/UX consistency | 6 | Thoughtful responsive components and original artwork; current visual parity and dark-mode consistency were not verified. |
+| Testing | 6 | Meaningful backend and frontend unit tests; no browser E2E and no fresh test run in this audit. |
+| Deployment readiness | 4 | Docker and CI exist, but hosted demo is pending and untracked migration/source must be resolved. |
+
+## Recommended order
+
+1. **Release safety:** confirm and include required untracked source/migration files; exclude generated build output; verify a production build and database upgrade.
+2. **Abuse and data integrity:** enforce speech limits server-side or remove the paid integration; make daily activity creation atomic and default-learner uniqueness explicit.
+3. **Behavior correctness:** remove the direct practice refill bypass and either implement or clearly mark nonfunctional settings.
+4. **Verification and maintainability:** add migration and browser-flow tests, reconcile docs, then break down the largest modules.
+5. **Deployment and visual review:** deploy with explicit API configuration and a persistent database, then verify UI behavior in browser at target sizes.
+
+The audit left the workspace untouched. No recommendations have been implemented.

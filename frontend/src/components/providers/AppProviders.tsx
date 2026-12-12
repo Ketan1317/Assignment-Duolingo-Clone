@@ -5,29 +5,21 @@ import { MotionConfig } from "motion/react";
 import React, { useEffect, useState } from "react";
 
 import { ToastStack } from "@/components/ui/Toast";
-import { useUiStore } from "@/stores/uiStore";
+import { readTheme, useUiStore } from "@/stores/uiStore";
 
 function ThemeSync() {
-  const darkMode = useUiStore((s) => s.darkMode);
-  const setDarkMode = useUiStore((s) => s.setDarkMode);
-
+  const syncTheme = useUiStore((s) => s.syncTheme);
   useEffect(() => {
-    const saved = localStorage.getItem("duo_dark_mode");
-    if (saved === "0") {
-      setDarkMode(false);
-    } else if (saved === "1") {
-      setDarkMode(true);
-    }
-  }, [setDarkMode]);
-
-  useEffect(() => {
-    const root = document.documentElement;
-    if (darkMode) {
-      root.classList.add("dark");
-    } else {
-      root.classList.remove("dark");
-    }
-  }, [darkMode]);
+    const preference = matchMedia("(prefers-color-scheme: dark)");
+    const sync = () => syncTheme(readTheme());
+    sync();
+    preference.addEventListener("change", sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      preference.removeEventListener("change", sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, [syncTheme]);
 
   return null;
 }

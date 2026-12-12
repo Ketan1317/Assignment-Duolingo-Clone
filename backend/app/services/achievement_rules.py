@@ -6,7 +6,6 @@ from typing import Protocol
 
 @dataclass(frozen=True)
 class LearnerMetrics:
-    completed_lessons: int
     unit_1_completed: int
     perfect_lessons: int
     total_xp: int
@@ -19,14 +18,6 @@ class AchievementRule(Protocol):
     def progress(self, metrics: LearnerMetrics) -> int: ...
 
     def is_earned(self, metrics: LearnerMetrics, target_value: int) -> bool: ...
-
-
-class CompletedLessonsRule:
-    def progress(self, metrics: LearnerMetrics) -> int:
-        return metrics.completed_lessons
-
-    def is_earned(self, metrics: LearnerMetrics, target_value: int) -> bool:
-        return metrics.completed_lessons >= target_value
 
 
 class TotalXpRule:
@@ -62,10 +53,10 @@ class PerfectLessonRule:
 
 
 ACHIEVEMENT_RULES: dict[str, AchievementRule] = {
-    "first_lesson": CompletedLessonsRule(),
     "xp_100": TotalXpRule(),
     "streak_7": StreakRule(),
-    "xp_500": TotalXpRule(),
     "unit_1_master": Unit1MasterRule(),
     "perfect_lesson": PerfectLessonRule(),
 }
+
+ACTIVE_ACHIEVEMENT_CODES = tuple(ACHIEVEMENT_RULES)

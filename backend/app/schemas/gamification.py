@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.schemas.user import UserSummary
+from app.schemas.user import AvatarConfig, UserSummary
 
 
 class HeartRefillRequest(BaseModel):
@@ -23,6 +23,7 @@ class LeaderboardEntry(BaseModel):
     username: str
     display_name: str
     avatar_color: str
+    avatar_config: AvatarConfig | None = None
     weekly_xp: int
     current_streak: int
     is_current_user: bool
@@ -33,6 +34,7 @@ class LeaderboardResponse(BaseModel):
     league_name: str
     resets_in_days: int
     total_entries: int
+    current_user_rank: int | None = None
     limit: int
     offset: int
     entries: list[LeaderboardEntry]
@@ -59,6 +61,7 @@ class AchievementItem(BaseModel):
 
 class ProfileResponse(BaseModel):
     user: UserSummary
+    joined_on: date
     lessons_completed: int
     total_lessons: int
     weekly_history: list[DailyHistoryPoint]

@@ -12,10 +12,37 @@ Work continued on the existing frontend refactor branch. The original setup inst
 | Gamification | Three perfect lessons took the test learner from 340 to 400 XP and streak 5 to 6. Wrong feedback and retry order survived navigation. Timed resume showed 58 seconds on all three sizes. API tests cover deadline rejection, forged flags, retries, hearts, progression and streaks. | Browser coverage of every failure modal and assistive technology remains open. |
 | Secondary screens | Loaded practice, rankings, quests, profile, shop and settings at each width without horizontal overflow. | Full interaction coverage of secondary screens remains open. |
 | Architecture and security | Shared HTTP client, service-backed health route, validated stored answer and attempt JSON, bounded lists, SQL parameter hiding, production CORS and dev clock checks. | Shared learner remains publicly mutable. No independent penetration test or load test. |
-| Checks | 22 pytest and 7 Vitest tests, Ruff lint and format, mypy, OpenAPI, pip check, TypeScript, ESLint, Prettier and Next production build passed. | Starlette emits an AnyIO deprecation warning. |
-| Deployment | SQLite survived a production-mode API restart with 400 XP and 105 daily XP. Alembic head b7ac823ef421. Container configured for a single worker and /data. | Docker Engine unavailable. Build image, mount volume and verify hosted persistence and CORS after authorization. No release, push or merge. |
+| Checks | 29 pytest and 12 Vitest tests, Ruff lint and format, mypy, OpenAPI, pip check, TypeScript, ESLint, Prettier and Next production build passed. Live isolated backend call verified Deepgram transcription handling (`422 SPEECH_UNINTELLIGIBLE` on silent WAV) and speaking skip (`200`). | Starlette emits an AnyIO deprecation warning. |
+| Integrations | Added `canvas-confetti` celebration utility (`6` presets, `prefers-reduced-motion`, mobile scaling, refresh/re-render dedupe) and backend-only Deepgram STT speaking exercises (`DEEPGRAM_API_KEY` in `backend/.env`, 10s/2MB/15-call guardrails, `SpeakingChecker`, Retry & skip fallback). Browser verified `/learn`, `/settings` Active STT badge, and Lesson 3 exercises 1–2 before host `webview_browser` runner timed out/reported Hub window closed. | Complete automated browser visual sweep of speaking card and Lesson Complete confetti overlay blocked by `webview_browser` Hub/runtime availability. |
+| Deployment | SQLite survived a production-mode API restart with 400 XP and 105 daily XP. Alembic head `da4ea9175bc1` (including speaking + speech quota and league week migrations). Container configured for a single worker and /data. | Docker Engine unavailable. Build image, mount volume and verify hosted persistence and CORS after authorization. No release, push or merge. Set `DEEPGRAM_API_KEY` in Railway backend env only (never frontend). |
 
 The milestone lists below are the original roadmap. The table above records the actual verification state.
+
+### Public landing page
+
+The root route (`/`) presents an original overview of the lesson loop, learning path, learner progress, responsive experience, and timed practice. Its sticky header reveals a learning CTA after the hero actions leave view; the course carousel links Spanish to `/learn` and labels unsupported courses “Coming soon.” Original landing illustrations use subtle CSS movement that is disabled for reduced-motion preferences. The page identifies itself as an independent assignment, without Duolingo logos, mascots, or marketing copy. Lint, typecheck, Prettier, production build, and desktop/mobile browser checks passed for the latest landing-page changes.
+
+### Bonus feature verification
+
+The Sounds page includes a standalone Spanish listening challenge. It reuses the lesson attempt lifecycle and multiple-choice checker, draws five original listening prompts, and awards 10 XP after all prompts are solved. The curriculum and normal practice exercise pools stay independent of the listening prompts.
+
+The bonus polish milestone reuses the shipped attempt lifecycle, weekly XP aggregation, badge rules and theme store. It adds mobile safe-area spacing and menu dismissal, pronunciation failure feedback, ranking page controls, accessible badge meters, consistent theme initialization, a foreground timer refresh and distinct XP Blitz completion, and a dedicated Legendary completion title. Legendary prompts omit both text and audio hints.
+
+On `feature/bonus-polish`, the production build passed the headless Chrome checks below against an isolated seeded SQLite database. Chrome also verified that Escape dismisses the mobile menu and a speech playback error displays a fallback message. The automated suites passed 29 backend and 14 frontend tests. Ruff lint and format, mypy, OpenAPI generation, ESLint, Prettier, TypeScript and the Next.js production build passed.
+
+Official references informed the bottom-tab learning path, weekly promotion zones, badge progression and gold Legendary state. The assignment uses UTC for weekly league boundaries and a 60-second XP Blitz with mixed exercise types. [Learning path](https://blog.duolingo.com/new-duolingo-home-screen-design/), [Leagues](https://blog.duolingo.com/duolingo-leagues-leaderboards/), [Achievements](https://blog.duolingo.com/achievement-badges/), [Practice and Legendary](https://blog.duolingo.com/ways-to-practice-in-duolingo/).
+
+| Feature | Verified |
+| --- | --- |
+| Responsive layout | Chrome at 320, 375, 768 and 1440 CSS pixels checked horizontal overflow on Learn, Lesson, Leaderboard, and Profile routes. |
+| Exercise audio | Chrome recorded both synthesized playback rates. The speaking workflow continues to use the existing Deepgram integration. |
+| Weekly leagues | API tests cover pagination, week reset, user rank and repeat-safe promotion. Chrome displayed current learner rank. |
+| Achievements | Backend lifecycle tests cover persisted progress and idempotent rewards. Chrome displayed in-progress badges. |
+| Themes | Chrome verified dark system preference and explicit light mode persistence across reload. |
+| Timed practice | API tests cover expiry, reward rules and abandonment. Chrome verified countdown continuity after reload. |
+| Legendary | API tests cover incomplete skill rejection, hidden hints, one-time 40 XP and repeat completion. Chrome opened the challenge at all four widths. |
+
+The responsive checks used desktop Chrome with emulated viewports. Browser speech assertions intercepted synthesis calls, so installed voice quality and physical-device audio are outside this verification.
 
 ## Project Goal
 
