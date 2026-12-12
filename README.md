@@ -1,6 +1,8 @@
 # Duolingo Web App Clone (SDE Fullstack Assignment)
 
-A production-quality, full-stack functional clone of the **Duolingo** web application built with **Next.js (TypeScript)**, **Tailwind CSS**, **Motion**, **TanStack Query**, **Zustand**, **FastAPI**, **SQLAlchemy**, **Alembic**, and **SQLite**.
+[Source repository](https://github.com/Ketan1317/Assignment-Duolingo-Clone) ? Live demo pending deployment authorization.
+
+A full-stack functional clone of the **Duolingo** web application built with **Next.js (TypeScript)**, **Tailwind CSS**, **Motion**, **TanStack Query**, **Zod**, **Zustand**, **FastAPI**, **SQLAlchemy**, **Alembic**, and **SQLite**.
 
 ---
 
@@ -15,7 +17,7 @@ A production-quality, full-stack functional clone of the **Duolingo** web applic
 - **Reusable Polymorphic Renderer:** Single `<ExerciseRenderer />` engine driving all 5 mandatory exercise types from SQLite:
   1. **Multiple Choice** (illustrated icon cards + `1–4` keyboard shortcuts)
   2. **Word Bank Translation** (tappable tiles leaving placeholder slots + `Backspace` removal + duplicate-word ID safety)
-  3. **Match Pairs** (2-column pairs + `1–8` keyboard shortcuts + instant match fade & mismatch shake)
+  3. **Match Pairs** (2-column pairs + `1–8` keyboard shortcuts + editable lettered pairs checked by the server on submission)
   4. **Fill in the Blank** (live inline blank preview + `1–4` selection)
   5. **Type the Answer** (Spanish accent helper bar `á é í ó ú ü ñ ¿ ¡` + case/punctuation/diacritic/typo-tolerant server validation)
 - **Complete Lesson Lifecycle:** `16px` animated progress bar with `3px` shine, signature green/red feedback banners (`140px`), mistake retry queue, heart deduction (`0` hearts triggers Out-of-Hearts Modal), quit confirmation, `sessionStorage` page-refresh resume, Web Audio API feedback chimes, optional Web Speech API (`es-ES`) pronunciation, and celebratory confetti completion summary.
@@ -32,7 +34,7 @@ A production-quality, full-stack functional clone of the **Duolingo** web applic
 |---|---|
 | **Frontend (`frontend/`)** | Next.js 16 (App Router), TypeScript, Tailwind CSS v4, Motion (`motion/react`), TanStack Query v5, Zustand, Lucide React |
 | **Backend (`backend/`)** | Python 3.13, FastAPI, SQLAlchemy 2.0, Pydantic v2, Alembic, SQLite (WAL mode + foreign keys) |
-| **Testing** | `pytest` + FastAPI `TestClient` (11 automated unit & integration tests), Next.js `tsc`/`next build`, ESLint, Playwright browser E2E |
+| **Testing** | `pytest` + FastAPI `TestClient` (22 automated tests), Next.js `tsc`/`next build`, ESLint, Prettier, Vitest |
 
 ---
 
@@ -43,11 +45,12 @@ A production-quality, full-stack functional clone of the **Duolingo** web applic
 ├── backend/
 │   ├── alembic/                 # Database schema migrations
 │   ├── app/
-│   │   ├── api/routes/          # Thin HTTP route handlers
+│   │   ├── routers/             # Thin HTTP route handlers
 │   │   ├── core/                # Config & SQLite WAL database setup
-│   │   ├── models/              # SQLAlchemy ORM models (12 tables)
+│   │   ├── models/              # SQLAlchemy ORM models (15 tables)
 │   │   ├── schemas/             # Pydantic v2 request/response schemas
-│   │   ├── services/            # Business logic (lesson, validator, gamification, path, leaderboard, achievements)
+│   │   ├── services/            # Business logic (lesson, exercise checkers, gamification, path, leaderboard, achievements)
+│   │   ├── repositories/        # SQLAlchemy queries and persistence
 │   │   ├── main.py              # FastAPI app, CORS, exception handlers, lifespan
 │   │   └── seed.py              # Idempotent 60-exercise Spanish curriculum & learner seeder
 │   ├── tests/                   # Automated pytest suites
@@ -59,7 +62,7 @@ A production-quality, full-stack functional clone of the **Duolingo** web applic
 │   │   ├── components/          # AppShell, ZigzagPath, LessonPlayer, 5 Exercise renderers, DuoIcons, Modals
 │   │   ├── lib/                 # Typed API client & Web Audio / TTS helpers
 │   │   ├── stores/              # Zustand client UI store (theme, modals, toasts)
-│   │   └── types/               # Strict TypeScript API contracts
+│   │   └── features/            # Zod contracts, inferred types, API operations and hooks
 │   └── package.json
 ├── research/                    # Product audit, UI/UX analysis, design tokens, diagrams & acceptance audit
 ├── .env.example                 # Root environment variable template
@@ -73,7 +76,7 @@ A production-quality, full-stack functional clone of the **Duolingo** web applic
 ```text
 +-------------------+        HTTPS / JSON        +-------------------------------+
 |   Next.js 16 UI   |  <---------------------->  |   FastAPI Modular Monolith    |
-|  (Vercel / :3000) |    TanStack Query + Fetch  |     (Railway / :8000)         |
+|  (Vercel / :3000) |    Feature hooks + Zod  |     (Railway / :8000)         |
 +-------------------+                            +---------------+---------------+
         |                                                        |
         +--> Zustand (Theme, Toasts, Modals)                     v
@@ -81,7 +84,7 @@ A production-quality, full-stack functional clone of the **Duolingo** web applic
                                                  |  Domain Services Layer        |
                                                  |  - path_service               |
                                                  |  - lesson_service             |
-                                                 |  - validator_service          |
+                                                 |  - exercise_checkers          |
                                                  |  - gamification_service       |
                                                  |  - leaderboard_service        |
                                                  |  - achievement_service        |
@@ -121,17 +124,24 @@ courses 1──* units 1──* skills 1──* lessons 1──* exercises 1─�
 | `achievements`, `user_achievements` | Badge catalog & unlock progress | `UNIQUE(user_id, achievement_id)` |
 
 ---
+| `system_clock_state` | Persisted day offset for streak testing | Reset through the development clock endpoint |
 
 ## 6. Core Business Logic
 
-- **Server-Authoritative Validation:** Correct answers (`is_correct`, `accepted_answers_json`) are never sent to the browser. `POST /api/sessions/{id}/answer` evaluates submissions server-side and requires a per-attempt `idempotency_key` so retries never deduct duplicate hearts.
+- **Server-Authoritative Validation:** Correct answers (`is_correct`, `accepted_answers_json`) are never sent to the browser. `POST /api/attempts/{id}/answers` evaluates submissions server-side and requires a per-attempt `idempotency_key` so retries never deduct duplicate hearts.
 - **Type-the-Answer Normalization:** Lowercases, trims, collapses whitespace, strips punctuation (`.,!?¡¿'"`), accepts accent-stripped (`NFKD`) equivalents with a gentle accent reminder, and permits Levenshtein distance `<= 1` on words `>= 5` characters.
 - **Hearts & Regeneration:** Standard mistakes deduct `1` heart (`0` fails the session and opens the Out-of-Hearts Modal). Time-based regeneration restores `+1` heart every 30 minutes lazily on read (`last_heart_lost_at`). Practice sessions bypass heart deduction and restore `+1` heart on completion.
 - **Streak & XP Safety:** Streak increments once per local calendar day (`diff == 1` increments, `diff == 0` preserves, `diff > 1` resets to `1`). Lesson completion wraps progress updates, next-lesson unlocking (`global_order + 1`), XP ledger inserts, and achievement checks in a single SQLite commit.
 
 ---
 
+Timed practice stores a UTC deadline on the attempt. Resume returns the remaining whole seconds rounded up. Answers and completion at or after 60 seconds fail with HTTP 409 and code `ATTEMPT_NOT_ACTIVE`. No XP or heart is awarded on expiry. Press Continue after the final answer before time runs out. Completed attempts can replay their receipt. Only the start endpoint selects timed mode. Older attempts have no deadline and earn no timed bonus. Word banks and pair submissions accept up to 64 entries.
+
+A lesson requires a correct answer for every assigned exercise. Wrong answers go to the back of the queue. Each new answer gets its own key so a missed exercise can be retried. Standard lessons use the seeded XP reward. Practice awards 10 XP, timed practice adds 10 XP, and perfect completion adds 5 XP. A skill is complete when all its lessons are complete.
+
 ## 7. API Overview
+
+Use the returned `session_id` as `{attempt_id}`. Errors follow `{"error":{"code":"LESSON_LOCKED","message":"..."}}`. The browser validates input with Zod, sends requests through `src/lib/api-client.ts`, and checks successful responses against feature schemas. FastAPI validates requests, services apply rules, and repositories handle SQLAlchemy queries.
 
 | Method | Endpoint | Purpose |
 |---|---|---|
@@ -139,15 +149,15 @@ courses 1──* units 1──* skills 1──* lessons 1──* exercises 1─�
 | `GET` | `/api/me` | Learner summary + lazy heart regeneration |
 | `PATCH` | `/api/me/settings` | Update daily XP goal, sound toggle, timezone |
 | `GET` | `/api/course/path` | Units, skills, lessons, lock/unlock status, progress % |
-| `POST` | `/api/lessons/{lesson_id}/start` | Start standard lesson (`403` locked, `409` out of hearts) |
-| `POST` | `/api/practice/start?timed=false\|true` | Start 5-exercise Heart Refill or 60s Timed XP Blitz |
-| `GET` | `/api/sessions/{session_id}` | Resume in-progress lesson after refresh |
-| `POST` | `/api/sessions/{session_id}/answer` | Validate answer & update hearts idempotently |
-| `POST` | `/api/sessions/{session_id}/complete?timed=false\|true` | Finalize lesson, award XP, update streak & unlock next node |
+| `POST` | `/api/lessons/{lesson_id}/attempts` | Start standard lesson (`403` locked, `409` out of hearts) |
+| `POST` | `/api/practice/attempts?timed=false\|true` | Start 5-exercise Heart Refill or 60s Timed XP Blitz |
+| `GET` | `/api/attempts/{attempt_id}` | Resume in-progress lesson after refresh |
+| `POST` | `/api/attempts/{attempt_id}/answers` | Validate answer & update hearts idempotently |
+| `POST` | `/api/attempts/{attempt_id}/complete` | Finalize lesson, award XP, update streak & unlock next node |
 | `POST` | `/api/hearts/refill` | Refill hearts with mocked gems (`50`) or practice |
-| `GET` | `/api/leaderboard` | Ranked Silver League standings |
+| `GET` | `/api/leaderboard` | Weekly standings with `limit` (1–100, default 25) and `offset` (default 0) |
 | `GET` | `/api/profile` | Profile stats, 7-day XP history, achievements |
-| `POST` | `/api/dev/simulate-day` | Shift activity dates back to test daily streak transitions |
+| `POST` | `/api/dev/clock` | Shift the clock by `offset_days` or restore real time with `reset: true` (development only) |
 
 ---
 
@@ -158,12 +168,14 @@ courses 1──* units 1──* skills 1──* lessons 1──* exercises 1─�
 cd backend
 python -m venv .venv
 # Windows: .\.venv\Scripts\Activate.ps1  |  macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements.txt -r requirements-dev.txt
 copy .env.example .env   # or cp .env.example .env
 alembic upgrade head
 python -m app.seed
 uvicorn app.main:app --reload --port 8000
 ```
+Run Alembic before starting the API on a new database. Existing versioned databases upgrade with `alembic upgrade head`. For older databases created directly by SQLAlchemy, first back up SQLite and compare schema metadata. Only stamp revision `4a37fa7b1640` if the database already matches that revision, including the clock table and daily activity index. Then upgrade to `b7ac823ef421` for the nullable practice deadline.
+
 Run backend tests:
 ```bash
 cd backend
@@ -173,7 +185,7 @@ cd backend
 ### Frontend
 ```bash
 cd frontend
-npm install
+npm ci
 copy .env.example .env.local   # or cp .env.example .env.local
 npm run dev
 ```
@@ -182,7 +194,7 @@ Open `http://localhost:3000/learn`.
 Verify frontend production build & lint:
 ```bash
 cd frontend
-npm run build && npm run lint
+npm run typecheck && npm test && npm run format:check && npm run lint && npm run build
 ```
 
 ---
@@ -192,8 +204,10 @@ npm run build && npm run lint
 1. **Backend (Railway):**
    - Root directory: `backend`
    - Attach a **Persistent Volume** mounted at `/data` (required so SQLite survives redeploys; avoid ephemeral free tiers such as Render Free without disk).
-   - Set environment variables: `DATABASE_URL=sqlite:////data/duolingo.db`, `CORS_ORIGINS=https://<your-vercel-domain>`, `AUTO_SEED=true`.
-   - Start command (from `backend/Dockerfile`): `alembic upgrade head && python -m app.seed && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1`.
+   - Set environment variables: `ENVIRONMENT=production`, `DATABASE_URL=sqlite:////data/duolingo.db`, `CORS_ORIGINS=https://<your-vercel-domain>`, `AUTO_SEED=true`.
+   - Start command (from `backend/Dockerfile`): `alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1`.
+   - Use one replica. The API seeds an empty database at startup when `AUTO_SEED=true`. Keep the database, WAL and shared memory files together on the mounted volume. Use SQLite backup before schema changes.
+   - Configure the health check at `/health`. Confirm a positive course count, allowed and rejected CORS origins, a disabled dev clock, and retained XP after a restart and redeploy. The Docker image alone cannot guarantee persistence.
 2. **Frontend (Vercel):**
    - Root directory: `frontend`
    - Set `NEXT_PUBLIC_API_BASE_URL=https://<your-railway-domain>`.
@@ -201,6 +215,8 @@ npm run build && npm run lint
 ---
 
 ## 10. Assumptions & Limitations
+
+Local production-mode checks covered migrations, seeding, CORS, clock restrictions and SQLite restart persistence. Chrome completed lesson 3 at 1440, 768 and 375 CSS pixels. Docker Engine was unavailable and hosted checks remain pending. This is a shared demo. Any visitor can mutate the default learner. CORS controls browser access and does not authenticate requests.
 
 - **Default Learner Session:** Assumes a single pre-seeded learner (**Alex Rivera**: `340 XP`, `5-day streak`, `45/50 Daily XP`, `4/5 Hearts`, `250 Gems`) per the assignment's simplified authentication allowance.
 - **Mocked / Placeholder Features:** Speaking exercises, Streak Freeze, Super Duolingo purchases, Friends Quests, and non-Spanish courses are intentionally presented as `"Coming Soon"` / mocked placeholders.

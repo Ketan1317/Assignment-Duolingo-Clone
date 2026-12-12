@@ -17,3 +17,18 @@ frontend/.env*.local
 # OS
 .DS_Store
 Thumbs.db
+
+# Local configuration and generated reports
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+.coverage
+coverage/
+htmlcov/
+build/
+dist/
+*.db
+*.db-shm
+*.db-wal

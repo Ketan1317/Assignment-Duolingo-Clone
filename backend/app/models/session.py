@@ -22,7 +22,9 @@ class LessonSession(Base):
 
     __tablename__ = "lesson_sessions"
     __table_args__ = (
-        CheckConstraint("status IN ('in_progress','completed','failed','abandoned')", name="ck_session_status"),
+        CheckConstraint(
+            "status IN ('in_progress','completed','failed','abandoned')", name="ck_session_status"
+        ),
         Index("idx_sessions_user_status", "user_id", "status"),
     )
 
@@ -31,6 +33,7 @@ class LessonSession(Base):
     lesson_id: Mapped[int] = mapped_column(ForeignKey("lessons.id", ondelete="CASCADE"), nullable=False)
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="in_progress")
     is_practice_mode: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    deadline_at: Mapped[datetime | None] = mapped_column(DateTime)
     xp_awarded: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     perfect_bonus_awarded: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     correct_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
@@ -51,7 +54,9 @@ class ExerciseAttempt(Base):
     __table_args__ = (UniqueConstraint("session_id", "idempotency_key", name="uq_attempt_idempotency"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    session_id: Mapped[str] = mapped_column(ForeignKey("lesson_sessions.id", ondelete="CASCADE"), nullable=False)
+    session_id: Mapped[str] = mapped_column(
+        ForeignKey("lesson_sessions.id", ondelete="CASCADE"), nullable=False
+    )
     exercise_id: Mapped[int] = mapped_column(ForeignKey("exercises.id", ondelete="CASCADE"), nullable=False)
     attempt_number: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     submitted_answer_json: Mapped[str] = mapped_column(Text, nullable=False)

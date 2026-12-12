@@ -2,23 +2,23 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
-import { Moon, Settings, Sun } from "lucide-react";
-import React, { useState } from "react";
+import { HelpCircle, LogOut, Moon, Settings, Sun } from "lucide-react";
+import React, { useEffect, useState } from "react";
 
-import { NavIcon } from "@/components/icons/DuoIcons";
+import { DuolingoWordmark, NavIcon, TimedBlitzBadgeIcon } from "@/components/icons/DuoIcons";
 import { RightRail } from "@/components/layout/RightRail";
 import { TopStatsBar } from "@/components/layout/TopStatsBar";
-import { api } from "@/lib/api";
+import { useMeQuery } from "@/features/gamification/hooks";
+import { useLeaderboardQuery } from "@/features/leaderboard/hooks";
 import { useUiStore } from "@/stores/uiStore";
 
 const NAV_ITEMS: Array<{
   href: string;
   label: string;
-  icon: "learn" | "practice" | "leaderboard" | "quests" | "shop" | "profile";
+  icon: "learn" | "sounds" | "leaderboard" | "quests" | "shop" | "profile";
 }> = [
   { href: "/learn", label: "Learn", icon: "learn" },
-  { href: "/practice", label: "Practice", icon: "practice" },
+  { href: "/sounds", label: "Sounds", icon: "sounds" },
   { href: "/leaderboard", label: "Leaderboards", icon: "leaderboard" },
   { href: "/quests", label: "Quests", icon: "quests" },
   { href: "/shop", label: "Shop", icon: "shop" },
@@ -29,29 +29,46 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const darkMode = useUiStore((s) => s.darkMode);
   const toggleDarkMode = useUiStore((s) => s.toggleDarkMode);
-  const { data: me } = useQuery({ queryKey: ["me"], queryFn: api.getMe });
-  const { data: leaderboard } = useQuery({ queryKey: ["leaderboard"], queryFn: api.getLeaderboard });
+  const pushToast = useUiStore((s) => s.pushToast);
+  const { data: me } = useMeQuery();
+  const { data: leaderboard } = useLeaderboardQuery();
   const [moreOpen, setMoreOpen] = useState(false);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const handlePointerDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('[data-more-menu-root="true"]')) return;
+      setMoreOpen(false);
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMoreOpen(false);
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [moreOpen]);
 
   const initial = me?.display_name ? me.display_name.trim()[0].toUpperCase() : "A";
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row justify-center max-w-[1440px] mx-auto bg-[rgb(var(--color-snow))]">
-      {/* Left Navigation Sidebar (Desktop 256px / Tablet 80px) */}
-      <aside className="hidden md:flex flex-col w-20 min-[1054px]:w-[256px] shrink-0 border-r-2 border-[rgb(var(--color-swan))] sticky top-0 h-screen px-3 min-[1054px]:px-4 py-7">
+    <div className="min-h-screen w-full flex flex-col md:flex-row bg-[rgb(var(--color-snow))]">
+      {/* Left Navigation Sidebar (Desktop 236-252px / Tablet 80px) */}
+      <aside className="hidden md:flex flex-col w-20 min-[1054px]:w-[236px] min-[1280px]:w-[252px] shrink-0 border-r-2 border-[rgb(var(--color-swan))] sticky top-0 z-30 h-screen px-3 min-[1054px]:px-4 py-6">
         <Link
           href="/learn"
-          className="px-3 mb-7 flex items-center justify-center min-[1054px]:justify-start"
+          aria-label="Learning path"
+          className="px-3.5 mb-6 flex items-center justify-center min-[1054px]:justify-start"
         >
-          <span
-            className="text-[31px] leading-none font-bold tracking-tight text-[rgb(var(--color-owl))] hidden min-[1054px]:inline"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            duolingo
+          <span className="hidden min-[1054px]:inline-flex">
+            <DuolingoWordmark />
           </span>
           <span
-            className="text-2xl font-bold text-[rgb(var(--color-owl))] min-[1054px]:hidden"
+            className="text-xl font-bold text-[#58CC02] min-[1054px]:hidden"
             style={{ fontFamily: "var(--font-display)" }}
           >
             duo
@@ -66,83 +83,136 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={item.href}
                 href={item.href}
+                aria-label={item.label}
+                aria-current={active ? "page" : undefined}
                 onClick={() => setMoreOpen(false)}
-                className={`flex items-center justify-center min-[1054px]:justify-start gap-4 px-3.5 py-2.5 rounded-xl border-2 font-extrabold text-[14px] uppercase tracking-wider transition-colors ${
+                className={`flex items-center justify-center min-[1054px]:justify-start gap-4 px-3.5 h-[46px] min-[1280px]:h-[48px] rounded-xl border-2 font-extrabold text-[13.5px] min-[1280px]:text-[14px] uppercase tracking-[0.05em] transition-colors ${
                   active
-                    ? "bg-[rgb(var(--color-polar))] border-[rgb(var(--color-sky-border))] text-[rgb(var(--color-macaw))]"
+                    ? "bg-[rgb(var(--color-iguana))] border-[rgb(var(--color-sky-border))] text-[rgb(var(--color-macaw))]"
                     : "border-transparent text-[rgb(var(--color-wolf))] hover:bg-[rgb(var(--color-polar))]"
                 }`}
               >
                 {isProfile ? (
-                  <span className="w-8 h-8 rounded-full border-2 border-dashed border-[rgb(var(--color-hare))] flex items-center justify-center text-xs font-black text-[rgb(var(--color-wolf))] shrink-0">
+                  <span
+                    className={`w-7 h-7 rounded-full border-2 border-dashed flex items-center justify-center text-xs font-black shrink-0 ${
+                      active
+                        ? "border-[rgb(var(--color-macaw))] text-[rgb(var(--color-macaw))]"
+                        : "border-[rgb(var(--color-hare))] text-[rgb(var(--color-wolf))]"
+                    }`}
+                  >
                     {initial}
                   </span>
                 ) : (
-                  <NavIcon name={item.icon} className="w-8 h-8 shrink-0" />
+                  <NavIcon name={item.icon} className="w-7 h-7 shrink-0" />
                 )}
                 <span className="hidden min-[1054px]:inline">{item.label}</span>
               </Link>
             );
           })}
 
-          {/* MORE item matching official Duolingo sidebar */}
-          <div className="relative">
+          {/* MORE item + Duolingo-style two-section dropdown popover */}
+          <div className="relative" data-more-menu-root="true">
             <button
               type="button"
+              aria-label="More navigation"
+              aria-expanded={moreOpen}
               onClick={() => setMoreOpen((v) => !v)}
-              className={`w-full flex items-center justify-center min-[1054px]:justify-start gap-4 px-3.5 py-2.5 rounded-xl border-2 font-extrabold text-[14px] uppercase tracking-wider transition-colors cursor-pointer ${
+              className={`w-full flex items-center justify-center min-[1054px]:justify-start gap-4 px-3.5 h-[46px] min-[1280px]:h-[48px] rounded-xl border-2 font-extrabold text-[13.5px] min-[1280px]:text-[14px] uppercase tracking-[0.05em] transition-colors cursor-pointer ${
                 pathname === "/settings" || moreOpen
-                  ? "bg-[rgb(var(--color-polar))] border-[rgb(var(--color-sky-border))] text-[rgb(var(--color-macaw))]"
+                  ? "bg-[rgb(var(--color-iguana))] border-[rgb(var(--color-sky-border))] text-[rgb(var(--color-macaw))]"
                   : "border-transparent text-[rgb(var(--color-wolf))] hover:bg-[rgb(var(--color-polar))]"
               }`}
             >
-              <NavIcon name="settings" className="w-8 h-8 shrink-0" />
+              <NavIcon name="settings" className="w-7 h-7 shrink-0" />
               <span className="hidden min-[1054px]:inline">More</span>
             </button>
 
             {moreOpen && (
-              <div className="absolute left-full top-0 ml-2 w-56 rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-2 shadow-2xl z-50">
-                <Link
-                  href="/settings"
-                  onClick={() => setMoreOpen(false)}
-                  className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-extrabold text-xs uppercase tracking-wider text-[rgb(var(--color-black-text))] hover:bg-[rgb(var(--color-polar))]"
-                >
-                  <Settings className="w-4 h-4 text-[rgb(var(--color-macaw))]" />
-                  <span>Settings</span>
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => {
-                    toggleDarkMode();
-                    setMoreOpen(false);
-                  }}
-                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-extrabold text-xs uppercase tracking-wider text-[rgb(var(--color-black-text))] hover:bg-[rgb(var(--color-polar))] cursor-pointer"
-                >
-                  {darkMode ? (
-                    <Sun className="w-4 h-4 text-[#FFC700]" />
-                  ) : (
-                    <Moon className="w-4 h-4 text-[#CE82FF]" />
-                  )}
-                  <span>{darkMode ? "Light Theme" : "Dark Theme"}</span>
-                </button>
+              <div className="absolute left-full top-0 ml-3 w-[264px] rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] overflow-hidden shadow-2xl z-50">
+                <div className="border-b-2 border-[rgb(var(--color-swan))]">
+                  <Link
+                    href="/lesson/practice?mode=timed"
+                    onClick={() => setMoreOpen(false)}
+                    className="flex items-center gap-4 px-5 py-4 font-extrabold text-[14px] uppercase tracking-[0.06em] text-[rgb(var(--color-black-text))] hover:bg-[rgb(var(--color-polar))] transition-colors"
+                  >
+                    <TimedBlitzBadgeIcon className="w-8 h-8 shrink-0" />
+                    <span>Timed XP Blitz</span>
+                  </Link>
+                </div>
+
+                <div className="py-1.5">
+                  <Link
+                    href="/settings"
+                    onClick={() => setMoreOpen(false)}
+                    className="flex items-center gap-3 px-5 py-3 font-extrabold text-[14px] uppercase tracking-[0.06em] text-[rgb(var(--color-black-text))] hover:bg-[rgb(var(--color-polar))] transition-colors"
+                  >
+                    <Settings className="w-4 h-4 text-[rgb(var(--color-macaw))]" />
+                    <span>Settings</span>
+                  </Link>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      toggleDarkMode();
+                      setMoreOpen(false);
+                    }}
+                    className="w-full flex items-center gap-3 px-5 py-3 font-extrabold text-[14px] uppercase tracking-[0.06em] text-[rgb(var(--color-black-text))] hover:bg-[rgb(var(--color-polar))] transition-colors cursor-pointer text-left"
+                  >
+                    {darkMode ? (
+                      <Sun className="w-4 h-4 text-[#FFC700]" />
+                    ) : (
+                      <Moon className="w-4 h-4 text-[#CE82FF]" />
+                    )}
+                    <span>{darkMode ? "Light Theme" : "Dark Theme"}</span>
+                  </button>
+
+                  <Link
+                    href="/help"
+                    onClick={() => setMoreOpen(false)}
+                    className="w-full flex items-center gap-3 px-5 py-3 font-extrabold text-[14px] uppercase tracking-[0.06em] text-[rgb(var(--color-black-text))] hover:bg-[rgb(var(--color-polar))] transition-colors"
+                  >
+                    <HelpCircle className="w-4 h-4 text-[rgb(var(--color-wolf))]" />
+                    <span>Help</span>
+                  </Link>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreOpen(false);
+                      pushToast("Default learner session active (auth out of scope)", "blue");
+                    }}
+                    className="w-full flex items-center gap-3 px-5 py-3 font-extrabold text-[14px] uppercase tracking-[0.06em] text-[rgb(var(--color-wolf))] hover:bg-[rgb(var(--color-polar))] hover:text-[rgb(var(--color-black-text))] transition-colors cursor-pointer text-left"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    <span>Log Out</span>
+                  </button>
+                </div>
               </div>
             )}
           </div>
         </nav>
       </aside>
 
-      {/* Mobile & Tablet Top Stats Bar */}
-      <header className="min-[1054px]:hidden sticky top-0 z-30 bg-[rgb(var(--color-snow))] border-b-2 border-[rgb(var(--color-swan))] px-4 py-2.5">
-        <TopStatsBar user={me} showThemeToggle />
-      </header>
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Mobile & Tablet Top Stats Bar */}
+        <header className="min-[1054px]:hidden sticky top-0 z-30 bg-[rgb(var(--color-snow))] border-b-2 border-[rgb(var(--color-swan))] px-4 py-2.5">
+          <TopStatsBar user={me} showThemeToggle />
+        </header>
 
-      {/* Center Content Column */}
-      <main className="flex-1 max-w-[1056px] min-w-0 px-4 sm:px-6 py-6 pb-24 md:pb-10">
-        <div className="max-w-[600px] mx-auto">{children}</div>
-      </main>
+        <div className="flex-1 w-full flex justify-center">
+          <div className="w-full max-w-[1056px] flex flex-col min-[1054px]:flex-row justify-center min-[1054px]:gap-7 min-[1280px]:gap-10 min-[1054px]:px-6">
+            <main className="flex-1 min-w-0 max-w-[592px] mx-auto w-full">
+              {/* Center Content Column */}
+              <div className="max-[1053px]:px-4 sm:max-[1053px]:px-6 py-4 min-[1054px]:py-6 pb-24 md:pb-12">
+                {children}
+              </div>
+            </main>
 
-      {/* Right Rail (Desktop >= 1054px) */}
-      <RightRail user={me} leaderboard={leaderboard} />
+            {/* Right Rail (Desktop >= 1054px) */}
+            <RightRail user={me} leaderboard={leaderboard} />
+          </div>
+        </div>
+      </div>
 
       {/* Mobile Bottom Tab Navigation */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-[rgb(var(--color-snow))] border-t-2 border-[rgb(var(--color-swan))] flex items-center justify-around px-2">
@@ -204,6 +274,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               >
                 <NavIcon name="settings" className="w-5 h-5" />
                 <span>Settings</span>
+              </Link>
+              <Link
+                href="/help"
+                onClick={() => setMobileMoreOpen(false)}
+                className="flex items-center gap-3 px-3 py-2.5 rounded-xl font-extrabold text-xs uppercase tracking-wider text-[rgb(var(--color-black-text))] hover:bg-[rgb(var(--color-polar))]"
+              >
+                <HelpCircle className="w-5 h-5 text-[rgb(var(--color-macaw))]" />
+                <span>Help FAQ</span>
               </Link>
             </div>
           )}

@@ -1,20 +1,22 @@
-from datetime import timedelta
+import json
+from datetime import datetime, timedelta
 
-from sqlalchemy import select
+import pytest
 
+from app.core.clock import OffsetClock
+from app.core.dependencies import get_clock
+from app.main import app
 from app.models.course import Exercise
-from app.models.user import User
-from app.services.gamification_service import regenerate_hearts_if_due, utc_now
 
 
 def _solve_payload(db_session, ex_dict):
     ex = db_session.get(Exercise, ex_dict["id"])
+    assert ex is not None
     etype = ex.exercise_type
     if etype in ("multiple_choice", "fill_in_blank"):
         correct = next(o for o in ex.options if o.is_correct)
-        return {"option_id": correct.id}
+        return {"type": etype, "option_id": correct.id}
     if etype == "word_bank":
-        import json
         expected_tokens = json.loads(ex.accepted_answers_json)[0]
         available = list(ex.options)
         ids = []
@@ -22,34 +24,76 @@ def _solve_payload(db_session, ex_dict):
             match = next(o for o in available if o.text == tok)
             available.remove(match)
             ids.append(match.id)
-        return {"option_ids": ids}
+        return {"type": "word_bank", "option_ids": ids}
     if etype == "match_pairs":
         lefts = [o for o in ex.options if o.side == "left"]
         rights = {o.match_pair_key: o for o in ex.options if o.side == "right"}
-        return {"pairs": [{"left_id": l.id, "right_id": rights[l.match_pair_key].id} for l in lefts]}
+        return {
+            "type": "match_pairs",
+            "pairs": [{"left_id": left.id, "right_id": rights[left.match_pair_key].id} for left in lefts],
+        }
     if etype == "type_answer":
-        import json
-        return {"text": json.loads(ex.accepted_answers_json)[0]}
+        return {"type": "type_answer", "text": json.loads(ex.accepted_answers_json)[0]}
     raise AssertionError(f"Unknown type {etype}")
 
 
-def test_locked_lesson_rejected(client):
-    resp = client.post("/api/lessons/4/start")
+def test_locked_lesson_returns_canonical_error_envelope(client):
+    resp = client.post("/api/lessons/4/attempts")
     assert resp.status_code == 403
+    body = resp.json()
+    assert body["error"]["code"] == "LESSON_LOCKED"
+
+
+def test_missing_lesson_returns_404_error_envelope(client):
+    resp = client.post("/api/lessons/9999/attempts")
+    assert resp.status_code == 404
+    assert resp.json()["error"]["code"] == "NOT_FOUND"
+
+
+def test_repeated_answers_cannot_replace_unsolved_exercises(client, db_session):
+    lesson = client.post("/api/lessons/3/attempts").json()
+    path = f"/api/attempts/{lesson['session_id']}"
+    first, *remaining = lesson["exercises"]
+    before = client.get("/api/me").json()
+
+    def solve(exercise: dict, index: int) -> None:
+        response = client.post(
+            f"{path}/answers",
+            json={
+                "exercise_id": exercise["id"],
+                "answer": _solve_payload(db_session, exercise),
+                "idempotency_key": f"submission-{index}",
+            },
+        )
+        assert response.json()["is_correct"] is True
+
+    for index in range(len(lesson["exercises"])):
+        solve(first, index)
+
+    rejected = client.post(f"{path}/complete")
+    assert rejected.status_code == 409
+    assert rejected.json()["error"]["code"] == "ATTEMPT_NOT_ACTIVE"
+    assert client.get("/api/me").json()["total_xp"] == before["total_xp"]
+    assert client.post("/api/lessons/4/attempts").status_code == 403
+
+    for index, exercise in enumerate(remaining, start=len(lesson["exercises"])):
+        solve(exercise, index)
+    assert client.post(f"{path}/complete").status_code == 200
 
 
 def test_full_lesson_completion_idempotency_and_unlock(client, db_session):
-    start = client.post("/api/lessons/3/start")
-    assert start.status_code == 201 or start.status_code == 200
+    start = client.post("/api/lessons/3/attempts")
+    assert start.status_code == 200
     data = start.json()
-    session_id = data["session_id"]
+    attempt_id = data["session_id"]
 
-    # Ensure options never leak is_correct
+    # Ensure server never leaks is_correct before submission
     assert "is_correct" not in data["exercises"][0]["options"][0]
+    assert "X-Request-Id" in start.headers
 
     for ex in data["exercises"]:
         ans = client.post(
-            f"/api/sessions/{session_id}/answer",
+            f"/api/attempts/{attempt_id}/answers",
             json={
                 "exercise_id": ex["id"],
                 "answer": _solve_payload(db_session, ex),
@@ -59,7 +103,7 @@ def test_full_lesson_completion_idempotency_and_unlock(client, db_session):
         assert ans.status_code == 200
         assert ans.json()["is_correct"] is True
 
-    comp1 = client.post(f"/api/sessions/{session_id}/complete")
+    comp1 = client.post(f"/api/attempts/{attempt_id}/complete")
     assert comp1.status_code == 200
     c1 = comp1.json()
     assert c1["xp_earned"] == 20  # 15 base + 5 perfect
@@ -69,12 +113,13 @@ def test_full_lesson_completion_idempotency_and_unlock(client, db_session):
     assert c1["new_streak"] == 6
     assert c1["unlocked_lesson_id"] == 4
 
-    # Duplicate completion does NOT award double XP
-    comp2 = client.post(f"/api/sessions/{session_id}/complete")
+    # Duplicate completion NEVER awards double XP
+    comp2 = client.post(f"/api/attempts/{attempt_id}/complete")
     assert comp2.status_code == 200
     assert comp2.json()["total_xp"] == 360
+    assert comp2.json()["streak_incremented"] is False
 
-    # Lesson 4 is now unlocked on /api/course/path
+    # Lesson 4 is unlocked on /api/course/path
     path = client.get("/api/course/path").json()
     l4 = path["units"][0]["skills"][1]["lessons"][1]
     assert l4["id"] == 4
@@ -82,67 +127,166 @@ def test_full_lesson_completion_idempotency_and_unlock(client, db_session):
 
 
 def test_duplicate_wrong_answer_idempotency_and_out_of_hearts(client, db_session):
-    start = client.post("/api/lessons/3/start").json()
-    session_id = start["session_id"]
+    start = client.post("/api/lessons/3/attempts").json()
+    attempt_id = start["session_id"]
     mc = start["exercises"][0]
     ex_model = db_session.get(Exercise, mc["id"])
+    assert ex_model is not None
     wrong_opt = next(o for o in ex_model.options if not o.is_correct)
 
     # Submit wrong answer twice with SAME idempotency_key -> only 1 heart lost (4 -> 3)
     for _ in range(2):
         r = client.post(
-            f"/api/sessions/{session_id}/answer",
-            json={"exercise_id": mc["id"], "answer": {"option_id": wrong_opt.id}, "idempotency_key": "dup-wrong-1"},
+            f"/api/attempts/{attempt_id}/answers",
+            json={
+                "exercise_id": mc["id"],
+                "answer": {"type": "multiple_choice", "option_id": wrong_opt.id},
+                "idempotency_key": "dup-wrong-1",
+            },
         )
         assert r.status_code == 200
         assert r.json()["is_correct"] is False
         assert r.json()["hearts_remaining"] == 3
 
-    # Lose remaining 3 hearts with distinct keys -> session fails at 0
+    # Lose remaining 3 hearts with distinct keys -> attempt fails at 0
     for idx in range(3):
         r = client.post(
-            f"/api/sessions/{session_id}/answer",
-            json={"exercise_id": mc["id"], "answer": {"option_id": wrong_opt.id}, "idempotency_key": f"drain-{idx}"},
+            f"/api/attempts/{attempt_id}/answers",
+            json={
+                "exercise_id": mc["id"],
+                "answer": {"type": "multiple_choice", "option_id": wrong_opt.id},
+                "idempotency_key": f"drain-{idx}",
+            },
         )
         assert r.status_code == 200
 
     assert r.json()["hearts_remaining"] == 0
     assert r.json()["session_status"] == "failed"
 
+    # Answers on failed attempt are rejected with ATTEMPT_NOT_ACTIVE
+    after_fail = client.post(
+        f"/api/attempts/{attempt_id}/answers",
+        json={
+            "exercise_id": mc["id"],
+            "answer": {"type": "multiple_choice", "option_id": wrong_opt.id},
+            "idempotency_key": "after-fail",
+        },
+    )
+    assert after_fail.status_code == 409
+    assert after_fail.json()["error"]["code"] == "ATTEMPT_NOT_ACTIVE"
+
     # Starting a new standard lesson at 0 hearts is blocked with 409 OUT_OF_HEARTS
-    blocked = client.post("/api/lessons/3/start")
+    blocked = client.post("/api/lessons/3/attempts")
     assert blocked.status_code == 409
+    assert blocked.json()["error"]["code"] == "OUT_OF_HEARTS"
 
     # Practice session works at 0 hearts and restores +1 heart
-    prac = client.post("/api/practice/start")
+    prac = client.post("/api/practice/attempts")
     assert prac.status_code == 200
     pdata = prac.json()
     for ex in pdata["exercises"]:
         client.post(
-            f"/api/sessions/{pdata['session_id']}/answer",
-            json={"exercise_id": ex["id"], "answer": _solve_payload(db_session, ex), "idempotency_key": f"prac-key-{ex['id']}"},
+            f"/api/attempts/{pdata['session_id']}/answers",
+            json={
+                "exercise_id": ex["id"],
+                "answer": _solve_payload(db_session, ex),
+                "idempotency_key": f"prac-key-{ex['id']}",
+            },
         )
-    pcomp = client.post(f"/api/sessions/{pdata['session_id']}/complete").json()
+    pcomp = client.post(f"/api/attempts/{pdata['session_id']}/complete?timed=true").json()
+    assert pcomp["xp_earned"] == 15
     assert pcomp["hearts"] == 1
     assert pcomp["hearts_restored"] == 1
 
 
-def test_heart_regeneration_over_time(db_session):
-    user = db_session.scalar(select(User).where(User.is_default_learner.is_(True)))
-    user.hearts = 2
-    user.last_heart_lost_at = utc_now() - timedelta(minutes=65)
-    regenerate_hearts_if_due(db_session, user)
-    assert user.hearts == 4
-
-
-def test_simulate_day_and_streak_reset(client):
+def test_dev_clock_streak_advancement_and_gap_reset(client, db_session):
     me1 = client.get("/api/me").json()
     assert me1["current_streak"] == 5
 
-    # Simulate 2 missed days -> streak resets to 1 after next lesson
-    client.post("/api/dev/simulate-day", json={"offset_days": 2})
-    start = client.post("/api/lessons/3/start").json()
-    # Check leaderboard & profile endpoints return cleanly
-    assert client.get("/api/leaderboard").status_code == 200
-    assert client.get("/api/profile").status_code == 200
-    assert len(start["exercises"]) == 5
+    # Shift +2 days via /api/dev/clock -> creates a 2-day gap -> streak resets to 1 on completion
+    shifted = client.post("/api/dev/clock", json={"offset_days": 2})
+    assert shifted.status_code == 200
+
+    start = client.post("/api/lessons/3/attempts").json()
+    for ex in start["exercises"]:
+        client.post(
+            f"/api/attempts/{start['session_id']}/answers",
+            json={
+                "exercise_id": ex["id"],
+                "answer": _solve_payload(db_session, ex),
+                "idempotency_key": f"clock-key-{ex['id']}",
+            },
+        )
+    comp = client.post(f"/api/attempts/{start['session_id']}/complete").json()
+    assert comp["streak_incremented"] is True
+    assert comp["new_streak"] == 1
+
+
+def test_clock_di_override_drives_lazy_heart_regen(client):
+    me_now = client.get("/api/me").json()
+    assert me_now["hearts"] == 4  # seeded lost 10m ago
+
+    # Override injected Clock +25 minutes -> 35m total elapsed -> +1 heart regenerated (4 -> 5)
+    app.dependency_overrides[get_clock] = lambda: OffsetClock(delta=timedelta(minutes=25))
+    try:
+        me_later = client.get("/api/me").json()
+        assert me_later["hearts"] == 5
+        assert me_later["next_heart_at"] is None
+    finally:
+        app.dependency_overrides.pop(get_clock, None)
+
+
+def test_timed_practice_deadline(client, db_session):
+    start = datetime(2026, 12, 12, 12)
+
+    def advance(seconds: int) -> None:
+        app.dependency_overrides[get_clock] = lambda: OffsetClock(
+            base_utc=start, delta=timedelta(seconds=seconds)
+        )
+
+    advance(0)
+    before = client.get("/api/me").json()["total_xp"]
+    practice = client.post("/api/practice/attempts?timed=true").json()
+    path = f"/api/attempts/{practice['session_id']}"
+    exercise = practice["exercises"][0]
+    payload = {
+        "exercise_id": exercise["id"],
+        "answer": _solve_payload(db_session, exercise),
+        "idempotency_key": "deadline-check",
+    }
+    advance(59)
+    assert client.get(path).json()["time_limit_seconds"] == 1
+    advance(60)
+    assert client.post(path + "/answers", json=payload).status_code == 409
+    assert client.get(path).status_code == 409
+    assert client.post(path + "/complete").status_code == 409
+    assert client.get("/api/me").json()["total_xp"] == before
+
+
+@pytest.mark.parametrize("late", [False, True])
+def test_timed_bonus_and_replay(client, db_session, late):
+    practice = client.post("/api/practice/attempts?timed=true").json()
+    path = f"/api/attempts/{practice['session_id']}"
+    for exercise in practice["exercises"]:
+        answer = client.post(
+            path + "/answers",
+            json={
+                "exercise_id": exercise["id"],
+                "answer": _solve_payload(db_session, exercise),
+                "idempotency_key": f"timed-answer-{exercise['id']}",
+            },
+        )
+        assert answer.json()["is_correct"]
+    if late:
+        before = client.get("/api/me").json()["total_xp"]
+        app.dependency_overrides[get_clock] = lambda: OffsetClock(delta=timedelta(minutes=2))
+        response = client.post(path + "/complete?timed=false")
+        assert response.status_code == 409
+        assert response.json()["error"]["code"] == "ATTEMPT_NOT_ACTIVE"
+        assert client.get("/api/me").json()["total_xp"] == before
+        return
+
+    result = client.post(path + "/complete?timed=false").json()
+    assert result["xp_earned"] == 25
+    app.dependency_overrides[get_clock] = lambda: OffsetClock(delta=timedelta(minutes=2))
+    assert client.post(path + "/complete").json()["total_xp"] == result["total_xp"]
