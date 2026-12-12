@@ -86,6 +86,133 @@ export function DuoMascot({
   );
 }
 
+export function MascotWithConfetti({
+  size = 112,
+  className = "",
+}: {
+  size?: number;
+  className?: string;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 144 136"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-label="Celebrating owl mascot with confetti"
+    >
+      {/* Colorful Duolingo confetti bursts */}
+      <rect
+        x="14"
+        y="24"
+        width="11"
+        height="5"
+        rx="2.5"
+        transform="rotate(-32 14 24)"
+        fill="#FFC700"
+      />
+      <rect
+        x="115"
+        y="20"
+        width="12"
+        height="5"
+        rx="2.5"
+        transform="rotate(28 115 20)"
+        fill="#1CB0F6"
+      />
+      <circle cx="28" cy="14" r="4" fill="#FF4B4B" />
+      <circle cx="122" cy="52" r="4" fill="#CE82FF" />
+      <circle cx="16" cy="64" r="3.5" fill="#1CB0F6" />
+      <rect
+        x="118"
+        y="80"
+        width="10"
+        height="5"
+        rx="2.5"
+        transform="rotate(-24 118 80)"
+        fill="#58CC02"
+      />
+      <path
+        d="M98 11L100.5 16.5L106 17.3L102 21.2L103 26.8L98 24.1L93 26.8L94 21.2L90 17.3L95.5 16.5Z"
+        fill="#FFC700"
+      />
+      <path
+        d="M26 92L28 96L32 96.6L29 99.5L29.8 103.5L26 101.6L22.2 103.5L23 99.5L20 96.6L24 96Z"
+        fill="#FF9600"
+      />
+      <path
+        d="M126 35C130 33 134 36 132 40"
+        stroke="#FF4B4B"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+      <path d="M12 42C16 40 20 43 18 47" stroke="#CE82FF" strokeWidth="3" strokeLinecap="round" />
+
+      {/* Ground shadow */}
+      <ellipse cx="72" cy="122" rx="34" ry="7" fill="rgba(0,0,0,0.13)" />
+
+      {/* Raised cheering wings */}
+      <rect
+        x="20"
+        y="54"
+        width="17"
+        height="32"
+        rx="8.5"
+        transform="rotate(-30 28 70)"
+        fill="#46A302"
+      />
+      <rect
+        x="107"
+        y="54"
+        width="17"
+        height="32"
+        rx="8.5"
+        transform="rotate(30 115 70)"
+        fill="#46A302"
+      />
+
+      {/* Owl body + tufts */}
+      <rect x="34" y="34" width="76" height="80" rx="38" fill="#58CC02" />
+      <path d="M36 52L29 28L53 38Z" fill="#58CC02" />
+      <path d="M108 52L115 28L91 38Z" fill="#58CC02" />
+      <ellipse cx="72" cy="89" rx="23" ry="18" fill="#89E219" />
+
+      {/* Expressive eyes + rosy cheeks */}
+      <circle cx="55" cy="59" r="16.5" fill="#89E219" />
+      <circle cx="89" cy="59" r="16.5" fill="#89E219" />
+      <circle cx="55" cy="59" r="12" fill="#FFFFFF" />
+      <circle cx="89" cy="59" r="12" fill="#FFFFFF" />
+      <circle cx="56" cy="59" r="6" fill="#2B2B2B" />
+      <circle cx="88" cy="59" r="6" fill="#2B2B2B" />
+      <circle cx="58" cy="56" r="2.3" fill="#FFFFFF" />
+      <circle cx="90" cy="56" r="2.3" fill="#FFFFFF" />
+      <circle cx="40" cy="70" r="3.6" fill="#FF8F8F" opacity="0.85" />
+      <circle cx="104" cy="70" r="3.6" fill="#FF8F8F" opacity="0.85" />
+
+      {/* Beak + joyful smile */}
+      <path d="M64 67Q72 63 80 67L74 77Q72 80 70 77Z" fill="#FF9600" />
+      <path d="M66 72Q72 77 78 72" stroke="#D97706" strokeWidth="2.4" strokeLinecap="round" />
+
+      {/* Feet */}
+      <rect x="51" y="110" width="15" height="8.5" rx="4.25" fill="#FF9600" />
+      <rect x="78" y="110" width="15" height="8.5" rx="4.25" fill="#FF9600" />
+    </svg>
+  );
+}
+
+export function DuolingoWordmark({ className = "" }: { className?: string }) {
+  return (
+    <span
+      className={`inline-flex items-center select-none text-[27px] min-[1280px]:text-[29px] leading-none font-bold tracking-[-0.03em] text-[#58CC02] ${className}`}
+      style={{ fontFamily: "var(--font-display)" }}
+    >
+      duolingo
+    </span>
+  );
+}
+
 export function SuperDuoMascot({
   size = 82,
   className = "",
@@ -97,56 +224,84 @@ export function SuperDuoMascot({
     <svg
       width={size}
       height={size}
-      viewBox="0 0 120 120"
+      viewBox="0 0 124 120"
       fill="none"
       className={className}
       aria-hidden="true"
     >
       <defs>
-        <linearGradient
-          id="superBody"
-          x1="20"
-          y1="20"
-          x2="100"
-          y2="105"
-          gradientUnits="userSpaceOnUse"
+        <radialGradient
+          id="superBirdBodyGrad"
+          cx="32%"
+          cy="28%"
+          r="78%"
+          gradientUnits="objectBoundingBox"
         >
-          <stop offset="0%" stopColor="#38BDF8" />
-          <stop offset="50%" stopColor="#4F46E5" />
-          <stop offset="100%" stopColor="#D946EF" />
-        </linearGradient>
-        <linearGradient
-          id="superMask"
-          x1="28"
-          y1="35"
-          x2="90"
-          y2="68"
-          gradientUnits="userSpaceOnUse"
+          <stop offset="0%" stopColor="#26FF55" />
+          <stop offset="48%" stopColor="#268AFF" />
+          <stop offset="100%" stopColor="#FC55FF" />
+        </radialGradient>
+        <radialGradient
+          id="superBirdWingLeft"
+          cx="25%"
+          cy="25%"
+          r="85%"
+          gradientUnits="objectBoundingBox"
         >
-          <stop offset="0%" stopColor="#58CC02" />
-          <stop offset="100%" stopColor="#22D3EE" />
-        </linearGradient>
+          <stop offset="0%" stopColor="#26FF55" />
+          <stop offset="70%" stopColor="#268AFF" />
+          <stop offset="100%" stopColor="#8B5CF6" />
+        </radialGradient>
+        <radialGradient
+          id="superBirdWingRight"
+          cx="75%"
+          cy="25%"
+          r="85%"
+          gradientUnits="objectBoundingBox"
+        >
+          <stop offset="0%" stopColor="#268AFF" />
+          <stop offset="65%" stopColor="#A855F7" />
+          <stop offset="100%" stopColor="#FC55FF" />
+        </radialGradient>
       </defs>
-      {/* Motion sparkles / trail */}
-      <circle cx="96" cy="92" r="5" fill="#F43F5E" />
-      <circle cx="106" cy="76" r="3.5" fill="#38BDF8" />
-      <g transform="rotate(-12 60 60)">
-        <rect x="28" y="28" width="64" height="68" rx="32" fill="url(#superBody)" />
-        <path d="M30 42 L24 20 L45 31 Z" fill="#22D3EE" />
-        <path d="M90 42 L96 20 L75 31 Z" fill="#818CF8" />
-        <path d="M18 54 C14 42 26 36 32 48 L34 66 C26 68 20 62 18 54 Z" fill="#2DD4BF" />
-        <path d="M102 54 C106 42 94 36 88 48 L86 66 C94 68 100 62 102 54 Z" fill="#A855F7" />
-        <circle cx="46" cy="48" r="14" fill="url(#superMask)" />
-        <circle cx="74" cy="48" r="14" fill="url(#superMask)" />
-        <circle cx="46" cy="48" r="9.5" fill="#FFFFFF" />
-        <circle cx="74" cy="48" r="9.5" fill="#FFFFFF" />
-        <circle cx="44" cy="48" r="5" fill="#1E293B" />
-        <circle cx="72" cy="48" r="5" fill="#1E293B" />
-        <circle cx="46" cy="46" r="2" fill="#FFFFFF" />
-        <circle cx="74" cy="46" r="2" fill="#FFFFFF" />
-        <path d="M53 56 Q60 52 67 56 L61 65 Q60 67 59 65 Z" fill="#FF9600" />
-        <rect x="44" y="92" width="11" height="7" rx="3.5" fill="#EC4899" />
-        <rect x="65" y="92" width="11" height="7" rx="3.5" fill="#EC4899" />
+
+      {/* Motion sparkles & trailing kick accents */}
+      <circle cx="96" cy="96" r="5" fill="#E619DF" />
+      <circle cx="109" cy="79" r="3.5" fill="#268AFF" />
+      <circle cx="15" cy="84" r="3" fill="#26FF55" />
+
+      <g transform="rotate(-11 62 60)">
+        <path d="M44 92C42 98 44 104 49 104C54 104 56 98 54 92Z" fill="#E619DF" />
+        <path d="M68 92C66 98 69 104 74 104C79 104 81 98 78 92Z" fill="#E619DF" />
+
+        {/* Dynamic aerodynamic wings */}
+        <path d="M28 52C12 40 6 52 10 66C14 78 26 80 34 70Z" fill="url(#superBirdWingLeft)" />
+        <path d="M96 48C112 36 119 48 114 62C110 74 98 76 90 66Z" fill="url(#superBirdWingRight)" />
+
+        {/* Rounded bird body + feather tufts */}
+        <path
+          d="M32 36L26 15L47 26C52 24 72 24 77 26L98 15L92 36C96 44 98 56 96 68C93 86 78 96 62 96C46 96 31 86 28 68C26 56 28 44 32 36Z"
+          fill="url(#superBirdBodyGrad)"
+        />
+
+        {/* Iridescent cyan brow visor */}
+        <path
+          d="M34 45C34 37 42 33 51 35C56 36 60 39 62 42C64 39 68 36 73 35C82 33 90 37 90 45C90 54 82 59 73 59C67 59 64 56 62 54C60 56 57 59 51 59C42 59 34 54 34 45Z"
+          fill="#C7FFFE"
+          fillOpacity="0.92"
+        />
+
+        {/* Cobalt irises + glints */}
+        <circle cx="48" cy="46" r="8.5" fill="#1F66FB" />
+        <circle cx="76" cy="46" r="8.5" fill="#1F66FB" />
+        <circle cx="48" cy="46" r="4.5" fill="#0F172A" />
+        <circle cx="76" cy="46" r="4.5" fill="#0F172A" />
+        <circle cx="50.5" cy="43.5" r="2.2" fill="#FFFFFF" />
+        <circle cx="78.5" cy="43.5" r="2.2" fill="#FFFFFF" />
+
+        {/* Gold-amber beak */}
+        <path d="M55 56Q62 52 69 56L63.5 65.5Q62 68 60.5 65.5Z" fill="#FFC700" />
+        <path d="M58 58Q62 60 66 58L62 65.5Z" fill="#FF9600" />
       </g>
     </svg>
   );
@@ -157,10 +312,55 @@ export function CompanionCharacter({
   size = 88,
   className = "",
 }: {
-  variant?: "oscar" | "zari";
+  variant?: "oscar" | "zari" | "lily";
   size?: number;
   className?: string;
 }) {
+  if (variant === "lily") {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 128 124"
+        fill="none"
+        className={className}
+        aria-hidden="true"
+      >
+        {/* Confetti sparkles around Lily */}
+        <circle cx="20" cy="30" r="3.2" fill="#CE82FF" />
+        <rect
+          x="102"
+          y="24"
+          width="9"
+          height="4.5"
+          rx="2.2"
+          transform="rotate(25 102 24)"
+          fill="#FFC700"
+        />
+        <circle cx="108" cy="58" r="3" fill="#1CB0F6" />
+
+        <ellipse cx="64" cy="112" rx="28" ry="6" fill="rgba(0,0,0,0.13)" />
+        {/* Lavender sweater & dark hoodie */}
+        <rect x="38" y="64" width="52" height="42" rx="20" fill="#7E42B8" />
+        <path d="M52 66L64 80L76 66" stroke="#A855F7" strokeWidth="4" strokeLinecap="round" />
+        {/* Side hair */}
+        <path d="M36 42C36 22 49 14 64 14C79 14 92 22 92 42V76H36V42Z" fill="#9333EA" />
+        {/* Face */}
+        <circle cx="64" cy="48" r="20" fill="#FCE7D6" />
+        {/* Swooped purple fringe bangs */}
+        <path d="M43 44C45 27 60 22 79 28C86 31 86 44 82 52C75 41 62 36 43 44Z" fill="#A855F7" />
+        {/* Cool half-lidded eyes */}
+        <circle cx="56" cy="48" r="3.4" fill="#2B2B2B" />
+        <circle cx="72" cy="48" r="3.4" fill="#2B2B2B" />
+        <path d="M51 44H61M67 44H77" stroke="#581C87" strokeWidth="2.6" strokeLinecap="round" />
+        {/* Slight smirk */}
+        <path d="M59 58Q65 59 69 56" stroke="#2B2B2B" strokeWidth="2.4" strokeLinecap="round" />
+        {/* Dark boots */}
+        <rect x="49" y="102" width="11" height="8" rx="4" fill="#27272A" />
+        <rect x="68" y="102" width="11" height="8" rx="4" fill="#27272A" />
+      </svg>
+    );
+  }
   if (variant === "zari") {
     return (
       <svg
@@ -360,8 +560,8 @@ export function TargetBullseyeIcon({ className = "w-7 h-7" }: { className?: stri
 }
 
 export function LeagueShieldIcon({
-  color = "#94A3B8",
-  accent = "#CBD5E1",
+  color = "#C2D1DD",
+  accent = "#E0EAF3",
   locked = false,
   className = "w-10 h-10",
 }: {
@@ -370,14 +570,97 @@ export function LeagueShieldIcon({
   locked?: boolean;
   className?: string;
 }) {
+  const rim = locked ? "#CBD5E1" : accent;
+  const bodyLeft = locked ? "#E2E8F0" : color;
+  const bodyRight = locked ? "#D5DEE8" : accent;
+  const innerRim = locked ? "#94A3B8" : "#FFFFFF";
+
   return (
-    <svg viewBox="0 0 36 40" className={className} fill="none" aria-hidden="true">
+    <svg viewBox="0 0 64 74" className={className} fill="none" aria-hidden="true">
+      {/* Outer beveled shield silhouette */}
       <path
-        d="M5 6H31V19C31 28.5 24.5 34.5 18 37.5C11.5 34.5 5 28.5 5 19V6Z"
-        fill={locked ? "#E2E8F0" : color}
+        d="M11 8C11 5.8 12.8 4 15 4H49C51.2 4 53 5.8 53 8V33C53 50 42.5 62.5 32 69C21.5 62.5 11 50 11 33V8Z"
+        fill={rim}
       />
-      <path d="M18 6H31V19C31 28.5 24.5 34.5 18 37.5V6Z" fill={locked ? "#CBD5E1" : accent} />
-      <circle cx="18" cy="18" r="5" fill={locked ? "#94A3B8" : "#FFFFFF"} opacity="0.9" />
+      {/* Left half facet */}
+      <path d="M14 9H32V64.5C23.5 58.6 14 47.4 14 33V9Z" fill={bodyLeft} />
+      {/* Right lighter facet */}
+      <path d="M32 9H50V33C50 47.4 40.5 58.6 32 64.5V9Z" fill={bodyRight} />
+      {/* Inner beveled crest frame */}
+      <path
+        d="M19.5 14.5H44.5V32C44.5 42.5 38 51.2 32 55.6C26 51.2 19.5 42.5 19.5 32V14.5Z"
+        stroke={innerRim}
+        strokeOpacity="0.55"
+        strokeWidth="3"
+        strokeLinejoin="round"
+      />
+      {/* Center emblem */}
+      <path
+        d="M32 23L35.2 29.4L42.2 30.4L37.1 35.3L38.3 42.2L32 39L25.7 42.2L26.9 35.3L21.8 30.4L28.8 29.4Z"
+        fill={innerRim}
+        fillOpacity={locked ? 0.6 : 0.92}
+      />
+    </svg>
+  );
+}
+
+export function LeaderboardShieldsTrio({ className = "w-56 h-32" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 264 158" className={className} fill="none" aria-hidden="true">
+      {/* Left tilted Bronze shield */}
+      <g transform="translate(18, 22) rotate(-18 42 54)">
+        <rect x="10" y="6" width="64" height="82" rx="22" fill="#C88E57" />
+        <path
+          d="M12 18C12 10.8 17.8 5 25 5H59C66.2 5 72 10.8 72 18V54C72 72 56 85 42 91C28 85 12 72 12 54V18Z"
+          fill="#D3A67B"
+        />
+        <path d="M42 5H59C66.2 5 72 10.8 72 18V54C72 72 56 85 42 91V5Z" fill="#E5AE7C" />
+        <path
+          d="M22 20H62V52C62 65 51.5 74.5 42 79C32.5 74.5 22 65 22 52V20Z"
+          stroke="#CF9C6D"
+          strokeWidth="3.5"
+        />
+      </g>
+
+      {/* Right tilted Gold shield */}
+      <g transform="translate(162, 22) rotate(18 42 54)">
+        <path
+          d="M12 18C12 10.8 17.8 5 25 5H59C66.2 5 72 10.8 72 18V54C72 72 56 85 42 91C28 85 12 72 12 54V18Z"
+          fill="#F89701"
+        />
+        <path
+          d="M16 19C16 13.5 20.5 9 26 9H58C63.5 9 68 13.5 68 19V52C68 68 54 80 42 85.5C30 80 16 68 16 52V19Z"
+          fill="#FEC701"
+        />
+        <path d="M42 9H58C63.5 9 68 13.5 68 19V52C68 68 54 80 42 85.5V9Z" fill="#FFD040" />
+        <path
+          d="M42 25L45.8 32.8L54.4 34L48.2 40L49.7 48.5L42 44.5L34.3 48.5L35.8 40L29.6 34L38.2 32.8Z"
+          fill="#FFF1BF"
+        />
+      </g>
+
+      {/* Center elevated Silver League Hero shield */}
+      <g transform="translate(84, 12)">
+        <path
+          d="M10 18C10 9.2 17.2 2 26 2H70C78.8 2 86 9.2 86 18V66C86 90 66.5 107.5 48 116C29.5 107.5 10 90 10 66V18Z"
+          fill="#AAC1D4"
+        />
+        <path
+          d="M15 20C15 13.4 20.4 8 27 8H69C75.6 8 81 13.4 81 20V64C81 85 63.5 100.5 48 108C32.5 100.5 15 85 15 64V20Z"
+          fill="#C2D1DD"
+        />
+        <path d="M48 8H69C75.6 8 81 13.4 81 20V64C81 85 63.5 100.5 48 108V8Z" fill="#E0EAF3" />
+        <path
+          d="M25 22H71V61C71 76.5 58.5 88.5 48 94.5C37.5 88.5 25 76.5 25 61V22Z"
+          stroke="#FFFFFF"
+          strokeOpacity="0.7"
+          strokeWidth="3.5"
+        />
+        <path
+          d="M48 34L52.8 43.8L63.5 45.4L55.8 53L57.6 63.6L48 58.6L38.4 63.6L40.2 53L32.5 45.4L43.2 43.8Z"
+          fill="#FFFFFF"
+        />
+      </g>
     </svg>
   );
 }
@@ -508,12 +791,29 @@ export function NavIcon({
   }
   if (name === "shop") {
     return (
-      <svg viewBox="0 0 32 32" className={className} fill="none">
-        <rect x="5" y="13" width="22" height="14" rx="3" fill="#1CB0F6" />
-        <path d="M3 13L6 6H26L29 13H3Z" fill="#FF4B4B" />
-        <rect x="10" y="6" width="4" height="7" fill="#FFFFFF" />
-        <rect x="18" y="6" width="4" height="7" fill="#FFFFFF" />
-        <rect x="12" y="17" width="8" height="10" rx="2" fill="#DDF4FF" />
+      <svg viewBox="0 0 36 36" className={className} fill="none">
+        {/* Warm shop body matching storefront proportions */}
+        <rect x="5" y="13" width="26" height="17" rx="3.5" fill="#A56644" />
+        {/* Top 3-stripe awning */}
+        <path d="M3.5 8.5C3.5 6.8 4.8 5.5 6.5 5.5H13.5V13.5H3.5V8.5Z" fill="#EA2B2B" />
+        <rect x="13.5" y="5.5" width="9" height="8" fill="#D0D0D0" />
+        <path d="M22.5 5.5H29.5C31.2 5.5 32.5 6.8 32.5 8.5V13.5H22.5V5.5Z" fill="#EA2B2B" />
+        {/* Scalloped awning overhang */}
+        <path
+          d="M3.5 13.5H13.5V14.5C13.5 17 11.3 19 8.5 19C5.7 19 3.5 17 3.5 14.5V13.5Z"
+          fill="#FF4945"
+        />
+        <path
+          d="M13.5 13.5H22.5V14.5C22.5 17 20.5 19 18 19C15.5 19 13.5 17 13.5 14.5V13.5Z"
+          fill="#FFFFFF"
+        />
+        <path
+          d="M22.5 13.5H32.5V14.5C32.5 17 30.3 19 27.5 19C24.7 19 22.5 17 22.5 14.5V13.5Z"
+          fill="#FF4945"
+        />
+        {/* Icy-blue doorway & shop window */}
+        <rect x="9" y="21.5" width="7" height="8.5" rx="2" fill="#B9E8FF" />
+        <rect x="19" y="21.5" width="8.5" height="5" rx="1.8" fill="#B9E8FF" />
       </svg>
     );
   }
@@ -590,6 +890,41 @@ export function ProfileAvatarSilhouette({ className = "w-32 h-32" }: { className
         strokeDasharray="7 5"
       />
       <path d="M60 33V47M53 40H67" stroke="#49C0F8" strokeWidth="3.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function ShopPowerUpTimerIcon({ className = "w-14 h-14" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 88 104" className={className} fill="none" aria-hidden="true">
+      {/* Golden radiant crest behind stopwatch */}
+      <path d="M44 10L68 24L74 52L44 74L14 52L20 24L44 10Z" fill="#FFC200" />
+      <path d="M44 14L63 26L68 50L44 68L20 50L25 26L44 14Z" fill="#FFEB16" />
+      {/* Stopwatch metallic side trigger */}
+      <g transform="rotate(-26 26 28)">
+        <rect x="20" y="18" width="14" height="10" rx="3" fill="#676767" />
+        <rect x="22" y="20" width="10" height="6" rx="2" fill="#7B7B7B" />
+      </g>
+      {/* Emerald boost stopwatch body */}
+      <circle cx="44" cy="58" r="28" fill="#3EB200" />
+      <circle cx="44" cy="54" r="28" fill="#58CC02" />
+      <path d="M22 44C26 32 37 26 50 28C39 30 30 36 25 46Z" fill="#89E219" />
+      {/* Clock dial + red timed boost sweep */}
+      <circle cx="44" cy="54" r="18" fill="#FFFFFF" stroke="#4B4B4B" strokeWidth="3" />
+      <path d="M44 54V38A16 16 0 0 1 58 46Z" fill="#FF4B4B" />
+      <line
+        x1="44"
+        y1="54"
+        x2="44"
+        y2="41"
+        stroke="#4B4B4B"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+      <circle cx="44" cy="54" r="3" fill="#4B4B4B" />
+      {/* Golden base wing ribbon */}
+      <path d="M20 76L34 86H54L68 76L62 92H26L20 76Z" fill="#F49000" />
+      <path d="M24 75L36 83H52L64 75L58 88H30L24 75Z" fill="#FFDE00" />
     </svg>
   );
 }

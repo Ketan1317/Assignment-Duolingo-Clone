@@ -292,19 +292,19 @@ export default function SoundsPage() {
 
   const renderSection = (title: string, description: string, items: SpanishSound[]) => (
     <section className="space-y-4">
-      <div className="flex items-center justify-between gap-4 border-b-2 border-[rgb(var(--color-swan))] pb-2.5">
+      <div className="flex items-center justify-between gap-4 border-b-2 border-[rgb(var(--color-swan))] pb-2">
         <div>
-          <h2 className="text-[20px] sm:text-[22px] font-black text-[rgb(var(--color-black-text))]">
+          <h2 className="text-[17px] sm:text-[18px] font-black text-[rgb(var(--color-black-text))]">
             {title}
           </h2>
-          <p className="text-[14px] font-semibold text-[rgb(var(--color-wolf))]">{description}</p>
+          <p className="text-[13px] font-semibold text-[rgb(var(--color-wolf))]">{description}</p>
         </div>
-        <span className="text-xs font-black uppercase tracking-wider text-[rgb(var(--color-hare))] shrink-0">
+        <span className="text-[11px] font-black uppercase tracking-wider text-[rgb(var(--color-hare))] shrink-0">
           {items.length} sounds
         </span>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
         {items.map((item) => {
           const isSelected = selectedSound.id === item.id;
           const isPlaying = activeId === item.id;
@@ -316,7 +316,7 @@ export default function SoundsPage() {
               type="button"
               onClick={() => playSound(item)}
               aria-label={`Play Spanish sound ${item.symbol}, example ${item.exampleWord}`}
-              className={`group relative rounded-2xl border-2 border-b-4 px-3.5 py-4 text-center transition-all cursor-pointer active:translate-y-0.5 active:border-b-2 ${
+              className={`group relative rounded-2xl border-2 border-b-4 px-3 py-3.5 text-center transition-all cursor-pointer active:translate-y-0.5 active:border-b-2 ${
                 isPlaying || isSelected
                   ? "border-[rgb(var(--color-sky-border))] border-b-[rgb(var(--color-macaw))] bg-[rgb(var(--color-iguana))]"
                   : "border-[rgb(var(--color-swan))] border-b-[rgb(var(--color-locked-lip))] bg-[rgb(var(--color-snow))] hover:bg-[rgb(var(--color-polar))]"
@@ -329,20 +329,20 @@ export default function SoundsPage() {
                     : "text-[rgb(var(--color-hare))] group-hover:text-[rgb(var(--color-macaw))]"
                 }`}
               >
-                <Volume2 className="w-4 h-4" />
+                <Volume2 className="w-3.5 h-3.5" />
               </span>
 
-              <p className="text-[26px] font-black text-[rgb(var(--color-black-text))] leading-none mb-1.5">
+              <p className="text-[22px] font-black text-[rgb(var(--color-black-text))] leading-none mb-1">
                 {item.symbol}
               </p>
-              <p className="text-[12px] font-extrabold text-[rgb(var(--color-macaw))] mb-1">
+              <p className="text-[11px] font-extrabold text-[rgb(var(--color-macaw))] mb-0.5">
                 {item.ipa}
               </p>
-              <p className="text-[13px] font-bold text-[rgb(var(--color-wolf))] truncate mb-3">
+              <p className="text-[12px] font-bold text-[rgb(var(--color-wolf))] truncate mb-2.5">
                 {item.exampleWord}
               </p>
 
-              <div className="h-2 rounded-full bg-[rgb(var(--color-swan))] overflow-hidden">
+              <div className="h-1.5 rounded-full bg-[rgb(var(--color-swan))] overflow-hidden">
                 <div
                   className="h-full rounded-full bg-[#FFC700] transition-all duration-300"
                   style={{ width: `${Math.round((level / 3) * 100)}%` }}
@@ -356,14 +356,14 @@ export default function SoundsPage() {
   );
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {/* Header matching Duolingo's Sounds page */}
       <header className="text-center sm:text-left flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-[26px] sm:text-[30px] font-black text-[rgb(var(--color-black-text))] leading-tight">
+          <h1 className="text-[22px] sm:text-[24px] font-black text-[rgb(var(--color-black-text))] leading-tight">
             Let&apos;s learn Spanish sounds!
           </h1>
-          <p className="text-[15.5px] font-semibold text-[rgb(var(--color-wolf))] mt-1">
+          <p className="text-[13.5px] font-semibold text-[rgb(var(--color-wolf))] mt-1">
             Tap any sound tile below to listen to native Spanish pronunciation.
           </p>
         </div>
@@ -372,7 +372,7 @@ export default function SoundsPage() {
           type="button"
           onClick={() => setSlowMode((v) => !v)}
           aria-pressed={slowMode}
-          className={`shrink-0 self-center sm:self-auto px-4 h-11 rounded-2xl border-2 border-b-4 font-extrabold text-[13px] uppercase tracking-wider transition-colors cursor-pointer ${
+          className={`shrink-0 self-center sm:self-auto px-3.5 h-10 rounded-xl border-2 border-b-4 font-extrabold text-[12px] uppercase tracking-wider transition-colors cursor-pointer ${
             slowMode
               ? "bg-[rgb(var(--color-iguana))] border-[rgb(var(--color-sky-border))] border-b-[rgb(var(--color-macaw))] text-[rgb(var(--color-macaw))]"
               : "bg-[rgb(var(--color-snow))] border-[rgb(var(--color-swan))] border-b-[rgb(var(--color-locked-lip))] text-[rgb(var(--color-wolf))] hover:bg-[rgb(var(--color-polar))]"
