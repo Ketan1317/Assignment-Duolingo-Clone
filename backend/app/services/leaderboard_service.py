@@ -16,6 +16,7 @@ from app.core.constants import (
 from app.models.user import User
 from app.repositories.leaderboard_repo import LeaderboardRepository
 from app.schemas.gamification import LeaderboardEntry, LeaderboardResponse
+from app.schemas.user import parse_avatar_config
 
 
 class LeaderboardService:
@@ -89,6 +90,7 @@ class LeaderboardService:
                     username=member.username,
                     display_name=member.display_name,
                     avatar_color=member.avatar_color,
+                    avatar_config=parse_avatar_config(member.avatar_config_json),
                     weekly_xp=rolling_xp,
                     current_streak=member.current_streak,
                     is_current_user=(member.id == current_user.id),

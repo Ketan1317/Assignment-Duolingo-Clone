@@ -1,12 +1,15 @@
 import { z } from "zod";
 
 import {
+  AvatarConfigSchema,
   DevClockShiftRequestSchema,
   HeartRefillRequestSchema,
   HeartRefillResponseSchema,
   UserSettingsUpdateSchema,
   UserSummarySchema,
 } from "./schemas";
+
+export type AvatarConfig = z.infer<typeof AvatarConfigSchema>;
 
 export type DailyGoalOption = 10 | 20 | 30 | 50;
 export type UserSummary = z.infer<typeof UserSummarySchema>;

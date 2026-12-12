@@ -95,7 +95,7 @@ export function TopStatsBar({
   const todayDayIdx = new Date().getDay();
 
   return (
-    <div className="flex items-center justify-between gap-0 sm:gap-2 w-full relative flex-nowrap whitespace-nowrap px-1">
+    <div className="relative flex min-h-11 w-full flex-nowrap items-center justify-between gap-1 whitespace-nowrap">
       {/* 1. Course Flag Trigger + Hover Popover */}
       <div
         className="relative"
@@ -105,14 +105,14 @@ export function TopStatsBar({
         <button
           type="button"
           onClick={() => setActivePopover((p) => (p === "course" ? null : "course"))}
-          className={`flex items-center gap-2 px-1.5 py-1.5 rounded-xl transition-colors cursor-pointer ${
+          className={`flex min-h-10 cursor-pointer items-center rounded-xl px-1.5 transition-colors ${
             activePopover === "course"
               ? "bg-[rgb(var(--color-polar))]"
               : "hover:bg-[rgb(var(--color-polar))]"
           }`}
           aria-label="My Courses"
         >
-          <SpanishFlagIcon className="w-9 h-[26px]" />
+          <SpanishFlagIcon className="h-7 w-9 shrink-0" />
         </button>
 
         <AnimatePresence>
@@ -124,7 +124,7 @@ export function TopStatsBar({
               transition={{ duration: 0.12 }}
               onMouseEnter={() => openPopover("course")}
               onMouseLeave={scheduleClose}
-              className="absolute left-0 top-full mt-3 w-[280px] max-w-[calc(100vw-2rem)] rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] shadow-2xl z-50 overflow-visible"
+              className="absolute left-0 top-full mt-3 w-[280px] max-w-[calc(100vw-2rem)] rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] whitespace-normal shadow-2xl z-50 overflow-visible"
             >
               <div className="absolute -top-2 left-5 w-3.5 h-3.5 rotate-45 bg-[rgb(var(--color-snow))] border-l-2 border-t-2 border-[rgb(var(--color-swan))]" />
               <div className="px-4 py-3 border-b-2 border-[rgb(var(--color-swan))]">
@@ -182,19 +182,15 @@ export function TopStatsBar({
         <button
           type="button"
           onClick={() => setActivePopover((p) => (p === "streak" ? null : "streak"))}
-          className={`flex items-center gap-1 px-1 py-1.5 rounded-xl transition-colors cursor-pointer ${
+          className={`flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl px-1.5 transition-colors ${
             activePopover === "streak"
               ? "bg-[rgb(var(--color-polar))]"
               : "hover:bg-[rgb(var(--color-polar))]"
           }`}
-          aria-label="Streak details"
+          aria-label={`Streak details, ${streak} days`}
+          aria-expanded={activePopover === "streak"}
         >
-          <motion.div
-            animate={streak > 0 ? { scale: [1, 1.07, 1] } : {}}
-            transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
-          >
-            <StreakFlameIcon active={streak > 0} className="w-6 h-6" />
-          </motion.div>
+          <StreakFlameIcon active={streak > 0} className="size-7 shrink-0" />
           <span
             className={`font-extrabold text-[15px] ${
               streak > 0 ? "text-[rgb(var(--color-fox))]" : "text-[rgb(var(--color-hare))]"
@@ -213,7 +209,7 @@ export function TopStatsBar({
               transition={{ duration: 0.12 }}
               onMouseEnter={() => openPopover("streak")}
               onMouseLeave={scheduleClose}
-              className="absolute -left-24 sm:-left-16 top-full mt-3 w-[336px] max-w-[calc(100vw-2rem)] rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-4 shadow-2xl z-50 space-y-4"
+              className="fixed left-1/2 top-14 z-50 w-[336px] max-w-[calc(100vw-2rem)] -translate-x-1/2 space-y-4 rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-4 whitespace-normal shadow-2xl sm:absolute sm:-left-16 sm:top-full sm:mt-3 sm:translate-x-0"
             >
               <div className="hidden sm:block absolute -top-2 left-[84px] w-3.5 h-3.5 rotate-45 bg-[rgb(var(--color-snow))] border-l-2 border-t-2 border-[rgb(var(--color-swan))]" />
 
@@ -227,6 +223,10 @@ export function TopStatsBar({
                     {streak > 0
                       ? "Do a lesson today to keep your streak alive!"
                       : "Do a lesson today to start a new streak!"}
+                  </p>
+                  <p className="mt-2 flex items-center gap-1.5 text-sm font-black text-[rgb(var(--color-black-text))]">
+                    <LightningBoltIcon className="size-5 shrink-0" />
+                    {user?.total_xp ?? 0} total XP
                   </p>
                 </div>
                 <StreakFlameIcon active={streak > 0} className="w-12 h-14 shrink-0" />
@@ -303,14 +303,6 @@ export function TopStatsBar({
         </AnimatePresence>
       </div>
 
-      <div
-        className="flex items-center gap-1 px-1 py-1.5 text-[14px] font-extrabold text-[rgb(var(--color-bee))] tabular-nums"
-        title={`Total XP: ${user?.total_xp ?? 0}`}
-      >
-        <LightningBoltIcon className="h-5 w-5 shrink-0" />
-        <span>{user?.total_xp ?? 0}</span>
-      </div>
-
       {/* 3. Gems Trigger + Hover Popover */}
       <div
         className="relative"
@@ -320,14 +312,15 @@ export function TopStatsBar({
         <button
           type="button"
           onClick={() => setActivePopover((p) => (p === "gems" ? null : "gems"))}
-          className={`flex items-center gap-1 px-1 py-1.5 rounded-xl transition-colors cursor-pointer ${
+          className={`flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl px-1.5 transition-colors ${
             activePopover === "gems"
               ? "bg-[rgb(var(--color-polar))]"
               : "hover:bg-[rgb(var(--color-polar))]"
           }`}
-          aria-label="Gems"
+          aria-label={`Gems, ${user?.gems ?? 0}`}
+          aria-expanded={activePopover === "gems"}
         >
-          <GemIcon className="w-6 h-6" />
+          <GemIcon className="size-7 shrink-0" />
           <span className="font-extrabold text-[15px] text-[rgb(var(--color-macaw))]">
             {user?.gems ?? 0}
           </span>
@@ -342,7 +335,7 @@ export function TopStatsBar({
               transition={{ duration: 0.12 }}
               onMouseEnter={() => openPopover("gems")}
               onMouseLeave={scheduleClose}
-              className="absolute -right-14 sm:-right-12 top-full mt-3 w-[300px] max-w-[calc(100vw-2rem)] rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-5 shadow-2xl z-50 flex items-center gap-4"
+              className="fixed left-1/2 top-14 z-50 flex w-[300px] max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-4 rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-5 whitespace-normal shadow-2xl sm:absolute sm:-right-12 sm:top-full sm:left-auto sm:mt-3 sm:translate-x-0"
             >
               <div className="hidden sm:block absolute -top-2 right-[72px] w-3.5 h-3.5 rotate-45 bg-[rgb(var(--color-snow))] border-l-2 border-t-2 border-[rgb(var(--color-swan))]" />
               <GemChestIcon className="w-16 h-16 shrink-0" />
@@ -373,14 +366,15 @@ export function TopStatsBar({
         <button
           type="button"
           onClick={() => setActivePopover((p) => (p === "hearts" ? null : "hearts"))}
-          className={`flex items-center gap-1 px-1 py-1.5 rounded-xl transition-colors cursor-pointer ${
+          className={`flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl px-1.5 transition-colors ${
             activePopover === "hearts"
               ? "bg-[rgb(var(--color-polar))]"
               : "hover:bg-[rgb(var(--color-polar))]"
           }`}
-          aria-label="Hearts"
+          aria-label={`Hearts, ${hearts} of ${maxHearts}`}
+          aria-expanded={activePopover === "hearts"}
         >
-          <HeartIcon filled={hearts > 0} className="w-6 h-6" />
+          <HeartIcon filled={hearts > 0} className="size-7 shrink-0" />
           <span className="font-extrabold text-[15px] text-[rgb(var(--color-cardinal))]">
             {hearts}
           </span>
@@ -395,7 +389,7 @@ export function TopStatsBar({
               transition={{ duration: 0.12 }}
               onMouseEnter={() => openPopover("hearts")}
               onMouseLeave={scheduleClose}
-              className="absolute right-0 top-full mt-3 w-[330px] max-w-[calc(100vw-2rem)] rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-5 shadow-2xl z-50 text-center"
+              className="fixed left-1/2 top-14 z-50 w-[330px] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-5 text-center whitespace-normal shadow-2xl sm:absolute sm:right-0 sm:top-full sm:left-auto sm:mt-3 sm:translate-x-0"
             >
               <div className="absolute -top-2 right-6 w-3.5 h-3.5 rotate-45 bg-[rgb(var(--color-snow))] border-l-2 border-t-2 border-[rgb(var(--color-swan))]" />
 

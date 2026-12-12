@@ -1,13 +1,14 @@
 import { apiRequest } from "@/lib/api-client";
 
 import {
+  AvatarConfigSchema,
   DevClockShiftRequestSchema,
   HeartRefillRequestSchema,
   HeartRefillResponseSchema,
   UserSettingsUpdateSchema,
   UserSummarySchema,
 } from "./schemas";
-import type { HeartRefillResponse, UserSettingsUpdate, UserSummary } from "./types";
+import type { AvatarConfig, HeartRefillResponse, UserSettingsUpdate, UserSummary } from "./types";
 
 export const gamificationApi = {
   getMe: (): Promise<UserSummary> =>
@@ -23,6 +24,15 @@ export const gamificationApi = {
       method: "PATCH",
       body: payload,
       inputSchema: UserSettingsUpdateSchema,
+      outputSchema: UserSummarySchema,
+    }),
+
+  updateAvatar: (payload: AvatarConfig): Promise<UserSummary> =>
+    apiRequest({
+      path: "/api/me/avatar",
+      method: "PATCH",
+      body: payload,
+      inputSchema: AvatarConfigSchema,
       outputSchema: UserSummarySchema,
     }),
 

@@ -7,6 +7,7 @@ import React, { useEffect } from "react";
 import { ArtworkIcon } from "@/components/icons/ArtworkIcon";
 import { LightningBoltIcon, TreasureChestIcon } from "@/components/icons/DuoIcons";
 import { MonthlyChallengesCard } from "@/components/quests/MonthlyChallengesCard";
+import { MascotLoader } from "@/components/ui/MascotLoader";
 import { LoadError } from "@/components/ui/LoadError";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { useMeQuery } from "@/features/gamification/hooks";
@@ -25,7 +26,7 @@ export default function QuestsPage() {
   if (isError) return <LoadError label="your quests" retry={() => void refetch()} />;
 
   if (isLoading || !me) {
-    return <div className="h-64 rounded-2xl bg-[rgb(var(--color-swan))] animate-pulse" />;
+    return <MascotLoader label="Loading quests…" />;
   }
 
   const dailyPct = Math.min(100, Math.round((me.daily_xp_earned / me.daily_xp_goal) * 100));

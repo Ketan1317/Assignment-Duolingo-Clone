@@ -16,8 +16,8 @@ const fredoka = Fredoka({
 });
 
 export const metadata: Metadata = {
-  title: "Duolingo — Learn Spanish with playful lessons",
-  description: "Interactive language learning path, lesson player, and gamification experience.",
+  title: "Learn Spanish — Lessons and Learning Path",
+  description: "Practice Spanish with short lessons, a guided learning path, and tracked progress.",
 };
 
 export const viewport: Viewport = { viewportFit: "cover" };

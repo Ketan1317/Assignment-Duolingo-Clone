@@ -168,7 +168,7 @@ def test_full_lesson_completion_idempotency_and_unlock(client, db_session):
     assert c1["total_xp"] == 360
     assert c1["daily_goal_met"] is True
     assert c1["streak_incremented"] is True
-    assert c1["new_streak"] == 6
+    assert c1["new_streak"] == 4
     assert c1["unlocked_lesson_id"] == 4
 
     # Duplicate completion NEVER awards double XP
@@ -259,7 +259,7 @@ def test_duplicate_wrong_answer_idempotency_and_out_of_hearts(client, db_session
 
 def test_dev_clock_streak_advancement_and_gap_reset(client, db_session):
     me1 = client.get("/api/me").json()
-    assert me1["current_streak"] == 5
+    assert me1["current_streak"] == 3
 
     # Shift +2 days via /api/dev/clock -> creates a 2-day gap -> streak resets to 1 on completion
     shifted = client.post("/api/dev/clock", json={"offset_days": 2})

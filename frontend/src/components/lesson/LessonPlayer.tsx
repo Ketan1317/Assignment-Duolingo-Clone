@@ -26,6 +26,7 @@ import {
 import { OutOfHeartsModal } from "@/components/modals/OutOfHeartsModal";
 import { LessonReviewModal } from "@/components/lesson/LessonReviewModal";
 import { Button } from "@/components/ui/Button";
+import { MascotLoader } from "@/components/ui/MascotLoader";
 import { Modal } from "@/components/ui/Modal";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { useMeQuery } from "@/features/gamification/hooks";
@@ -434,16 +435,7 @@ export function LessonPlayer({
   }, [handleCheck, handleContinue, state.currentAnswer, state.phase, state.quitConfirmOpen]);
 
   if (state.phase === "loading") {
-    return (
-      <div className="min-h-dvh flex flex-col items-center justify-center gap-4 bg-[rgb(var(--color-snow))]">
-        <motion.div animate={{ y: [0, -10, 0] }} transition={{ duration: 0.9, repeat: Infinity }}>
-          <DuoMascot mood="happy" size={110} />
-        </motion.div>
-        <p className="font-black text-sm uppercase tracking-widest text-[rgb(var(--color-wolf))]">
-          Loading lesson...
-        </p>
-      </div>
-    );
+    return <MascotLoader label="Loading lesson…" fullScreen tip="After a lesson, write down a few Spanish phrases from memory." />;
   }
 
   if (state.initError) {

@@ -6,6 +6,7 @@ import Link from "next/link";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import { UnitSection } from "@/components/path/UnitSection";
+import { MascotLoader } from "@/components/ui/MascotLoader";
 import { LoadError } from "@/components/ui/LoadError";
 import { useMeQuery } from "@/features/gamification/hooks";
 import { useLearningPathQuery } from "@/features/path/hooks";
@@ -127,16 +128,7 @@ export default function LearnPage() {
   };
 
   if (isLoading) {
-    return (
-      <div className="space-y-6 animate-pulse">
-        <div className="h-20 rounded-2xl bg-[rgb(var(--color-swan))]" />
-        <div className="flex flex-col items-center gap-6 py-4">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="w-[70px] h-[65px] rounded-full bg-[rgb(var(--color-swan))]" />
-          ))}
-        </div>
-      </div>
-    );
+    return <MascotLoader label="Loading your learning path…" />;
   }
 
   if (isError || !path) return <LoadError label="your Spanish path" retry={() => void refetch()} />;

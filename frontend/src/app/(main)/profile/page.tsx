@@ -7,11 +7,13 @@ import React from "react";
 import {
   LeagueShieldIcon,
   LightningBoltIcon,
-  ProfileAvatarSilhouette,
   SpanishFlagIcon,
   StreakFlameIcon,
 } from "@/components/icons/DuoIcons";
+import { AvatarCharacter } from "@/components/avatar/AvatarCharacter";
+import { DEFAULT_AVATAR_CONFIG } from "@/components/avatar/avatarOptions";
 import { ProfileFamilyCard } from "@/components/profile/ProfileFamilyCard";
+import { MascotLoader } from "@/components/ui/MascotLoader";
 import { LoadError } from "@/components/ui/LoadError";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { useProfileQuery } from "@/features/profile/hooks";
@@ -29,10 +31,11 @@ export default function ProfilePage() {
   if (isError) return <LoadError label="your profile" retry={() => void refetch()} />;
 
   if (isLoading || !data) {
-    return <div className="h-80 rounded-2xl bg-[rgb(var(--color-swan))] animate-pulse" />;
+    return <MascotLoader label="Loading your profile…" />;
   }
 
   const { user, joined_on, lessons_completed, total_lessons, weekly_history, achievements } = data;
+  const avatarConfig = user.avatar_config ?? DEFAULT_AVATAR_CONFIG;
   const joinedMonth = joined_on
     ? new Date(`${joined_on}T00:00:00Z`).toLocaleDateString("en-US", {
         month: "long",
@@ -45,15 +48,22 @@ export default function ProfilePage() {
   return (
     <div className="space-y-8">
       <header>
-        <div className="relative isolate flex min-h-48 items-end justify-center overflow-hidden rounded-2xl bg-[rgb(var(--color-polar))] sm:min-h-60">
+        <div
+          className="relative isolate flex min-h-48 items-end justify-center overflow-hidden rounded-2xl bg-[rgb(var(--color-polar))] sm:min-h-60"
+          style={{ backgroundColor: avatarConfig.background_color }}
+        >
           <div
             aria-hidden="true"
             className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_bottom,rgb(var(--color-macaw)/0.16),transparent_70%)]"
           />
-          <ProfileAvatarSilhouette className="h-44 w-44 -mb-3 sm:h-56 sm:w-56" />
+          <AvatarCharacter
+            config={avatarConfig}
+            transparentBg
+            className="h-44 w-44 -mb-3 sm:h-56 sm:w-56"
+          />
           <Link
-            href="/settings?tab=profile"
-            aria-label="Open profile settings"
+            href="/settings/avatar"
+            aria-label="Edit avatar"
             className="absolute top-3 right-3 grid size-11 place-items-center rounded-xl border-2 border-b-4 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] text-[rgb(var(--color-black-text))] hover:bg-[rgb(var(--color-polar))] active:translate-y-px sm:top-4 sm:right-4"
           >
             <Pencil aria-hidden="true" className="size-5" />

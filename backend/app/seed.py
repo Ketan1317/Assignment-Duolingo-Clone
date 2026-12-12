@@ -1090,7 +1090,7 @@ def seed_database(db: Session) -> bool:
 
     clock = SystemClock()
     now = clock.now_utc()
-    # Default learner: Alex Rivera (4/5 hearts, 5-day streak ending yesterday, 45/50 XP today)
+    # Default learner: Alex Rivera (4/5 hearts, 3-day streak ending yesterday, 45/50 XP today)
     alex = User(
         username="alex_learns",
         display_name="Alex Rivera",
@@ -1100,7 +1100,7 @@ def seed_database(db: Session) -> bool:
         total_xp=340,
         weekly_xp=145,
         daily_xp_goal=50,
-        current_streak=5,
+        current_streak=3,
         longest_streak=12,
         hearts=4,
         max_hearts=5,

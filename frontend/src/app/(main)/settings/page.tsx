@@ -169,6 +169,21 @@ function SettingsContent() {
           </p>
         </div>
 
+        <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] p-5 flex items-center justify-between gap-4">
+          <div className="space-y-1">
+            <p className="font-black text-base text-[rgb(var(--color-black-text))]">Avatar</p>
+            <p className="text-xs font-semibold text-[rgb(var(--color-wolf))]">
+              Customize your skin tone, hair, expression, glasses, headwear, clothing, and background.
+            </p>
+          </div>
+          <Link
+            href="/settings/avatar"
+            className="shrink-0 inline-flex items-center justify-center px-4 py-2.5 rounded-xl border-2 border-b-4 border-[rgb(var(--color-macaw-shadow))] bg-[rgb(var(--color-macaw))] text-white font-black text-xs uppercase tracking-wider hover:brightness-105 active:translate-y-[1px]"
+          >
+            Edit Avatar
+          </Link>
+        </div>
+
         {/* Daily XP Goal */}
         <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] p-5 space-y-3">
           <h2 className="font-extrabold text-base text-[rgb(var(--color-black-text))]">

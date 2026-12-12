@@ -173,6 +173,10 @@ export function RightRail({
   const pathname = usePathname();
   const { data: profile } = useProfileQuery();
 
+  if (pathname === "/settings/avatar") {
+    return null;
+  }
+
   const dailyEarned = user?.daily_xp_earned ?? 0;
   const dailyGoal = user?.daily_xp_goal ?? 50;
   const goalPct = Math.min(100, Math.round((dailyEarned / dailyGoal) * 100));

@@ -18,6 +18,9 @@ Work continued on the existing frontend refactor branch. The original setup inst
 
 The milestone lists below are the original roadmap. The table above records the actual verification state.
 
+### Public landing page
+
+The root route (`/`) presents an original overview of the lesson loop, learning path, learner progress, responsive experience, and timed practice. Its sticky header reveals a learning CTA after the hero actions leave view; the course carousel links Spanish to `/learn` and labels unsupported courses “Coming soon.” Original landing illustrations use subtle CSS movement that is disabled for reduced-motion preferences. The page identifies itself as an independent assignment, without Duolingo logos, mascots, or marketing copy. Lint, typecheck, Prettier, production build, and desktop/mobile browser checks passed for the latest landing-page changes.
 
 ### Bonus feature verification
 

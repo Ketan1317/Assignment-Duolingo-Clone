@@ -42,7 +42,7 @@ export function ProfileFamilyCard() {
           <p className="mt-3 text-sm font-bold text-[rgb(var(--color-wolf))]" aria-live="polite">
             {view === "Following"
               ? "Following other learners is coming soon."
-              : "Your followers will appear here when connections are available."}
+              : "Followers appear once connected."}
           </p>
         </div>
       </section>

@@ -78,6 +78,25 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+@keyframes landing-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+.landing-float,
+.landing-float-delay {
+  animation: landing-float 4s ease-in-out infinite;
+}
+
+.landing-float-delay {
+  animation-delay: -2s;
+}
+
 .duo-btn-3d {
   display: inline-flex;
   align-items: center;
@@ -110,6 +129,11 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .landing-float,
+  .landing-float-delay {
+    animation: none;
+  }
+
   .duo-btn-3d,
   .duo-card-tactile {
     transition: none;

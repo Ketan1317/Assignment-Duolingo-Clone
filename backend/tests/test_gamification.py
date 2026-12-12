@@ -202,3 +202,44 @@ def test_league_rollover_promotes_once_and_excludes_prior_week_xp(client, db_ses
     assert first["entries"][0]["weekly_xp"] == 0
     assert client.get("/api/leaderboard").json() == first
     assert client.get("/api/me").json()["weekly_xp"] == 0
+
+
+def test_avatar_update_persistence_and_validation(client):
+    initial = client.get("/api/me")
+    assert initial.status_code == 200
+    assert initial.json()["avatar_config"] is None
+
+    payload = {
+        "skin_tone": "#8B5138",
+        "body": "broad",
+        "eye_color": "#1899D5",
+        "expression": "grin",
+        "hair_color": "#1E1E24",
+        "hairstyle": "curly_tuft" if False else "tuft",
+        "glasses_color": "#1859B8",
+        "glasses": "thick_square",
+        "facial_hair_color": "#1E1E24",
+        "facial_hair": "mustache",
+        "headwear_color": "#58CC02",
+        "headwear": "duo_cap",
+        "clothing_color": "#CE82FF",
+        "background_color": "#D44D89",
+    }
+    res = client.patch("/api/me/avatar", json=payload)
+    assert res.status_code == 200
+    assert res.json()["avatar_config"] == payload
+
+    profile_res = client.get("/api/profile")
+    assert profile_res.status_code == 200
+    assert profile_res.json()["user"]["avatar_config"] == payload
+
+    board_res = client.get("/api/leaderboard")
+    assert board_res.status_code == 200
+    me_entry = next(entry for entry in board_res.json()["entries"] if entry["is_current_user"])
+    assert me_entry["avatar_config"] == payload
+
+    bad_color = client.patch("/api/me/avatar", json={**payload, "skin_tone": "not-hex"})
+    assert bad_color.status_code == 422
+
+    bad_style = client.patch("/api/me/avatar", json={**payload, "headwear": "crown_hack"})
+    assert bad_style.status_code == 422

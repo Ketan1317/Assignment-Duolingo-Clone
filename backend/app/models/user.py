@@ -9,6 +9,7 @@ from sqlalchemy import (
     Index,
     Integer,
     String,
+    Text,
     UniqueConstraint,
     func,
 )
@@ -36,6 +37,7 @@ class User(Base):
     username: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
     display_name: Mapped[str] = mapped_column(String(100), nullable=False)
     avatar_color: Mapped[str] = mapped_column(String(16), nullable=False, default="#1CB0F6")
+    avatar_config_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_default_learner: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     active_course_id: Mapped[int | None] = mapped_column(ForeignKey("courses.id"), nullable=True)
 

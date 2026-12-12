@@ -27,6 +27,9 @@ A full-stack functional clone of the **Duolingo** web application built with **N
 - **Persistent SQLite Gamification:** Total XP, weekly XP, configurable Daily XP Goals (`10/20/30/50`), timezone-aware streaks, longest streak, 5-Heart system with 30-minute lazy regeneration, Practice Refill, Timed XP Blitz (`60s` challenge), mocked Gems (`250`), and 6 server-evaluated Achievements.
 - **Dedicated Pages:** `/learn`, `/practice` (Practice Hub), `/leaderboard` (Silver League with Promotion/Demotion zones), `/quests`, `/shop` (Heart refill + Super Duolingo / Streak Freeze placeholders), `/profile` (7-day XP chart + Achievements), and `/settings` (Daily Goal, Sound, Dark Mode toggle, Streak Day Simulator, and placeholders).
 
+### Public Landing Page (`/`)
+The root route is an original, responsive introduction to the learning demo. It uses custom illustrations and subtle reduced-motion-aware movement, links learners to `/learn`, and marks the single seeded Spanish course as available while other course options are clearly labeled “Coming soon.” The site is an independent educational assignment and is not affiliated with Duolingo; it does not use Duolingo logos, mascots, or marketing copy.
+
 ---
 
 ## 2. Technology Stack
@@ -236,7 +239,7 @@ npm run typecheck && npm test && npm run format:check && npm run lint && npm run
 
 Local production-mode checks covered migrations, seeding, CORS, clock restrictions and SQLite restart persistence. Chrome completed lesson 3 at 1440, 768 and 375 CSS pixels. Docker Engine was unavailable and hosted checks remain pending. This is a shared demo. Any visitor can mutate the default learner. CORS controls browser access and does not authenticate requests.
 
-- **Default Learner Session:** Assumes a single pre-seeded learner (**Alex Rivera**: `340 XP`, `5-day streak`, `45/50 Daily XP`, `4/5 Hearts`, `250 Gems`) per the assignment's simplified authentication allowance.
+- **Default Learner Session:** Assumes a single pre-seeded learner (**Alex Rivera**: `340 XP`, `3-day streak`, `45/50 Daily XP`, `4/5 Hearts`, `250 Gems`) per the assignment's simplified authentication allowance.
 - **Mocked / Placeholder Features:** Streak Freeze, Super Duolingo purchases, Friends Quests, and non-Spanish courses are intentionally presented as `"Coming Soon"` / mocked placeholders. Speaking exercises require `DEEPGRAM_API_KEY` configured in `backend/.env` (kept strictly server-side; learners without mic access can use `"Can't speak now"` to skip cleanly).
 - **Speech Guardrails & Confetti:** Speaking uploads enforce `256B`–`2MB` audio payloads, a `10s` recording cap, `12s` Deepgram timeout, and `15` transcriptions per attempt (`HTTP 429` if exceeded); active course language selects the Deepgram language (`es` for Spanish). Celebrations use `canvas-confetti` with mobile scaling (`0.6x`), `prefers-reduced-motion` suppression, and `sessionStorage` deduplication so page refreshes do not replay bursts.
 - **Audio:** Sound effects are synthesized cleanly via Web Audio API, and Spanish pronunciation uses the browser's `window.speechSynthesis` (`es-ES`) where available with silent fallback.

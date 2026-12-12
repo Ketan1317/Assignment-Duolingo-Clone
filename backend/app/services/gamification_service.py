@@ -12,7 +12,7 @@ from app.repositories.course_repo import CourseRepository
 from app.repositories.gamification_repo import GamificationRepository
 from app.repositories.user_repo import UserRepository
 from app.schemas.gamification import DailyHistoryPoint, ProfileResponse
-from app.schemas.user import UserSettingsUpdate, UserSummary
+from app.schemas.user import AvatarConfig, UserSettingsUpdate, UserSummary, parse_avatar_config
 from app.services.achievement_service import AchievementService
 from app.services.hearts_service import HeartsService
 from app.services.streak_service import StreakService
@@ -76,6 +76,7 @@ class GamificationService:
             username=user.username,
             display_name=user.display_name,
             avatar_color=user.avatar_color,
+            avatar_config=parse_avatar_config(user.avatar_config_json),
             total_xp=user.total_xp,
             weekly_xp=self.weekly_xp(user),
             daily_xp_goal=user.daily_xp_goal,
@@ -108,6 +109,13 @@ class GamificationService:
         if daily:
             daily.goal_met = daily.xp_earned >= user.daily_xp_goal
 
+        self._db.commit()
+        self._user_repo.refresh(user)
+        return self.get_summary(user, commit_if_changed=False)
+
+    def update_avatar(self, user: User, payload: AvatarConfig) -> UserSummary:
+        """Persist validated custom character avatar configuration for the learner."""
+        user.avatar_config_json = payload.model_dump_json()
         self._db.commit()
         self._user_repo.refresh(user)
         return self.get_summary(user, commit_if_changed=False)
