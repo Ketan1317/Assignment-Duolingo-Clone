@@ -7,6 +7,7 @@ import {
   GemIcon,
   HeartIcon,
   RainbowHeartIcon,
+  ShopPowerUpTimerIcon,
   StreakFreezeIcon,
   SuperDuoMascot,
 } from "@/components/icons/DuoIcons";
@@ -158,33 +159,67 @@ export default function ShopPage() {
       <section>
         <h2 className="text-xl font-black text-[rgb(var(--color-black-text))] mb-3">Power-Ups</h2>
 
-        <div className="border-t-2 border-[rgb(var(--color-swan))] py-5 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <StreakFreezeIcon className="w-14 h-14 shrink-0" />
-            <div>
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <h3 className="font-black text-base text-[rgb(var(--color-black-text))]">
-                  Streak Freeze
-                </h3>
-                <span className="px-2 py-0.5 rounded-md bg-[rgb(var(--color-polar))] border border-[rgb(var(--color-swan))] text-[10px] font-black uppercase text-[rgb(var(--color-wolf))]">
-                  0 / 2 EQUIPPED
-                </span>
+        <div className="border-t-2 border-[rgb(var(--color-swan))] divide-y-2 divide-[rgb(var(--color-swan))]">
+          <div className="py-5 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <StreakFreezeIcon className="w-14 h-14 shrink-0" />
+              <div>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <h3 className="font-black text-base text-[rgb(var(--color-black-text))]">
+                    Streak Freeze
+                  </h3>
+                  <span className="px-2 py-0.5 rounded-md bg-[rgb(var(--color-polar))] border border-[rgb(var(--color-swan))] text-[10px] font-black uppercase text-[rgb(var(--color-wolf))]">
+                    0 / 2 EQUIPPED
+                  </span>
+                </div>
+                <p className="text-sm font-semibold text-[rgb(var(--color-wolf))] mt-0.5">
+                  Allows your streak to remain in place for one full day of inactivity (Coming
+                  Soon).
+                </p>
               </div>
-              <p className="text-sm font-semibold text-[rgb(var(--color-wolf))] mt-0.5">
-                Allows your streak to remain in place for one full day of inactivity (Coming Soon).
-              </p>
             </div>
+
+            <button
+              type="button"
+              onClick={() => pushToast("Streak Freeze is a Coming Soon placeholder.", "blue")}
+              className="shrink-0 h-11 px-4 rounded-xl border-2 border-[rgb(var(--color-swan))] hover:bg-[rgb(var(--color-polar))] text-[rgb(var(--color-wolf))] font-black text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer"
+            >
+              <span>GET FOR:</span>
+              <GemIcon className="w-4 h-4" />
+              <span>200</span>
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => pushToast("Streak Freeze is a Coming Soon placeholder.", "blue")}
-            className="shrink-0 h-11 px-4 rounded-xl border-2 border-[rgb(var(--color-swan))] hover:bg-[rgb(var(--color-polar))] text-[rgb(var(--color-wolf))] font-black text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer"
-          >
-            <span>GET FOR:</span>
-            <GemIcon className="w-4 h-4" />
-            <span>200</span>
-          </button>
+          <div className="py-5 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <ShopPowerUpTimerIcon className="w-14 h-14 shrink-0" />
+              <div>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <h3 className="font-black text-base text-[rgb(var(--color-black-text))]">
+                    Timer Boost
+                  </h3>
+                  <span className="px-2 py-0.5 rounded-md bg-[rgb(var(--color-polar))] border border-[rgb(var(--color-swan))] text-[10px] font-black uppercase text-[rgb(var(--color-wolf))]">
+                    TIMED BLITZ
+                  </span>
+                </div>
+                <p className="text-sm font-semibold text-[rgb(var(--color-wolf))] mt-0.5">
+                  Add extra seconds during Timed XP Blitz speed challenges (Coming Soon).
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                pushToast("Timer Boost purchases are a Coming Soon placeholder.", "blue")
+              }
+              className="shrink-0 h-11 px-4 rounded-xl border-2 border-[rgb(var(--color-swan))] hover:bg-[rgb(var(--color-polar))] text-[rgb(var(--color-wolf))] font-black text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer"
+            >
+              <span>GET FOR:</span>
+              <GemIcon className="w-4 h-4" />
+              <span>100</span>
+            </button>
+          </div>
         </div>
       </section>
     </div>

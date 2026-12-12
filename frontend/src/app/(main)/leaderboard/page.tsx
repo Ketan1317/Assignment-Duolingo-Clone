@@ -5,7 +5,7 @@ import { LoadError } from "@/components/ui/LoadError";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import React from "react";
 
-import { LeagueShieldIcon, StreakFlameIcon } from "@/components/icons/DuoIcons";
+import { LeaderboardShieldsTrio, StreakFlameIcon } from "@/components/icons/DuoIcons";
 import { useLeaderboardQuery } from "@/features/leaderboard/hooks";
 
 export default function LeaderboardPage() {
@@ -29,15 +29,8 @@ export default function LeaderboardPage() {
   return (
     <div className="space-y-6">
       <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-polar))] p-6 text-center">
-        <div className="flex justify-center items-center gap-4 mb-3">
-          <LeagueShieldIcon color="#D97706" accent="#F59E0B" className="w-10 h-11 opacity-60" />
-          <LeagueShieldIcon color="#94A3B8" accent="#CBD5E1" className="w-14 h-16 drop-shadow-sm" />
-          <LeagueShieldIcon
-            color="#FFC700"
-            accent="#FDE047"
-            locked
-            className="w-10 h-11 opacity-65"
-          />
+        <div className="flex justify-center mb-2">
+          <LeaderboardShieldsTrio className="w-60 h-36" />
         </div>
         <h1 className="text-2xl font-black text-[rgb(var(--color-black-text))]">
           {data.league_name}
