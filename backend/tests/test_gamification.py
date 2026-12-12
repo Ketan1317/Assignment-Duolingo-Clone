@@ -1,6 +1,11 @@
 from datetime import date, datetime, timedelta
 
+from app.core.clock import OffsetClock
 from app.core.config import settings
+from app.core.dependencies import get_clock
+from app.main import app
+from app.models.gamification import DailyActivity
+from app.models.user import User
 from app.repositories.leaderboard_repo import LeaderboardRepository
 from app.services.hearts_service import regenerate_hearts_pure
 from app.services.lesson_service import xp_for_attempt
@@ -145,3 +150,31 @@ def test_cors_allows_any_localhost_dev_port(client):
     )
     assert resp.status_code == 200
     assert resp.headers.get("access-control-allow-origin") == "http://localhost:3001"
+
+
+def test_league_rollover_promotes_once_and_excludes_prior_week_xp(client, db_session):
+    from sqlalchemy import select
+
+    app.dependency_overrides[get_clock] = lambda: OffsetClock(base_utc=datetime(2030, 1, 6, 12))
+    assert client.get("/api/leaderboard").json()["resets_in_days"] == 7
+    learner = db_session.scalar(select(User).where(User.is_default_learner))
+    assert learner is not None
+    db_session.add(
+        DailyActivity(
+            user_id=learner.id,
+            activity_date=date(2030, 1, 7),
+            xp_earned=100,
+            lessons_completed=1,
+            best_accuracy=100,
+            goal_met=True,
+        )
+    )
+    db_session.commit()
+
+    app.dependency_overrides[get_clock] = lambda: OffsetClock(base_utc=datetime(2030, 1, 13, 12))
+    first = client.get("/api/leaderboard").json()
+    assert first["league_name"] == "Gold League"
+    assert first["current_user_rank"] == 1
+    assert first["entries"][0]["weekly_xp"] == 0
+    assert client.get("/api/leaderboard").json() == first
+    assert client.get("/api/me").json()["weekly_xp"] == 0

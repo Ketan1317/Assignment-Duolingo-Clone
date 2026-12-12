@@ -23,19 +23,9 @@ import { useLessonMutations } from "@/features/lesson/hooks";
 import { createInitialLessonState, lessonReducer } from "@/features/lesson/lessonReducer";
 import type { Exercise } from "@/features/lesson/types";
 import { ApiError } from "@/lib/api-error";
+import { triggerCelebration } from "@/lib/confetti";
 import { playCelebrationFanfare, playCorrectChime, playWrongTone } from "@/lib/sound";
 import { useUiStore } from "@/stores/uiStore";
-
-const CONFETTI_PIECES = [
-  { x: -160, y: -95, color: "rgb(var(--color-owl))", rotate: 35 },
-  { x: -105, y: -135, color: "rgb(var(--color-bee))", rotate: -45 },
-  { x: -50, y: -115, color: "rgb(var(--color-macaw))", rotate: 70 },
-  { x: 50, y: -120, color: "rgb(var(--color-cardinal))", rotate: -65 },
-  { x: 110, y: -130, color: "rgb(var(--color-beetle))", rotate: 45 },
-  { x: 165, y: -90, color: "rgb(var(--color-fox))", rotate: -35 },
-  { x: -130, y: -35, color: "rgb(var(--color-macaw))", rotate: 20 },
-  { x: 135, y: -35, color: "rgb(var(--color-owl))", rotate: -25 },
-];
 
 function AnimatedXpCounter({ target }: { target: number }) {
   const [display, setDisplay] = useState(0);
@@ -56,10 +46,12 @@ export function LessonPlayer({
   mode,
   lessonId,
   timed = false,
+  legendary = false,
 }: {
   mode: "standard" | "practice";
   lessonId?: number;
   timed?: boolean;
+  legendary?: boolean;
 }) {
   const router = useRouter();
   const pushToast = useUiStore((s) => s.pushToast);
@@ -74,7 +66,8 @@ export function LessonPlayer({
       ? timed
         ? "duo_active_timed_practice_session"
         : "duo_active_practice_session"
-      : `duo_active_lesson_${lessonId}`;
+      : `duo_active_lesson_${lessonId}${legendary ? "_legendary" : ""}`;
+  const deadlineRef = useRef<number | null>(null);
   const queueStorageKey = `${storageKey}_queue`;
 
   const [state, dispatch] = useReducer(lessonReducer, timed, createInitialLessonState);
@@ -108,6 +101,10 @@ export function LessonPlayer({
                 return;
               }
               if (remaining.length > 0) {
+                deadlineRef.current =
+                  resumed.time_limit_seconds == null
+                    ? null
+                    : performance.now() + resumed.time_limit_seconds * 1000;
                 let orderedRemaining = remaining;
                 try {
                   const savedOrder = JSON.parse(
@@ -129,6 +126,7 @@ export function LessonPlayer({
                   payload: {
                     sessionId: resumed.session_id,
                     lessonTitle: resumed.lesson_title,
+                    lessonType: resumed.lesson_type,
 
                     queue: orderedRemaining,
                     totalUnique: resumed.exercises.length,
@@ -153,8 +151,12 @@ export function LessonPlayer({
         const started =
           mode === "practice"
             ? await lessonApi.startPractice(timed)
-            : await lessonApi.startLesson(lessonId!);
+            : await lessonApi.startLesson(lessonId!, legendary);
 
+        deadlineRef.current =
+          started.time_limit_seconds == null
+            ? null
+            : performance.now() + started.time_limit_seconds * 1000;
         sessionStorage.setItem(storageKey, started.session_id);
         sessionStorage.setItem(queueStorageKey, JSON.stringify(started.exercises.map((e) => e.id)));
 
@@ -163,6 +165,7 @@ export function LessonPlayer({
           payload: {
             sessionId: started.session_id,
             lessonTitle: started.lesson_title,
+            lessonType: started.lesson_type,
 
             queue: started.exercises,
             totalUnique: started.exercises.length,
@@ -188,7 +191,7 @@ export function LessonPlayer({
     }
 
     void init();
-  }, [finishAttempt, lessonId, mode, queueStorageKey, storageKey, timed]);
+  }, [finishAttempt, legendary, lessonId, mode, queueStorageKey, storageKey, timed]);
 
   useEffect(() => {
     if (
@@ -201,8 +204,11 @@ export function LessonPlayer({
       return;
     }
     const id = setInterval(() => {
-      dispatch({ type: "TICK_TIMER" });
-    }, 1000);
+      if (deadlineRef.current !== null) {
+        const seconds = Math.max(0, Math.ceil((deadlineRef.current - performance.now()) / 1000));
+        dispatch({ type: "TICK_TIMER", seconds });
+      }
+    }, 200);
     return () => clearInterval(id);
   }, [state.phase, state.timeExpired, timed]);
 
@@ -326,6 +332,63 @@ export function LessonPlayer({
     dispatch({ type: "SKIP_EXERCISE" });
   }, [currentExercise, queueStorageKey, state.phase, state.queue]);
 
+  const handleSkipSpeaking = useCallback(async () => {
+    if (state.phase !== "answering" || !currentExercise || !state.sessionId) return;
+    try {
+      await lessonApi.skipSpeaking(state.sessionId, currentExercise.id);
+      const nextQueue = state.queue.filter((ex) => ex.id !== currentExercise.id);
+      sessionStorage.setItem(queueStorageKey, JSON.stringify(nextQueue.map((e) => e.id)));
+      attemptKeyRef.current = null;
+      dispatch({ type: "SKIP_SPEAKING_SUCCESS", exerciseId: currentExercise.id });
+      pushToast("Speaking exercise skipped for now.", "blue");
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : "Could not skip speaking right now", "red");
+    }
+  }, [currentExercise, pushToast, queueStorageKey, state.phase, state.queue, state.sessionId]);
+
+  useEffect(() => {
+    if (state.phase !== "finished" || !state.completion) return;
+    const comp = state.completion;
+    const timers: Array<ReturnType<typeof setTimeout>> = [];
+
+    if (state.lessonType === "legendary") {
+      triggerCelebration("legendaryComplete", `legendary-${comp.session_id}`);
+    } else if (comp.accuracy_percent === 100) {
+      triggerCelebration("perfectScore", `perfect-${comp.session_id}`);
+    } else {
+      triggerCelebration("lessonComplete", `lesson-${comp.session_id}`);
+    }
+
+    if (comp.newly_unlocked_achievements.length > 0) {
+      timers.push(
+        setTimeout(() => {
+          triggerCelebration(
+            "achievementUnlock",
+            `ach-${comp.session_id}-${comp.newly_unlocked_achievements.join(",")}`,
+          );
+        }, 380),
+      );
+    }
+    if (comp.streak_incremented) {
+      timers.push(
+        setTimeout(() => {
+          triggerCelebration("streakMilestone", `streak-${comp.session_id}-${comp.new_streak}`);
+        }, 560),
+      );
+    }
+    if (comp.daily_goal_met) {
+      timers.push(
+        setTimeout(() => {
+          triggerCelebration("dailyGoalComplete", `daily-${comp.session_id}`);
+        }, 720),
+      );
+    }
+
+    return () => {
+      timers.forEach((id) => clearTimeout(id));
+    };
+  }, [state.phase, state.completion, state.lessonType]);
+
   useEffect(() => {
     if (state.quitConfirmOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -350,7 +413,7 @@ export function LessonPlayer({
 
   if (state.phase === "loading") {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-[rgb(var(--color-snow))]">
+      <div className="min-h-dvh flex flex-col items-center justify-center gap-4 bg-[rgb(var(--color-snow))]">
         <motion.div animate={{ y: [0, -10, 0] }} transition={{ duration: 0.9, repeat: Infinity }}>
           <DuoMascot mood="happy" size={110} />
         </motion.div>
@@ -363,7 +426,7 @@ export function LessonPlayer({
 
   if (state.initError) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6 bg-[rgb(var(--color-snow))]">
+      <div className="min-h-dvh flex items-center justify-center p-6 bg-[rgb(var(--color-snow))]">
         <div className="max-w-md w-full rounded-3xl border-2 border-[rgb(var(--color-swan))] p-8 text-center">
           <DuoMascot mood="sad" size={88} className="mx-auto mb-3" />
           <h2 className="text-xl font-black mb-2">Could not open lesson</h2>
@@ -378,9 +441,26 @@ export function LessonPlayer({
     );
   }
 
+  if (state.phase === "legendary_failed") {
+    return (
+      <main className="min-h-dvh grid place-items-center p-6">
+        <div className="max-w-sm space-y-4 text-center">
+          <h1 className="text-2xl font-black">Legendary challenge ended</h1>
+          <p>A Legendary run requires every answer to be correct. Your hearts are safe.</p>
+          <Button fullWidth variant="blue" onClick={() => window.location.reload()}>
+            Try again
+          </Button>
+          <Button fullWidth variant="outline" onClick={() => router.push("/learn")}>
+            Back to path
+          </Button>
+        </div>
+      </main>
+    );
+  }
+
   if (state.timeExpired && state.phase !== "finished") {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6 bg-[rgb(var(--color-snow))]">
+      <div className="min-h-dvh flex items-center justify-center p-6 bg-[rgb(var(--color-snow))]">
         <div className="max-w-md w-full rounded-3xl border-2 border-[rgb(var(--color-swan))] p-8 text-center">
           <DuoMascot mood="sad" size={88} className="mx-auto mb-3" />
           <h2 className="text-2xl font-black mb-2">Time&apos;s up!</h2>
@@ -426,22 +506,9 @@ export function LessonPlayer({
           : "NICE!";
 
     return (
-      <div className="min-h-screen flex flex-col justify-between bg-[rgb(var(--color-snow))] overflow-hidden">
+      <div className="min-h-dvh flex flex-col justify-between bg-[rgb(var(--color-snow))] overflow-hidden">
         <div className="flex-1 flex items-center justify-center px-4 py-10">
           <div className="max-w-xl w-full text-center relative">
-            <div className="pointer-events-none absolute inset-x-0 top-12 flex justify-center">
-              {CONFETTI_PIECES.map((p, idx) => (
-                <motion.span
-                  key={idx}
-                  initial={{ opacity: 1, x: 0, y: 0, scale: 0.4, rotate: 0 }}
-                  animate={{ opacity: 0, x: p.x, y: p.y, scale: 1.15, rotate: p.rotate }}
-                  transition={{ duration: 1.2, ease: "easeOut" }}
-                  className="absolute w-3.5 h-3.5 rounded-sm"
-                  style={{ backgroundColor: p.color }}
-                />
-              ))}
-            </div>
-
             <motion.div
               initial={{ scale: 0.72, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
@@ -576,7 +643,7 @@ export function LessonPlayer({
   }
 
   return (
-    <div className="min-h-screen flex flex-col justify-between bg-[rgb(var(--color-snow))]">
+    <div className="min-h-dvh flex flex-col justify-between bg-[rgb(var(--color-snow))]">
       <header className="max-w-[1000px] w-full mx-auto px-4 sm:px-8 pt-6 pb-3 flex items-center gap-4">
         <button
           type="button"
@@ -616,7 +683,13 @@ export function LessonPlayer({
                 }`}
               >
                 <Clock className="w-3.5 h-3.5" />
-                <span>{state.secondsLeft}s</span>
+                <motion.span
+                  key={state.secondsLeft}
+                  initial={{ opacity: 0.65 }}
+                  animate={{ opacity: 1 }}
+                >
+                  {state.secondsLeft}s
+                </motion.span>
               </span>
             )}
             <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#EBF8FF] text-[#1899D6] font-extrabold text-xs uppercase tracking-wider">
@@ -684,9 +757,11 @@ export function LessonPlayer({
                   )}
                   <ExerciseRegistry
                     exercise={currentExercise}
+                    sessionId={state.sessionId}
                     value={state.currentAnswer}
                     onChange={(answer) => dispatch({ type: "SET_ANSWER", answer })}
                     onSubmitShortcut={() => void handleCheck()}
+                    onSkipSpeaking={() => void handleSkipSpeaking()}
                     disabled={state.quitConfirmOpen || state.phase !== "answering"}
                     soundEnabled={soundEnabled}
                     isPreviousMistake={state.mistakeExerciseIds.includes(currentExercise.id)}
@@ -859,10 +934,16 @@ export function LessonPlayer({
           </Button>
           <button
             type="button"
-            onClick={() => {
+            onClick={async () => {
+              try {
+                if (state.sessionId) await lessonApi.abandonAttempt(state.sessionId);
+              } catch (error) {
+                pushToast(error instanceof Error ? error.message : "Could not end session.", "red");
+                return;
+              }
               sessionStorage.removeItem(storageKey);
               sessionStorage.removeItem(queueStorageKey);
-              router.push("/learn");
+              router.push(mode === "practice" ? "/practice" : "/learn");
             }}
             className="py-2 font-extrabold text-sm uppercase tracking-wider text-[rgb(var(--color-cardinal))] hover:underline cursor-pointer"
           >

@@ -17,6 +17,7 @@ from app.schemas.lesson import (
     SeedMatchPairsExercise,
     SeedMultipleChoiceExercise,
     SeedMultipleChoiceOption,
+    SeedSpeakingExercise,
     SeedTypeAnswerExercise,
     SeedWordBankExercise,
 )
@@ -136,6 +137,71 @@ def _ta(
         hint_text=hint,
         accepted_answers_json=json.dumps(accepted),
     )
+
+
+def _sp(
+    lesson_id: int,
+    order: int,
+    prompt: str,
+    accepted: list[str],
+    hint: str,
+) -> Exercise:
+    return Exercise(
+        lesson_id=lesson_id,
+        order_index=order,
+        exercise_type="speaking",
+        prompt_instruction="Speak this sentence",
+        prompt_text=prompt,
+        prompt_audio_text=prompt,
+        hint_text=hint,
+        accepted_answers_json=json.dumps(accepted),
+    )
+
+
+SPEAKING_BY_LESSON_GLOBAL: dict[int, tuple[str, list[str], str]] = {
+    1: ("Buenos días", ["Buenos días", "Buenos dias"], "Good morning"),
+    3: (
+        "Un café, por favor",
+        ["Un café, por favor", "Un cafe por favor", "Por favor un café"],
+        "A coffee, please",
+    ),
+    5: ("Tengo dos hermanos", ["Tengo dos hermanos", "Tengo 2 hermanos"], "I have two siblings"),
+    8: ("La cuenta, por favor", ["La cuenta, por favor", "La cuenta por favor"], "The check, please"),
+    10: ("¿Dónde está el museo?", ["¿Dónde está el museo?", "Donde esta el museo"], "Where is the museum?"),
+}
+
+
+def _ensure_speaking_exercises(db: Session) -> None:
+    """Idempotently attach speaking exercises across curriculum lessons without resetting progress."""
+    lessons = list(
+        db.scalars(select(Lesson).where(Lesson.global_order.in_(list(SPEAKING_BY_LESSON_GLOBAL)))).all()
+    )
+    added = False
+    for lesson in lessons:
+        has_speaking = db.scalar(
+            select(Exercise.id).where(Exercise.lesson_id == lesson.id, Exercise.exercise_type == "speaking")
+        )
+        if has_speaking is not None:
+            continue
+        spec = SPEAKING_BY_LESSON_GLOBAL[lesson.global_order]
+        prompt, accepted, hint = spec
+        _SEED_EXERCISE_ADAPTER.validate_python(
+            SeedSpeakingExercise(
+                type="speaking",
+                instruction="Speak this sentence",
+                prompt=prompt,
+                audio=prompt,
+                hint=hint,
+                accepted=accepted,
+            )
+        )
+        max_order = (
+            db.scalar(select(func.max(Exercise.order_index)).where(Exercise.lesson_id == lesson.id)) or 0
+        )
+        db.add(_sp(lesson.id, int(max_order) + 1, prompt, accepted, hint))
+        added = True
+    if added:
+        db.commit()
 
 
 # 12 lessons × 5 exercises = 60 original Spanish exercises covering all 5 types
@@ -862,6 +928,7 @@ def seed_database(db: Session) -> bool:
     """Idempotently seed Spanish curriculum, default learner, rivals, and achievements."""
     existing_courses = db.scalar(select(func.count(Course.id))) or 0
     if existing_courses > 0:
+        _ensure_speaking_exercises(db)
         return False
 
     course = Course(
@@ -1131,6 +1198,7 @@ def seed_database(db: Session) -> bool:
         )
 
     db.commit()
+    _ensure_speaking_exercises(db)
     return True
 
 

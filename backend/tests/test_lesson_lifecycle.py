@@ -4,9 +4,11 @@ from datetime import datetime, timedelta
 import pytest
 
 from app.core.clock import OffsetClock
-from app.core.dependencies import get_clock
+from app.core.constants import SPEECH_MAX_TRANSCRIPTIONS_PER_ATTEMPT
+from app.core.dependencies import get_clock, get_speech_transcriber
 from app.main import app
 from app.models.course import Exercise
+from app.services.speech_service import SpeechTranscriptionResult
 
 
 def _solve_payload(db_session, ex_dict):
@@ -34,6 +36,8 @@ def _solve_payload(db_session, ex_dict):
         }
     if etype == "type_answer":
         return {"type": "type_answer", "text": json.loads(ex.accepted_answers_json)[0]}
+    if etype == "speaking":
+        return {"type": "speaking", "transcript": json.loads(ex.accepted_answers_json)[0]}
     raise AssertionError(f"Unknown type {etype}")
 
 
@@ -290,3 +294,135 @@ def test_timed_bonus_and_replay(client, db_session, late):
     assert result["xp_earned"] == 25
     app.dependency_overrides[get_clock] = lambda: OffsetClock(delta=timedelta(minutes=2))
     assert client.post(path + "/complete").json()["total_xp"] == result["total_xp"]
+
+
+def test_deepgram_speech_transcription_limits_and_skip(client):
+    class FakeTranscriber:
+        def __init__(self) -> None:
+            self.calls: list[tuple[str, str, str]] = []
+
+        def transcribe(self, audio_bytes: bytes, content_type: str, model: str, language: str):
+            self.calls.append((content_type, model, language))
+            return SpeechTranscriptionResult(
+                transcript="Un café, por favor.",
+                confidence=0.98,
+                language=language,
+                model=model,
+            )
+
+    fake = FakeTranscriber()
+    app.dependency_overrides[get_speech_transcriber] = lambda: fake
+
+    lesson = client.post("/api/lessons/3/attempts").json()
+    session_id = lesson["session_id"]
+    speaking_ex = next(ex for ex in lesson["exercises"] if ex["exercise_type"] == "speaking")
+
+    # Reject empty audio cleanly
+    empty_resp = client.post(
+        f"/api/attempts/{session_id}/speech/transcribe",
+        data={"exercise_id": str(speaking_ex["id"])},
+        files={"audio": ("clip.webm", b"tiny", "audio/webm")},
+    )
+    assert empty_resp.status_code == 422
+    assert empty_resp.json()["error"]["code"] == "SPEECH_EMPTY_AUDIO"
+
+    # Valid audio uses Spanish nova-2 and returns transcript
+    valid_audio = b"webm-audio-data-" * 40
+    ok_resp = client.post(
+        f"/api/attempts/{session_id}/speech/transcribe",
+        data={"exercise_id": str(speaking_ex["id"])},
+        files={"audio": ("clip.webm", valid_audio, "audio/webm;codecs=opus")},
+    )
+    assert ok_resp.status_code == 200
+    body = ok_resp.json()
+    assert body["transcript"] == "Un café, por favor."
+    assert body["language"] == "es"
+    assert body["model"] == "nova-2"
+    assert body["remaining_attempts"] == SPEECH_MAX_TRANSCRIPTIONS_PER_ATTEMPT - 1
+    assert fake.calls[0] == ("audio/webm", "nova-2", "es")
+
+    # Enforce per-attempt transcription cap cleanly
+    for _ in range(SPEECH_MAX_TRANSCRIPTIONS_PER_ATTEMPT - 1):
+        r = client.post(
+            f"/api/attempts/{session_id}/speech/transcribe",
+            data={"exercise_id": str(speaking_ex["id"])},
+            files={"audio": ("clip.webm", valid_audio, "audio/webm")},
+        )
+        assert r.status_code == 200
+
+    capped = client.post(
+        f"/api/attempts/{session_id}/speech/transcribe",
+        data={"exercise_id": str(speaking_ex["id"])},
+        files={"audio": ("clip.webm", valid_audio, "audio/webm")},
+    )
+    assert capped.status_code == 429
+    assert capped.json()["error"]["code"] == "SPEECH_RATE_LIMIT"
+
+    # Can't speak now drops speaking exercise cleanly so learner isn't blocked
+    skip_resp = client.post(f"/api/attempts/{session_id}/speaking/{speaking_ex['id']}/skip")
+    assert skip_resp.status_code == 200
+    assert skip_resp.json()["skipped"] is True
+
+    resumed = client.get(f"/api/attempts/{session_id}").json()
+    assert all(ex["id"] != speaking_ex["id"] for ex in resumed["exercises"])
+
+
+def test_legendary_skill_requires_completion_and_awards_once(client, db_session):
+    assert client.post("/api/lessons/3/attempts?legendary=true").status_code == 403
+
+    def start():
+        response = client.post("/api/lessons/1/attempts?legendary=true")
+        assert response.status_code == 200
+        return response.json()
+
+    first = start()
+    spare = start()
+    assert first["lesson_type"] == "legendary"
+    for attempt in (first, spare):
+        path = f"/api/attempts/{attempt['session_id']}"
+        for exercise in attempt["exercises"]:
+            assert exercise["hint_text"] is None
+            response = client.post(
+                path + "/answers",
+                json={
+                    "exercise_id": exercise["id"],
+                    "answer": _solve_payload(db_session, exercise),
+                    "idempotency_key": f"legendary-{exercise['id']}",
+                },
+            )
+            assert response.json()["is_correct"]
+        completion = client.post(path + "/complete")
+        if attempt is first:
+            assert completion.json()["xp_earned"] == 40
+            assert client.post(path + "/complete").json()["total_xp"] == completion.json()["total_xp"]
+        else:
+            assert completion.status_code == 409
+    assert client.post("/api/lessons/1/attempts?legendary=true").status_code == 409
+
+
+def test_abandoned_timed_attempt_cannot_complete(client):
+    start = client.post("/api/practice/attempts?timed=true").json()
+    path = f"/api/attempts/{start['session_id']}"
+    assert client.post(path + "/abandon").json() == {"abandoned": True}
+    assert client.post(path + "/abandon").status_code == 200
+    assert client.get(path).json()["status"] == "abandoned"
+    assert client.post(path + "/complete").status_code == 409
+
+
+def test_legendary_wrong_answer_ends_attempt_without_charging_heart(client, db_session):
+    start = client.post("/api/lessons/1/attempts?legendary=true").json()
+    exercise = next(row for row in start["exercises"] if row["exercise_type"] == "type_answer")
+    answer = _solve_payload(db_session, exercise)
+    answer["text"] = "intentionally completely unrelated"
+    path = f"/api/attempts/{start['session_id']}"
+    result = client.post(
+        path + "/answers",
+        json={
+            "exercise_id": exercise["id"],
+            "answer": answer,
+            "idempotency_key": "legendary-wrong-answer",
+        },
+    ).json()
+    assert result["session_status"] == "failed"
+    assert result["hearts_remaining"] == start["hearts"]
+    assert client.post(path + "/complete").status_code == 409

@@ -120,3 +120,12 @@ it("shows mistake review intro once unseen exercises finish and tracks mistake I
   expect(resumed.phase).toBe("answering");
   expect(resumed.reviewIntroShown).toBe(true);
 });
+
+it("skips missed timer ticks and expires against the local deadline", () => {
+  const initial = createInitialLessonState(true);
+  const afterSleep = lessonReducer(initial, { type: "TICK_TIMER", seconds: 14 });
+  expect(afterSleep.secondsLeft).toBe(14);
+  expect(lessonReducer(afterSleep, { type: "TICK_TIMER", seconds: 15 }).secondsLeft).toBe(14);
+  const expired = lessonReducer(afterSleep, { type: "TICK_TIMER", seconds: 0 });
+  expect(expired.timeExpired).toBe(true);
+});

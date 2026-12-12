@@ -1,6 +1,6 @@
 """Learner and per-lesson progression queries."""
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.models.course import Lesson, Skill, Unit
@@ -36,6 +36,19 @@ class UserRepository:
                 )
             ).all()
         )
+
+    def claim_legendary_completion(self, user_id: int, lesson_id: int) -> bool:
+        result = self._db.execute(
+            update(UserLessonProgress)
+            .where(
+                UserLessonProgress.user_id == user_id,
+                UserLessonProgress.lesson_id == lesson_id,
+                UserLessonProgress.status == "completed",
+                UserLessonProgress.crown_level < 2,
+            )
+            .values(crown_level=2)
+        )
+        return result.rowcount == 1
 
     def get_lesson_progress(self, user_id: int, lesson_id: int) -> UserLessonProgress | None:
         return self._db.scalar(

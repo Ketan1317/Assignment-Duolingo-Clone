@@ -37,20 +37,30 @@ export function LessonNode({
   const pushToast = useUiStore((s) => s.pushToast);
 
   const isCompleted = lesson.status === "completed";
+  const legendaryEarned = lesson.order_index === 1 && lesson.crown_level >= 2;
+  const legendaryAvailable = isCompleted && lesson.order_index === 1 && skillProgressPct === 100;
   const isAvailable = lesson.status === "available";
   const isLocked = lesson.status === "locked";
 
-  const bg = isCompleted ? "#FFC700" : isAvailable ? themeColor : "rgb(var(--color-swan))";
+  const bg = legendaryEarned
+    ? "#F3A916"
+    : isCompleted
+      ? "#FFC700"
+      : isAvailable
+        ? themeColor
+        : "rgb(var(--color-swan))";
   const lip = isCompleted ? "#E59800" : isAvailable ? shadowColor : "rgb(var(--color-locked-lip))";
   const iconColor = isLocked ? "rgb(var(--color-hare))" : "#FFFFFF";
 
-  const Icon = isCompleted
-    ? Check
-    : lesson.lesson_type === "legendary"
-      ? Trophy
-      : isLocked
-        ? Lock
-        : Star;
+  const Icon = legendaryEarned
+    ? Trophy
+    : isCompleted
+      ? Check
+      : lesson.lesson_type === "legendary"
+        ? Trophy
+        : isLocked
+          ? Lock
+          : Star;
 
   const radius = 44;
   const circumference = 2 * Math.PI * radius;
@@ -220,6 +230,16 @@ export function LessonNode({
                   ? "PRACTICE +10 XP"
                   : `START +${lesson.xp_reward} XP`}
             </button>
+            {legendaryAvailable && (
+              <button
+                type="button"
+                disabled={legendaryEarned}
+                className="mt-2 w-full rounded-xl bg-amber-300 py-2 font-black text-amber-950 disabled:opacity-80"
+                onClick={() => router.push(`/lesson/${lesson.id}?mode=legendary`)}
+              >
+                {legendaryEarned ? "Legendary earned" : "Legendary challenge +40 XP"}
+              </button>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

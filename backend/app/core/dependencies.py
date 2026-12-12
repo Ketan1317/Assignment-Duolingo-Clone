@@ -23,6 +23,7 @@ from app.services.hearts_service import HeartsService
 from app.services.leaderboard_service import LeaderboardService
 from app.services.lesson_service import LessonService
 from app.services.path_service import PathService
+from app.services.speech_service import DeepgramSpeechTranscriber, SpeechTranscriber
 from app.services.streak_service import StreakService
 
 
@@ -109,10 +110,16 @@ def get_path_service(
 
 
 def get_leaderboard_service(
+    db: Session = Depends(get_db),
     leaderboard_repo: LeaderboardRepository = Depends(get_leaderboard_repo),
     clock: Clock = Depends(get_clock),
 ) -> LeaderboardService:
-    return LeaderboardService(leaderboard_repo=leaderboard_repo, clock=clock)
+    return LeaderboardService(leaderboard_repo=leaderboard_repo, clock=clock, db=db)
+
+
+def get_speech_transcriber() -> SpeechTranscriber:
+    """Resolve the active speech-to-text backend provider cleanly for overrides in tests."""
+    return DeepgramSpeechTranscriber(api_key=settings.deepgram_api_key)
 
 
 def get_lesson_service(
@@ -125,6 +132,7 @@ def get_lesson_service(
     gamification_service: GamificationService = Depends(get_gamification_service),
     achievement_service: AchievementService = Depends(get_achievement_service),
     clock: Clock = Depends(get_clock),
+    speech_transcriber: SpeechTranscriber = Depends(get_speech_transcriber),
 ) -> LessonService:
     return LessonService(
         db=db,
@@ -136,4 +144,6 @@ def get_lesson_service(
         gamification_service=gamification_service,
         achievement_service=achievement_service,
         clock=clock,
+        speech_transcriber=speech_transcriber,
+        deepgram_model=settings.deepgram_model,
     )

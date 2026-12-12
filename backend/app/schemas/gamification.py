@@ -33,6 +33,7 @@ class LeaderboardResponse(BaseModel):
     league_name: str
     resets_in_days: int
     total_entries: int
+    current_user_rank: int | None = None
     limit: int
     offset: int
     entries: list[LeaderboardEntry]

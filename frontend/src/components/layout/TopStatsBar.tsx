@@ -94,7 +94,7 @@ export function TopStatsBar({
   const todayDayIdx = new Date().getDay();
 
   return (
-    <div className="flex items-center justify-between gap-2 w-full relative flex-nowrap whitespace-nowrap px-1">
+    <div className="flex items-center justify-between gap-0 sm:gap-2 w-full relative flex-nowrap whitespace-nowrap px-1">
       {/* 1. Course Flag Trigger + Hover Popover */}
       <div
         className="relative"
@@ -123,7 +123,7 @@ export function TopStatsBar({
               transition={{ duration: 0.12 }}
               onMouseEnter={() => openPopover("course")}
               onMouseLeave={scheduleClose}
-              className="absolute left-0 top-full mt-3 w-[280px] rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] shadow-2xl z-50 overflow-visible"
+              className="absolute left-0 top-full mt-3 w-[280px] max-w-[calc(100vw-2rem)] rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] shadow-2xl z-50 overflow-visible"
             >
               <div className="absolute -top-2 left-5 w-3.5 h-3.5 rotate-45 bg-[rgb(var(--color-snow))] border-l-2 border-t-2 border-[rgb(var(--color-swan))]" />
               <div className="px-4 py-3 border-b-2 border-[rgb(var(--color-swan))]">
@@ -212,7 +212,7 @@ export function TopStatsBar({
               transition={{ duration: 0.12 }}
               onMouseEnter={() => openPopover("streak")}
               onMouseLeave={scheduleClose}
-              className="absolute -left-24 sm:-left-16 top-full mt-3 w-[336px] rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-4 shadow-2xl z-50 space-y-4"
+              className="absolute -left-24 sm:-left-16 top-full mt-3 w-[336px] max-w-[calc(100vw-2rem)] rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-4 shadow-2xl z-50 space-y-4"
             >
               <div className="hidden sm:block absolute -top-2 left-[84px] w-3.5 h-3.5 rotate-45 bg-[rgb(var(--color-snow))] border-l-2 border-t-2 border-[rgb(var(--color-swan))]" />
 
@@ -341,7 +341,7 @@ export function TopStatsBar({
               transition={{ duration: 0.12 }}
               onMouseEnter={() => openPopover("gems")}
               onMouseLeave={scheduleClose}
-              className="absolute -right-14 sm:-right-12 top-full mt-3 w-[300px] rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-5 shadow-2xl z-50 flex items-center gap-4"
+              className="absolute -right-14 sm:-right-12 top-full mt-3 w-[300px] max-w-[calc(100vw-2rem)] rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-5 shadow-2xl z-50 flex items-center gap-4"
             >
               <div className="hidden sm:block absolute -top-2 right-[72px] w-3.5 h-3.5 rotate-45 bg-[rgb(var(--color-snow))] border-l-2 border-t-2 border-[rgb(var(--color-swan))]" />
               <GemChestIcon className="w-16 h-16 shrink-0" />
@@ -394,7 +394,7 @@ export function TopStatsBar({
               transition={{ duration: 0.12 }}
               onMouseEnter={() => openPopover("hearts")}
               onMouseLeave={scheduleClose}
-              className="absolute right-0 top-full mt-3 w-[330px] rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-5 shadow-2xl z-50 text-center"
+              className="absolute right-0 top-full mt-3 w-[330px] max-w-[calc(100vw-2rem)] rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-5 shadow-2xl z-50 text-center"
             >
               <div className="absolute -top-2 right-6 w-3.5 h-3.5 rotate-45 bg-[rgb(var(--color-snow))] border-l-2 border-t-2 border-[rgb(var(--color-swan))]" />
 

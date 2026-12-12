@@ -51,6 +51,25 @@ class AttemptRepository:
             .values(status="failed")
         )
 
+    def abandon_if_active(self, session_id: str) -> None:
+        self._db.execute(
+            update(LessonSession)
+            .where(LessonSession.id == session_id, LessonSession.status == "in_progress")
+            .values(status="abandoned")
+        )
+
+    def reserve_speech_request(self, session_id: str, limit: int) -> int | None:
+        return self._db.scalar(
+            update(LessonSession)
+            .where(
+                LessonSession.id == session_id,
+                LessonSession.status == "in_progress",
+                LessonSession.speech_requests_count < limit,
+            )
+            .values(speech_requests_count=LessonSession.speech_requests_count + 1)
+            .returning(LessonSession.speech_requests_count)
+        )
+
     def mark_completed_if_active(
         self,
         session_id: str,

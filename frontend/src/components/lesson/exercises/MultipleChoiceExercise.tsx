@@ -1,5 +1,7 @@
 "use client";
 
+import { PronunciationButtons } from "@/components/lesson/PronunciationButtons";
+
 import {
   ArrowLeft,
   ArrowRight,
@@ -30,14 +32,13 @@ import {
   Trees,
   User,
   Utensils,
-  Volume2,
   Wind,
   Clock,
 } from "lucide-react";
 import React, { useEffect } from "react";
 
 import { CompanionCharacter } from "@/components/icons/DuoIcons";
-import { playTilePop, speakSpanish } from "@/lib/sound";
+import { playTilePop } from "@/lib/sound";
 import type { AnswerPayload, Exercise } from "@/features/lesson/types";
 
 const ICON_MAP: Record<
@@ -131,14 +132,7 @@ export function MultipleChoiceExercise({
           <CompanionCharacter variant="zari" size={64} className="shrink-0" />
           <div className="inline-flex items-center gap-3 px-4 py-3 rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))]">
             {exercise.prompt_audio_text && (
-              <button
-                type="button"
-                onClick={() => speakSpanish(exercise.prompt_audio_text, soundEnabled)}
-                className="w-9 h-9 rounded-xl bg-[rgb(var(--color-macaw))] text-white flex items-center justify-center shrink-0 hover:brightness-105 cursor-pointer"
-                aria-label="Listen"
-              >
-                <Volume2 className="w-4 h-4" />
-              </button>
+              <PronunciationButtons text={exercise.prompt_audio_text} enabled={soundEnabled} />
             )}
             <span className="text-[17px] font-extrabold text-[rgb(var(--color-black-text))] decoration-dotted underline underline-offset-4 decoration-[rgb(var(--color-hare))]">
               {exercise.prompt_text}

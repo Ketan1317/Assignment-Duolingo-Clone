@@ -8,10 +8,12 @@ from app.schemas.lesson import (
     MatchPairItem,
     MatchPairsAnswerPayload,
     MultipleChoiceAnswerPayload,
+    SpeakingAnswerPayload,
     TypeAnswerPayload,
     WordBankAnswerPayload,
 )
 from app.services.exercise_checkers import evaluate_answer, normalize_text
+from app.services.speech_service import resolve_course_speech_params
 
 
 def test_shared_normalization_edge_cases():
@@ -103,3 +105,26 @@ def test_invalid_stored_answers_fail_before_grading(db_session):
     exercise.accepted_answers_json = '[["nested"]]'
     with pytest.raises(ValidationError):
         evaluate_answer(exercise, TypeAnswerPayload(type="type_answer", text="nested"))
+
+
+def test_speaking_checker_punctuation_accents_and_variations(db_session):
+    sp = db_session.scalar(select(Exercise).where(Exercise.exercise_type == "speaking").limit(1))
+    assert sp is not None
+    assert (
+        evaluate_answer(sp, SpeakingAnswerPayload(type="speaking", transcript="Buenos días.")).is_correct
+        is True
+    )
+    assert (
+        evaluate_answer(sp, SpeakingAnswerPayload(type="speaking", transcript="buenos dias")).is_correct
+        is True
+    )
+    assert (
+        evaluate_answer(sp, SpeakingAnswerPayload(type="speaking", transcript="gato negro")).is_correct
+        is False
+    )
+
+
+def test_course_speech_model_and_language_mapping():
+    assert resolve_course_speech_params("es", "Spanish") == ("nova-2", "es")
+    assert resolve_course_speech_params("fr", "French") == ("nova-2", "fr")
+    assert resolve_course_speech_params(None, None) == ("nova-2", "es")

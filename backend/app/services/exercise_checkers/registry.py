@@ -7,6 +7,7 @@ from app.services.exercise_checkers.base import ExerciseChecker, ValidationResul
 from app.services.exercise_checkers.fill_in_blank import FillInBlankChecker
 from app.services.exercise_checkers.match_pairs import MatchPairsChecker
 from app.services.exercise_checkers.multiple_choice import MultipleChoiceChecker
+from app.services.exercise_checkers.speaking import SpeakingChecker
 from app.services.exercise_checkers.type_answer import TypeAnswerChecker
 from app.services.exercise_checkers.word_bank import WordBankChecker
 
@@ -16,6 +17,7 @@ CHECKER_REGISTRY: dict[str, ExerciseChecker] = {
     "match_pairs": MatchPairsChecker(),
     "fill_in_blank": FillInBlankChecker(),
     "type_answer": TypeAnswerChecker(),
+    "speaking": SpeakingChecker(),
 }
 
 
