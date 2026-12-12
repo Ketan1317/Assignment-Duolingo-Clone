@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
 import { Moon, Settings, Sun } from "lucide-react";
 import React, { useState } from "react";
 
 import { NavIcon } from "@/components/icons/DuoIcons";
 import { RightRail } from "@/components/layout/RightRail";
 import { TopStatsBar } from "@/components/layout/TopStatsBar";
-import { api } from "@/lib/api";
+import { useMeQuery } from "@/features/gamification/hooks";
+import { useLeaderboardQuery } from "@/features/leaderboard/hooks";
 import { useUiStore } from "@/stores/uiStore";
 
 const NAV_ITEMS: Array<{
@@ -29,8 +29,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const darkMode = useUiStore((s) => s.darkMode);
   const toggleDarkMode = useUiStore((s) => s.toggleDarkMode);
-  const { data: me } = useQuery({ queryKey: ["me"], queryFn: api.getMe });
-  const { data: leaderboard } = useQuery({ queryKey: ["leaderboard"], queryFn: api.getLeaderboard });
+  const { data: me } = useMeQuery();
+  const { data: leaderboard } = useLeaderboardQuery();
   const [moreOpen, setMoreOpen] = useState(false);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
 

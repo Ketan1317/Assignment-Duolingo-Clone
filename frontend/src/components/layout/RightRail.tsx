@@ -10,7 +10,8 @@ import {
   TreasureChestIcon,
 } from "@/components/icons/DuoIcons";
 import { TopStatsBar } from "@/components/layout/TopStatsBar";
-import type { LeaderboardResponse, UserSummary } from "@/types/api";
+import type { LeaderboardResponse } from "@/features/leaderboard/types";
+import type { UserSummary } from "@/features/gamification/types";
 
 export function RightRail({
   user,
@@ -83,7 +84,9 @@ export function RightRail({
       {/* 3. Daily Quests Card */}
       <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-5">
         <div className="flex items-center justify-between mb-3.5">
-          <h3 className="font-black text-[18px] text-[rgb(var(--color-black-text))]">Daily Quests</h3>
+          <h3 className="font-black text-[18px] text-[rgb(var(--color-black-text))]">
+            Daily Quests
+          </h3>
           <Link
             href="/quests"
             className="text-xs font-black uppercase tracking-wider text-[rgb(var(--color-macaw))] hover:underline"
@@ -112,7 +115,10 @@ export function RightRail({
                   {dailyEarned} / {dailyGoal}
                 </span>
               </div>
-              <TreasureChestIcon unlocked={dailyEarned >= dailyGoal} className="w-9 h-8 -ml-1.5 shrink-0 z-10" />
+              <TreasureChestIcon
+                unlocked={dailyEarned >= dailyGoal}
+                className="w-9 h-8 -ml-1.5 shrink-0 z-10"
+              />
             </div>
           </div>
         </div>
@@ -120,11 +126,21 @@ export function RightRail({
 
       {/* Subtle Footer Links */}
       <div className="flex flex-wrap justify-center gap-x-4 gap-y-1.5 px-4 pt-1 text-[11px] font-black uppercase tracking-wider text-[rgb(var(--color-hare))]">
-        <Link href="/profile" className="hover:text-[rgb(var(--color-wolf))]">Profile</Link>
-        <Link href="/practice" className="hover:text-[rgb(var(--color-wolf))]">Practice</Link>
-        <Link href="/quests" className="hover:text-[rgb(var(--color-wolf))]">Quests</Link>
-        <Link href="/shop" className="hover:text-[rgb(var(--color-wolf))]">Shop</Link>
-        <Link href="/settings" className="hover:text-[rgb(var(--color-wolf))]">Settings</Link>
+        <Link href="/profile" className="hover:text-[rgb(var(--color-wolf))]">
+          Profile
+        </Link>
+        <Link href="/practice" className="hover:text-[rgb(var(--color-wolf))]">
+          Practice
+        </Link>
+        <Link href="/quests" className="hover:text-[rgb(var(--color-wolf))]">
+          Quests
+        </Link>
+        <Link href="/shop" className="hover:text-[rgb(var(--color-wolf))]">
+          Shop
+        </Link>
+        <Link href="/settings" className="hover:text-[rgb(var(--color-wolf))]">
+          Settings
+        </Link>
       </div>
     </aside>
   );

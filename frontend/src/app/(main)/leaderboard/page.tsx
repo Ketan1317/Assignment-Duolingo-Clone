@@ -1,17 +1,17 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { LoadError } from "@/components/ui/LoadError";
+
 import { ArrowDown, ArrowUp } from "lucide-react";
 import React from "react";
 
 import { LeagueShieldIcon, StreakFlameIcon } from "@/components/icons/DuoIcons";
-import { api } from "@/lib/api";
+import { useLeaderboardQuery } from "@/features/leaderboard/hooks";
 
 export default function LeaderboardPage() {
-  const { data, isLoading } = useQuery({
-    queryKey: ["leaderboard"],
-    queryFn: api.getLeaderboard,
-  });
+  const { data, isLoading, isError, refetch } = useLeaderboardQuery();
+
+  if (isError) return <LoadError label="the leaderboard" retry={() => void refetch()} />;
 
   if (isLoading || !data) {
     return (
@@ -24,15 +24,24 @@ export default function LeaderboardPage() {
     );
   }
 
+  if (!data.entries.length) return <p role="status">No rankings yet this week.</p>;
+
   return (
     <div className="space-y-6">
       <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-polar))] p-6 text-center">
         <div className="flex justify-center items-center gap-4 mb-3">
           <LeagueShieldIcon color="#D97706" accent="#F59E0B" className="w-10 h-11 opacity-60" />
           <LeagueShieldIcon color="#94A3B8" accent="#CBD5E1" className="w-14 h-16 drop-shadow-sm" />
-          <LeagueShieldIcon color="#FFC700" accent="#FDE047" locked className="w-10 h-11 opacity-65" />
+          <LeagueShieldIcon
+            color="#FFC700"
+            accent="#FDE047"
+            locked
+            className="w-10 h-11 opacity-65"
+          />
         </div>
-        <h1 className="text-2xl font-black text-[rgb(var(--color-black-text))]">{data.league_name}</h1>
+        <h1 className="text-2xl font-black text-[rgb(var(--color-black-text))]">
+          {data.league_name}
+        </h1>
         <p className="text-sm font-bold text-[rgb(var(--color-wolf))] mt-1">
           Top 3 advance to Gold League • {data.resets_in_days} days remaining
         </p>
@@ -70,10 +79,10 @@ export default function LeaderboardPage() {
                       entry.rank === 1
                         ? "text-[#FFC700]"
                         : entry.rank === 2
-                        ? "text-[#94A3B8]"
-                        : entry.rank === 3
-                        ? "text-[#D97706]"
-                        : "text-[rgb(var(--color-wolf))]"
+                          ? "text-[#94A3B8]"
+                          : entry.rank === 3
+                            ? "text-[#D97706]"
+                            : "text-[rgb(var(--color-wolf))]"
                     }`}
                   >
                     {entry.rank}

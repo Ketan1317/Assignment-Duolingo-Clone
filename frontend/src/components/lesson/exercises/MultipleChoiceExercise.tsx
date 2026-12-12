@@ -37,9 +37,12 @@ import {
 import React, { useEffect } from "react";
 
 import { playTilePop, speakSpanish } from "@/lib/sound";
-import type { AnswerPayload, Exercise } from "@/types/api";
+import type { AnswerPayload, Exercise } from "@/features/lesson/types";
 
-const ICON_MAP: Record<string, { Icon: React.ComponentType<{ className?: string }>; bg: string; fg: string }> = {
+const ICON_MAP: Record<
+  string,
+  { Icon: React.ComponentType<{ className?: string }>; bg: string; fg: string }
+> = {
   wave: { Icon: Hand, bg: "#FEF3C7", fg: "#D97706" },
   door: { Icon: DoorOpen, bg: "#E0E7FF", fg: "#4F46E5" },
   droplet: { Icon: Droplets, bg: "#DBEAFE", fg: "#0284C7" },
@@ -95,7 +98,7 @@ export function MultipleChoiceExercise({
       const idx = Number(e.key) - 1;
       if (idx >= 0 && idx < exercise.options.length && !e.metaKey && !e.ctrlKey && !e.altKey) {
         playTilePop(soundEnabled);
-        onChange({ option_id: exercise.options[idx].id });
+        onChange({ type: "multiple_choice", option_id: exercise.options[idx].id });
       }
     };
     window.addEventListener("keydown", handleKey);
@@ -110,7 +113,9 @@ export function MultipleChoiceExercise({
             <span className="w-6 h-6 rounded-full bg-[#CE82FF] text-white flex items-center justify-center">
               <Sparkles className="w-3.5 h-3.5" />
             </span>
-            <span className="text-xs font-black uppercase tracking-wider text-[#CE82FF]">New Word</span>
+            <span className="text-xs font-black uppercase tracking-wider text-[#CE82FF]">
+              New Word
+            </span>
           </div>
         )}
         <h1 className="text-2xl sm:text-[28px] font-black text-[rgb(var(--color-black-text))] leading-tight mb-4">
@@ -144,7 +149,7 @@ export function MultipleChoiceExercise({
               disabled={disabled}
               onClick={() => {
                 playTilePop(soundEnabled);
-                onChange({ option_id: opt.id });
+                onChange({ type: "multiple_choice", option_id: opt.id });
               }}
               className={`flex items-center gap-3.5 px-4 py-4 rounded-2xl border-2 border-b-4 text-left transition-all cursor-pointer disabled:cursor-default ${
                 isSelected

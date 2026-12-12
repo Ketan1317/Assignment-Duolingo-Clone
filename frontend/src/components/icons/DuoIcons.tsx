@@ -50,8 +50,18 @@ export function DuoMascot({
       <circle cx="76" cy="49" r="16" fill="#89E219" />
       <circle cx="44" cy="49" r="12" fill="#FFFFFF" />
       <circle cx="76" cy="49" r="12" fill="#FFFFFF" />
-      <circle cx={mood === "thinking" ? "47" : "45"} cy={isSad ? "51" : "49"} r="6" fill="#3C3C3C" />
-      <circle cx={mood === "thinking" ? "79" : "75"} cy={isSad ? "51" : "49"} r="6" fill="#3C3C3C" />
+      <circle
+        cx={mood === "thinking" ? "47" : "45"}
+        cy={isSad ? "51" : "49"}
+        r="6"
+        fill="#3C3C3C"
+      />
+      <circle
+        cx={mood === "thinking" ? "79" : "75"}
+        cy={isSad ? "51" : "49"}
+        r="6"
+        fill="#3C3C3C"
+      />
       <circle cx="47" cy="46" r="2.2" fill="#FFFFFF" />
       <circle cx="77" cy="46" r="2.2" fill="#FFFFFF" />
       {isCelebrate && (
@@ -67,23 +77,52 @@ export function DuoMascot({
         </>
       )}
       <path d="M52 57 Q60 53 68 57 L62 67 Q60 70 58 67 Z" fill="#FF9600" />
-      {isCelebrate && <path d="M54 62 Q60 67 66 62" stroke="#D97706" strokeWidth="2.5" strokeLinecap="round" />}
+      {isCelebrate && (
+        <path d="M54 62 Q60 67 66 62" stroke="#D97706" strokeWidth="2.5" strokeLinecap="round" />
+      )}
       <rect x="40" y="99" width="14" height="8" rx="4" fill="#FF9600" />
       <rect x="66" y="99" width="14" height="8" rx="4" fill="#FF9600" />
     </svg>
   );
 }
 
-export function SuperDuoMascot({ size = 82, className = "" }: { size?: number; className?: string }) {
+export function SuperDuoMascot({
+  size = 82,
+  className = "",
+}: {
+  size?: number;
+  className?: string;
+}) {
   return (
-    <svg width={size} height={size} viewBox="0 0 120 120" fill="none" className={className} aria-hidden="true">
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 120 120"
+      fill="none"
+      className={className}
+      aria-hidden="true"
+    >
       <defs>
-        <linearGradient id="superBody" x1="20" y1="20" x2="100" y2="105" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id="superBody"
+          x1="20"
+          y1="20"
+          x2="100"
+          y2="105"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#38BDF8" />
           <stop offset="50%" stopColor="#4F46E5" />
           <stop offset="100%" stopColor="#D946EF" />
         </linearGradient>
-        <linearGradient id="superMask" x1="28" y1="35" x2="90" y2="68" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id="superMask"
+          x1="28"
+          y1="35"
+          x2="90"
+          y2="68"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#58CC02" />
           <stop offset="100%" stopColor="#22D3EE" />
         </linearGradient>
@@ -124,7 +163,14 @@ export function CompanionCharacter({
 }) {
   if (variant === "zari") {
     return (
-      <svg width={size} height={size} viewBox="0 0 120 120" fill="none" className={className} aria-hidden="true">
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 120 120"
+        fill="none"
+        className={className}
+        aria-hidden="true"
+      >
         <ellipse cx="60" cy="110" rx="30" ry="6" fill="rgba(0,0,0,0.12)" />
         <rect x="34" y="62" width="52" height="42" rx="22" fill="#FF6B9D" />
         <path d="M32 45 C32 25 46 16 60 16 C74 16 88 25 88 45 L88 68 L32 68 Z" fill="#CE82FF" />
@@ -138,7 +184,14 @@ export function CompanionCharacter({
     );
   }
   return (
-    <svg width={size} height={size} viewBox="0 0 120 120" fill="none" className={className} aria-hidden="true">
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 120 120"
+      fill="none"
+      className={className}
+      aria-hidden="true"
+    >
       <ellipse cx="60" cy="110" rx="30" ry="6" fill="rgba(0,0,0,0.12)" />
       <rect x="32" y="64" width="56" height="34" rx="17" fill="#FF8FA3" />
       <rect x="38" y="84" width="44" height="18" rx="9" fill="#00CD9C" />
@@ -158,24 +211,53 @@ export function SpanishFlagIcon({ className = "w-9 h-7" }: { className?: string 
     <svg viewBox="0 0 36 26" className={className} fill="none" aria-label="Spanish flag">
       <rect width="36" height="26" rx="5" fill="#AA151B" />
       <rect y="6.5" width="36" height="13" fill="#F1BF00" />
-      <rect x="0.75" y="0.75" width="34.5" height="24.5" rx="4.25" stroke="rgba(0,0,0,0.14)" strokeWidth="1.5" />
+      <rect
+        x="0.75"
+        y="0.75"
+        width="34.5"
+        height="24.5"
+        rx="4.25"
+        stroke="rgba(0,0,0,0.14)"
+        strokeWidth="1.5"
+      />
     </svg>
   );
 }
 
-export function HeartIcon({ filled = true, className = "w-6 h-6" }: { filled?: boolean; className?: string }) {
+export function HeartIcon({
+  filled = true,
+  className = "w-6 h-6",
+}: {
+  filled?: boolean;
+  className?: string;
+}) {
   return (
     <svg viewBox="0 0 28 26" className={className} fill="none" aria-hidden="true">
       <path
         d="M14 24.2C14 24.2 2.5 16.9 2.5 8.9C2.5 5 5.6 2 9.4 2C11.7 2 13.7 3.2 14 4.8C14.3 3.2 16.3 2 18.6 2C22.4 2 25.5 5 25.5 8.9C25.5 16.9 14 24.2 14 24.2Z"
         fill={filled ? "#FF4B4B" : "#E5E5E5"}
       />
-      {filled && <ellipse cx="8.5" cy="7.5" rx="2.5" ry="1.4" transform="rotate(-25 8.5 7.5)" fill="#FF8F8F" />}
+      {filled && (
+        <ellipse
+          cx="8.5"
+          cy="7.5"
+          rx="2.5"
+          ry="1.4"
+          transform="rotate(-25 8.5 7.5)"
+          fill="#FF8F8F"
+        />
+      )}
     </svg>
   );
 }
 
-export function StreakFlameIcon({ active = true, className = "w-6 h-6" }: { active?: boolean; className?: string }) {
+export function StreakFlameIcon({
+  active = true,
+  className = "w-6 h-6",
+}: {
+  active?: boolean;
+  className?: string;
+}) {
   return (
     <svg viewBox="0 0 24 28" className={className} fill="none" aria-hidden="true">
       <path
@@ -224,7 +306,14 @@ export function RainbowHeartIcon({ className = "w-7 h-7" }: { className?: string
   return (
     <svg viewBox="0 0 28 26" className={className} fill="none" aria-hidden="true">
       <defs>
-        <linearGradient id="rainbowHeart" x1="2" y1="2" x2="26" y2="24" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id="rainbowHeart"
+          x1="2"
+          y1="2"
+          x2="26"
+          y2="24"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#58CC02" />
           <stop offset="50%" stopColor="#1CB0F6" />
           <stop offset="100%" stopColor="#CE82FF" />
@@ -283,14 +372,23 @@ export function LeagueShieldIcon({
 }) {
   return (
     <svg viewBox="0 0 36 40" className={className} fill="none" aria-hidden="true">
-      <path d="M5 6H31V19C31 28.5 24.5 34.5 18 37.5C11.5 34.5 5 28.5 5 19V6Z" fill={locked ? "#E2E8F0" : color} />
+      <path
+        d="M5 6H31V19C31 28.5 24.5 34.5 18 37.5C11.5 34.5 5 28.5 5 19V6Z"
+        fill={locked ? "#E2E8F0" : color}
+      />
       <path d="M18 6H31V19C31 28.5 24.5 34.5 18 37.5V6Z" fill={locked ? "#CBD5E1" : accent} />
       <circle cx="18" cy="18" r="5" fill={locked ? "#94A3B8" : "#FFFFFF"} opacity="0.9" />
     </svg>
   );
 }
 
-export function CrownIcon({ active = true, className = "w-6 h-6" }: { active?: boolean; className?: string }) {
+export function CrownIcon({
+  active = true,
+  className = "w-6 h-6",
+}: {
+  active?: boolean;
+  className?: string;
+}) {
   return (
     <svg viewBox="0 0 28 24" className={className} fill="none" aria-hidden="true">
       <path d="M3 19L1 6L8.5 11L14 3L19.5 11L27 6L25 19H3Z" fill={active ? "#FFC700" : "#E5E5E5"} />
@@ -299,7 +397,13 @@ export function CrownIcon({ active = true, className = "w-6 h-6" }: { active?: b
   );
 }
 
-export function TreasureChestIcon({ unlocked = true, className = "w-9 h-9" }: { unlocked?: boolean; className?: string }) {
+export function TreasureChestIcon({
+  unlocked = true,
+  className = "w-9 h-9",
+}: {
+  unlocked?: boolean;
+  className?: string;
+}) {
   return (
     <svg viewBox="0 0 36 32" className={className} fill="none" aria-hidden="true">
       <rect x="4" y="12" width="28" height="16" rx="4" fill={unlocked ? "#D9822B" : "#94A3B8"} />
@@ -331,8 +435,17 @@ export function NavIcon({
   if (name === "learn") {
     return (
       <svg viewBox="0 0 32 32" className={className} fill="none">
-        <path d="M5 14L16 5L27 14V26C27 27.1 26.1 28 25 28H7C5.9 28 5 27.1 5 26V14Z" fill="#FF4B4B" />
-        <path d="M3 15L16 4L29 15" stroke="#FFC700" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+        <path
+          d="M5 14L16 5L27 14V26C27 27.1 26.1 28 25 28H7C5.9 28 5 27.1 5 26V14Z"
+          fill="#FF4B4B"
+        />
+        <path
+          d="M3 15L16 4L29 15"
+          stroke="#FFC700"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
         <rect x="12.5" y="17" width="7" height="11" rx="3.5" fill="#FFE08A" />
       </svg>
     );
@@ -342,7 +455,10 @@ export function NavIcon({
       <svg viewBox="0 0 32 32" className={className} fill="none">
         <path d="M6 6H26V15C26 21.5 21.5 26 16 28C10.5 26 6 21.5 6 15V6Z" fill="#FFC700" />
         <path d="M16 6H26V15C26 21.5 21.5 26 16 28V6Z" fill="#FFAA00" />
-        <path d="M16 10L17.8 13.7L21.8 14.3L18.9 17.1L19.6 21.1L16 19.2L12.4 21.1L13.1 17.1L10.2 14.3L14.2 13.7L16 10Z" fill="#FFF7D6" />
+        <path
+          d="M16 10L17.8 13.7L21.8 14.3L18.9 17.1L19.6 21.1L16 19.2L12.4 21.1L13.1 17.1L10.2 14.3L14.2 13.7L16 10Z"
+          fill="#FFF7D6"
+        />
       </svg>
     );
   }

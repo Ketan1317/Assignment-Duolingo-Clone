@@ -4,7 +4,9 @@ let audioCtx: AudioContext | null = null;
 
 function getCtx(): AudioContext | null {
   if (typeof window === "undefined") return null;
-  const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  const Ctx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctx) return null;
   if (!audioCtx) audioCtx = new Ctx();
   if (audioCtx.state === "suspended") {
@@ -13,7 +15,13 @@ function getCtx(): AudioContext | null {
   return audioCtx;
 }
 
-function playTone(freq: number, startOffset: number, duration: number, type: OscillatorType = "sine", gain = 0.09) {
+function playTone(
+  freq: number,
+  startOffset: number,
+  duration: number,
+  type: OscillatorType = "sine",
+  gain = 0.09,
+) {
   const ctx = getCtx();
   if (!ctx) return;
   const osc = ctx.createOscillator();

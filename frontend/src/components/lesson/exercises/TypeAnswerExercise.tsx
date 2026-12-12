@@ -4,7 +4,7 @@ import { Volume2 } from "lucide-react";
 import React, { useRef } from "react";
 
 import { speakSpanish } from "@/lib/sound";
-import type { AnswerPayload, Exercise } from "@/types/api";
+import type { AnswerPayload, Exercise } from "@/features/lesson/types";
 
 const SPANISH_ACCENTS = ["á", "é", "í", "ó", "ú", "ü", "ñ", "¿", "¡"];
 
@@ -30,13 +30,13 @@ export function TypeAnswerExercise({
     if (disabled) return;
     const el = inputRef.current;
     if (!el) {
-      onChange({ text: textValue + char });
+      onChange({ type: "type_answer", text: textValue + char });
       return;
     }
     const start = el.selectionStart ?? textValue.length;
     const end = el.selectionEnd ?? textValue.length;
     const next = textValue.slice(0, start) + char + textValue.slice(end);
-    onChange({ text: next });
+    onChange({ type: "type_answer", text: next });
     requestAnimationFrame(() => {
       el.focus();
       el.setSelectionRange(start + char.length, start + char.length);
@@ -80,7 +80,7 @@ export function TypeAnswerExercise({
         placeholder="Type your translation here..."
         onChange={(e) => {
           const val = e.target.value;
-          onChange(val.trim().length > 0 ? { text: val } : null);
+          onChange(val.trim().length > 0 ? { type: "type_answer", text: val } : null);
         }}
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey) {

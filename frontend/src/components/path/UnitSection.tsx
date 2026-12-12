@@ -5,7 +5,7 @@ import React, { useState } from "react";
 
 import { CompanionCharacter, DuoMascot } from "@/components/icons/DuoIcons";
 import { LessonNode } from "@/components/path/LessonNode";
-import type { UnitPath } from "@/types/api";
+import type { UnitPath } from "@/features/path/types";
 
 const ZIGZAG_OFFSETS = [0, -44, -68, -44, 0, 44, 68, 44];
 
@@ -26,7 +26,7 @@ export function UnitSection({
     skill.lessons.map((lesson) => ({
       lesson,
       skill,
-    }))
+    })),
   );
 
   return (
@@ -111,7 +111,9 @@ export function UnitSection({
                 <p className="text-xs font-extrabold uppercase tracking-wider text-[rgb(var(--color-wolf))]">
                   Unit {unit.order_index} Guidebook
                 </p>
-                <h3 className="text-xl font-black text-[rgb(var(--color-black-text))]">{unit.title}</h3>
+                <h3 className="text-xl font-black text-[rgb(var(--color-black-text))]">
+                  {unit.title}
+                </h3>
               </div>
               <button
                 type="button"
@@ -127,7 +129,9 @@ export function UnitSection({
                   key={sk.id}
                   className="rounded-2xl border-2 border-[rgb(var(--color-swan))] p-4 bg-[rgb(var(--color-polar))]"
                 >
-                  <h4 className="font-extrabold text-sm text-[rgb(var(--color-black-text))] mb-1">{sk.title}</h4>
+                  <h4 className="font-extrabold text-sm text-[rgb(var(--color-black-text))] mb-1">
+                    {sk.title}
+                  </h4>
                   <p className="text-sm font-semibold text-[rgb(var(--color-eel))]">
                     {sk.guidebook_tip ?? "Practice everyday phrases in context."}
                   </p>

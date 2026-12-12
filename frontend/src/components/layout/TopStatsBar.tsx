@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Lock, Moon, Plus, Sun } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
@@ -11,14 +10,16 @@ import {
   DuoMascot,
   GemChestIcon,
   GemIcon,
+  LightningBoltIcon,
   HeartIcon,
   RainbowHeartIcon,
   SpanishFlagIcon,
   StreakFlameIcon,
 } from "@/components/icons/DuoIcons";
-import { api } from "@/lib/api";
+import { useProfileQuery } from "@/features/profile/hooks";
+import { useRefillHeartsMutation } from "@/features/gamification/hooks";
 import { useUiStore } from "@/stores/uiStore";
-import type { UserSummary } from "@/types/api";
+import type { UserSummary } from "@/features/gamification/types";
 
 type PopoverKey = "course" | "streak" | "gems" | "hearts" | null;
 
@@ -39,12 +40,11 @@ export function TopStatsBar({
   showThemeToggle?: boolean;
 }) {
   const router = useRouter();
-  const queryClient = useQueryClient();
   const darkMode = useUiStore((s) => s.darkMode);
   const toggleDarkMode = useUiStore((s) => s.toggleDarkMode);
   const pushToast = useUiStore((s) => s.pushToast);
 
-  const { data: profile } = useQuery({ queryKey: ["profile"], queryFn: api.getProfile });
+  const { data: profile } = useProfileQuery();
 
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [activePopover, setActivePopover] = useState<PopoverKey>(null);
@@ -74,14 +74,9 @@ export function TopStatsBar({
     }, 140);
   };
 
-  const refillMutation = useMutation({
-    mutationFn: () => api.refillHearts("gems"),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["me"] });
-      pushToast("Hearts refilled to 5!", "green");
-      setActivePopover(null);
-    },
-    onError: (err: Error) => pushToast(err.message, "red"),
+  const refillMutation = useRefillHeartsMutation(() => {
+    pushToast("Hearts refilled to 5!", "green");
+    setActivePopover(null);
   });
 
   const hearts = user?.hearts ?? 5;
@@ -94,12 +89,12 @@ export function TopStatsBar({
   const activeWeekdaySet = new Set(
     historyPoints
       .filter((d) => d.lessons_completed > 0 || d.xp_earned > 0)
-      .map((d) => new Date(`${d.activity_date}T00:00:00`).getDay())
+      .map((d) => new Date(`${d.activity_date}T00:00:00`).getDay()),
   );
   const todayDayIdx = new Date().getDay();
 
   return (
-    <div className="flex items-center justify-between gap-1.5 w-full relative">
+    <div className="flex items-center justify-between gap-1 w-full relative flex-wrap">
       {/* 1. Course Flag Trigger + Hover Popover */}
       <div
         className="relative"
@@ -109,8 +104,10 @@ export function TopStatsBar({
         <button
           type="button"
           onClick={() => setActivePopover((p) => (p === "course" ? null : "course"))}
-          className={`flex items-center gap-2 px-3 py-1.5 rounded-xl transition-colors cursor-pointer ${
-            activePopover === "course" ? "bg-[rgb(var(--color-polar))]" : "hover:bg-[rgb(var(--color-polar))]"
+          className={`flex items-center gap-2 px-1 py-1.5 rounded-xl transition-colors cursor-pointer ${
+            activePopover === "course"
+              ? "bg-[rgb(var(--color-polar))]"
+              : "hover:bg-[rgb(var(--color-polar))]"
           }`}
           aria-label="My Courses"
         >
@@ -136,7 +133,9 @@ export function TopStatsBar({
               </div>
               <div className="px-4 py-3.5 border-b-2 border-[rgb(var(--color-swan))] flex items-center gap-3 bg-[rgb(var(--color-polar))]/40">
                 <SpanishFlagIcon className="w-9 h-6 shrink-0" />
-                <span className="font-extrabold text-[15px] text-[rgb(var(--color-macaw))]">Spanish</span>
+                <span className="font-extrabold text-[15px] text-[rgb(var(--color-macaw))]">
+                  Spanish
+                </span>
               </div>
               <button
                 type="button"
@@ -182,8 +181,10 @@ export function TopStatsBar({
         <button
           type="button"
           onClick={() => setActivePopover((p) => (p === "streak" ? null : "streak"))}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl transition-colors cursor-pointer ${
-            activePopover === "streak" ? "bg-[rgb(var(--color-polar))]" : "hover:bg-[rgb(var(--color-polar))]"
+          className={`flex items-center gap-1 px-1 py-1.5 rounded-xl transition-colors cursor-pointer ${
+            activePopover === "streak"
+              ? "bg-[rgb(var(--color-polar))]"
+              : "hover:bg-[rgb(var(--color-polar))]"
           }`}
           aria-label="Streak details"
         >
@@ -301,6 +302,11 @@ export function TopStatsBar({
         </AnimatePresence>
       </div>
 
+      <span className="flex items-center gap-1 text-sm font-black" title="Total XP">
+        <LightningBoltIcon className="h-5 w-5" />
+        {user?.total_xp ?? "—"} XP
+      </span>
+
       {/* 3. Gems Trigger + Hover Popover */}
       <div
         className="relative"
@@ -310,8 +316,10 @@ export function TopStatsBar({
         <button
           type="button"
           onClick={() => setActivePopover((p) => (p === "gems" ? null : "gems"))}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl transition-colors cursor-pointer ${
-            activePopover === "gems" ? "bg-[rgb(var(--color-polar))]" : "hover:bg-[rgb(var(--color-polar))]"
+          className={`flex items-center gap-1 px-1 py-1.5 rounded-xl transition-colors cursor-pointer ${
+            activePopover === "gems"
+              ? "bg-[rgb(var(--color-polar))]"
+              : "hover:bg-[rgb(var(--color-polar))]"
           }`}
           aria-label="Gems"
         >
@@ -361,13 +369,17 @@ export function TopStatsBar({
         <button
           type="button"
           onClick={() => setActivePopover((p) => (p === "hearts" ? null : "hearts"))}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl transition-colors cursor-pointer ${
-            activePopover === "hearts" ? "bg-[rgb(var(--color-polar))]" : "hover:bg-[rgb(var(--color-polar))]"
+          className={`flex items-center gap-1 px-1 py-1.5 rounded-xl transition-colors cursor-pointer ${
+            activePopover === "hearts"
+              ? "bg-[rgb(var(--color-polar))]"
+              : "hover:bg-[rgb(var(--color-polar))]"
           }`}
           aria-label="Hearts"
         >
           <HeartIcon filled={hearts > 0} className="w-6 h-6" />
-          <span className="font-extrabold text-[15px] text-[rgb(var(--color-cardinal))]">{hearts}</span>
+          <span className="font-extrabold text-[15px] text-[rgb(var(--color-cardinal))]">
+            {hearts}
+          </span>
         </button>
 
         <AnimatePresence>
@@ -383,7 +395,9 @@ export function TopStatsBar({
             >
               <div className="absolute -top-2 right-6 w-3.5 h-3.5 rotate-45 bg-[rgb(var(--color-snow))] border-l-2 border-t-2 border-[rgb(var(--color-swan))]" />
 
-              <h3 className="text-xl font-black text-[rgb(var(--color-black-text))] mb-3">Hearts</h3>
+              <h3 className="text-xl font-black text-[rgb(var(--color-black-text))] mb-3">
+                Hearts
+              </h3>
 
               <div className="flex justify-center gap-2.5 mb-3">
                 {Array.from({ length: maxHearts }).map((_, idx) => (
@@ -392,7 +406,9 @@ export function TopStatsBar({
               </div>
 
               <p className="font-black text-base text-[rgb(var(--color-black-text))]">
-                {hearts >= maxHearts ? "You have full hearts" : `You have ${hearts} of ${maxHearts} hearts`}
+                {hearts >= maxHearts
+                  ? "You have full hearts"
+                  : `You have ${hearts} of ${maxHearts} hearts`}
               </p>
               <p className="text-sm font-semibold text-[rgb(var(--color-wolf))] mt-0.5 mb-4">
                 {countdown ? `Next heart in ${countdown}` : "Keep on learning"}
@@ -417,8 +433,10 @@ export function TopStatsBar({
 
                 <button
                   type="button"
-                  disabled={hearts >= maxHearts || refillMutation.isPending || (user?.gems ?? 0) < 50}
-                  onClick={() => refillMutation.mutate()}
+                  disabled={
+                    hearts >= maxHearts || refillMutation.isPending || (user?.gems ?? 0) < 50
+                  }
+                  onClick={() => refillMutation.mutate("gems")}
                   className="w-full px-4 py-3 rounded-2xl border-2 border-[rgb(var(--color-swan))] hover:bg-[rgb(var(--color-polar))] disabled:opacity-55 flex items-center justify-between transition-colors cursor-pointer disabled:cursor-default"
                 >
                   <span className="flex items-center gap-3">

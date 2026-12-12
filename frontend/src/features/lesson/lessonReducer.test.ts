@@ -1,0 +1,85 @@
+import { expect, it } from "vitest";
+import { createInitialLessonState, lessonReducer } from "./lessonReducer";
+import { ExerciseSchema } from "./schemas";
+import type { AnswerResponse } from "./types";
+
+const first = ExerciseSchema.parse({
+  id: 1,
+  order_index: 1,
+  exercise_type: "type_answer",
+  prompt_instruction: "Translate",
+  prompt_text: "cat",
+  options: [],
+});
+const second = { ...first, id: 2, order_index: 2, prompt_text: "dog" };
+function submit(correct: boolean, status: AnswerResponse["session_status"]) {
+  const initial = lessonReducer(createInitialLessonState(false), {
+    type: "INIT_SUCCESS",
+    payload: {
+      sessionId: "practice",
+      lessonTitle: "Animals",
+
+      queue: [first, second],
+      totalUnique: 2,
+      completedUniqueIds: [],
+      hearts: status === "failed" ? 1 : 0,
+    },
+  });
+  const checking = lessonReducer(initial, { type: "SUBMIT_START" });
+  expect(checking.phase).toBe("checking");
+  const feedback = lessonReducer(checking, {
+    type: "SUBMIT_SUCCESS",
+    currentExercise: first,
+    response: {
+      is_correct: correct,
+      correct_display: "gato",
+      feedback_message: "",
+      hearts_remaining: 0,
+      session_status: status,
+    },
+  });
+  expect(feedback.phase).toBe("feedback");
+  return lessonReducer(feedback, { type: "CONTINUE_NEXT" });
+}
+
+it("lets a learner earn hearts in practice starting from zero", () => {
+  expect(submit(true, "in_progress")).toMatchObject({
+    phase: "answering",
+    queue: [second],
+    completedUniqueIds: [1],
+  });
+  expect(submit(false, "in_progress")).toMatchObject({
+    phase: "answering",
+    queue: [second, first],
+    completedUniqueIds: [],
+  });
+});
+it("shows the failure modal after the server ends a standard lesson", () => {
+  expect(submit(false, "failed")).toMatchObject({ phase: "out_of_hearts", hearts: 0 });
+});
+
+it("shows the saved result and title when recovering after the final answer", () => {
+  const completion = {
+    session_id: "0917c0c5-bd0a-4a12-bbeb-a315ebbfcd1d",
+    xp_earned: 20,
+    perfect_bonus: 5,
+    total_xp: 360,
+    weekly_xp: 165,
+    daily_xp_earned: 65,
+    daily_xp_goal: 50,
+    daily_goal_met: true,
+    accuracy_percent: 100,
+    streak_incremented: true,
+    new_streak: 6,
+    hearts_restored: 0,
+    hearts: 4,
+    unlocked_lesson_id: 4,
+    newly_unlocked_achievements: [],
+  };
+  const state = lessonReducer(createInitialLessonState(false), {
+    type: "COMPLETE_SUCCESS",
+    completion,
+    lessonTitle: "Animals",
+  });
+  expect(state).toMatchObject({ phase: "finished", lessonTitle: "Animals", completion });
+});
