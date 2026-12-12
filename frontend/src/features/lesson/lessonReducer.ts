@@ -6,6 +6,7 @@ export type LessonPhase =
   | "answering"
   | "checking"
   | "feedback"
+  | "review_intro"
   | "out_of_hearts"
   | "completing"
   | "finished";
@@ -34,6 +35,8 @@ export interface LessonState {
   quitConfirmOpen: boolean;
   reviewOpen: boolean;
   reviewLog: ReviewItem[];
+  mistakeExerciseIds: number[];
+  reviewIntroShown: boolean;
   timeExpired: boolean;
 }
 
@@ -58,6 +61,7 @@ export type LessonAction =
   | { type: "SUBMIT_SUCCESS"; response: AnswerResponse; currentExercise: Exercise }
   | { type: "SUBMIT_ERROR" }
   | { type: "CONTINUE_NEXT" }
+  | { type: "START_MISTAKE_REVIEW" }
   | { type: "SKIP_EXERCISE" }
   | { type: "COMPLETE_START" }
   | { type: "COMPLETE_SUCCESS"; completion: CompleteLessonResponse; lessonTitle?: string }
@@ -87,6 +91,8 @@ export function createInitialLessonState(timed: boolean): LessonState {
     quitConfirmOpen: false,
     reviewOpen: false,
     reviewLog: [],
+    mistakeExerciseIds: [],
+    reviewIntroShown: false,
     timeExpired: false,
   };
 }
@@ -150,6 +156,10 @@ export function lessonReducer(state: LessonState, action: LessonAction): LessonS
         ? Array.from(new Set([...state.completedUniqueIds, currentExercise.id]))
         : state.completedUniqueIds;
 
+      const nextMistakes = response.is_correct
+        ? state.mistakeExerciseIds
+        : Array.from(new Set([...state.mistakeExerciseIds, currentExercise.id]));
+
       const nextReview: ReviewItem = {
         prompt: currentExercise.prompt_text,
         solution: response.correct_display || response.feedback_message,
@@ -163,6 +173,7 @@ export function lessonReducer(state: LessonState, action: LessonAction): LessonS
         feedback: response,
         comboCount: response.is_correct ? state.comboCount + 1 : 0,
         completedUniqueIds: nextCompleted,
+        mistakeExerciseIds: nextMistakes,
         reviewLog: [...state.reviewLog, nextReview],
       };
     }
@@ -186,9 +197,14 @@ export function lessonReducer(state: LessonState, action: LessonAction): LessonS
       const [head, ...rest] = state.queue;
       if (!head) return state;
       const nextQueue = state.feedback?.is_correct ? rest : [...rest, head];
+      const enteringReviewIntro =
+        nextQueue.length > 0 &&
+        !state.reviewIntroShown &&
+        nextQueue.every((ex) => state.mistakeExerciseIds.includes(ex.id));
+
       return {
         ...state,
-        phase: "answering",
+        phase: enteringReviewIntro ? "review_intro" : "answering",
         exerciseStep: state.exerciseStep + 1,
         queue: nextQueue,
         currentAnswer: null,
@@ -196,14 +212,31 @@ export function lessonReducer(state: LessonState, action: LessonAction): LessonS
       };
     }
 
+    case "START_MISTAKE_REVIEW": {
+      if (state.phase !== "review_intro") return state;
+      return {
+        ...state,
+        phase: "answering",
+        reviewIntroShown: true,
+      };
+    }
+
     case "SKIP_EXERCISE": {
       if (state.phase !== "answering") return state;
       const [head, ...rest] = state.queue;
       if (!head) return state;
+      const nextQueue = [...rest, head];
+      const nextMistakes = Array.from(new Set([...state.mistakeExerciseIds, head.id]));
+      const enteringReviewIntro =
+        nextQueue.length > 0 &&
+        !state.reviewIntroShown &&
+        nextQueue.every((ex) => nextMistakes.includes(ex.id));
       return {
         ...state,
+        phase: enteringReviewIntro ? "review_intro" : "answering",
         exerciseStep: state.exerciseStep + 1,
-        queue: [...rest, head],
+        queue: nextQueue,
+        mistakeExerciseIds: nextMistakes,
         currentAnswer: null,
       };
     }

@@ -94,3 +94,29 @@ it("shows server expiry even while resuming a session", () => {
   expect(expired.secondsLeft).toBe(0);
   expect(expired.phase).not.toBe("loading");
 });
+
+it("shows mistake review intro once unseen exercises finish and tracks mistake IDs", () => {
+  const afterWrong = submit(false, "in_progress");
+  expect(afterWrong.mistakeExerciseIds).toEqual([1]);
+  expect(afterWrong.phase).toBe("answering");
+
+  const checkingSecond = lessonReducer(afterWrong, { type: "SUBMIT_START" });
+  const feedbackSecond = lessonReducer(checkingSecond, {
+    type: "SUBMIT_SUCCESS",
+    currentExercise: second,
+    response: {
+      is_correct: true,
+      correct_display: "perro",
+      feedback_message: "Awesome!",
+      hearts_remaining: 3,
+      session_status: "in_progress",
+    },
+  });
+  const intro = lessonReducer(feedbackSecond, { type: "CONTINUE_NEXT" });
+  expect(intro.phase).toBe("review_intro");
+  expect(intro.queue).toEqual([first]);
+
+  const resumed = lessonReducer(intro, { type: "START_MISTAKE_REVIEW" });
+  expect(resumed.phase).toBe("answering");
+  expect(resumed.reviewIntroShown).toBe(true);
+});

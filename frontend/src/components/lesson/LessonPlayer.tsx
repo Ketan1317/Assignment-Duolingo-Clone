@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Check, Clock, ShieldCheck, X } from "lucide-react";
+import { Check, Clock, Flag, RotateCcw, ShieldCheck, ThumbsDown, ThumbsUp, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import React, { useCallback, useEffect, useReducer, useRef, useState } from "react";
 
@@ -332,7 +332,10 @@ export function LessonPlayer({
       if (e.key === "Escape" && state.phase !== "finished" && state.phase !== "out_of_hearts") {
         dispatch({ type: "SET_QUIT_CONFIRM", open: true });
       } else if (e.key === "Enter" && !e.shiftKey) {
-        if (state.phase === "feedback") {
+        if (state.phase === "review_intro") {
+          e.preventDefault();
+          dispatch({ type: "START_MISTAKE_REVIEW" });
+        } else if (state.phase === "feedback") {
           e.preventDefault();
           void handleContinue();
         } else if (state.phase === "answering" && state.currentAnswer) {
@@ -637,28 +640,64 @@ export function LessonPlayer({
         )}
       </header>
 
-      <main className="flex-1 flex items-center justify-center px-4 sm:px-8 py-6">
-        <div className="w-full max-w-[900px]">
-          <AnimatePresence mode="wait">
-            {currentExercise && (
-              <motion.div
-                key={state.exerciseStep}
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-                transition={{ duration: 0.16 }}
-              >
-                <ExerciseRegistry
-                  exercise={currentExercise}
-                  value={state.currentAnswer}
-                  onChange={(answer) => dispatch({ type: "SET_ANSWER", answer })}
-                  onSubmitShortcut={() => void handleCheck()}
-                  disabled={state.quitConfirmOpen || state.phase !== "answering"}
-                  soundEnabled={soundEnabled}
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>
+      <main
+        className={`flex-1 flex ${
+          state.phase === "review_intro" ? "items-end pb-0" : "items-center py-6"
+        } justify-center px-4 sm:px-8`}
+      >
+        <div className="w-full max-w-[660px]">
+          {state.phase === "review_intro" ? (
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2 }}
+              className="flex items-end justify-center gap-4 pt-12"
+            >
+              <div className="overflow-hidden h-[88px] shrink-0">
+                <DuoMascot mood="happy" size={114} />
+              </div>
+              <div className="mb-7 rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] px-5 py-3.5 shadow-sm">
+                <p className="text-[16px] font-extrabold text-[rgb(var(--color-black-text))]">
+                  Let&apos;s review the exercises you missed!
+                </p>
+              </div>
+            </motion.div>
+          ) : (
+            <AnimatePresence mode="wait">
+              {currentExercise && (
+                <motion.div
+                  key={state.exerciseStep}
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -20 }}
+                  transition={{ duration: 0.16 }}
+                >
+                  {state.mistakeExerciseIds.includes(currentExercise.id) && (
+                    <div className="inline-flex items-center gap-2 mb-2.5">
+                      <span className="w-6 h-6 rounded-full bg-[rgb(var(--color-fox))] text-white flex items-center justify-center">
+                        <RotateCcw className="w-3.5 h-3.5" strokeWidth={2.8} />
+                      </span>
+                      <span className="text-xs font-black uppercase tracking-wider text-[rgb(var(--color-fox))]">
+                        Previous Mistake
+                      </span>
+                    </div>
+                  )}
+                  <ExerciseRegistry
+                    exercise={currentExercise}
+                    value={state.currentAnswer}
+                    onChange={(answer) => dispatch({ type: "SET_ANSWER", answer })}
+                    onSubmitShortcut={() => void handleCheck()}
+                    disabled={state.quitConfirmOpen || state.phase !== "answering"}
+                    soundEnabled={soundEnabled}
+                    isPreviousMistake={state.mistakeExerciseIds.includes(currentExercise.id)}
+                    feedbackStatus={
+                      state.feedback ? (state.feedback.is_correct ? "correct" : "incorrect") : null
+                    }
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          )}
         </div>
       </main>
 
@@ -718,6 +757,40 @@ export function LessonPlayer({
                       </p>
                     )
                   )}
+                  <div className="flex items-center gap-4 mt-2 flex-wrap">
+                    {state.feedback.is_correct && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => pushToast("Feedback recorded — thanks!", "blue")}
+                          className="inline-flex items-center gap-1 text-[11px] font-black uppercase tracking-wider text-[rgb(var(--color-tree-frog))] opacity-75 hover:opacity-100 cursor-pointer"
+                        >
+                          <ThumbsUp className="w-3.5 h-3.5" />
+                          <span>Too easy</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => pushToast("Feedback recorded — thanks!", "blue")}
+                          className="inline-flex items-center gap-1 text-[11px] font-black uppercase tracking-wider text-[rgb(var(--color-tree-frog))] opacity-75 hover:opacity-100 cursor-pointer"
+                        >
+                          <ThumbsDown className="w-3.5 h-3.5" />
+                          <span>Too difficult</span>
+                        </button>
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => pushToast("Report noted for this question.", "blue")}
+                      className={`inline-flex items-center gap-1 text-[11px] font-black uppercase tracking-wider opacity-75 hover:opacity-100 cursor-pointer ${
+                        state.feedback.is_correct
+                          ? "text-[rgb(var(--color-tree-frog))]"
+                          : "text-[rgb(var(--color-fire-ant))]"
+                      }`}
+                    >
+                      <Flag className="w-3.5 h-3.5" />
+                      <span>Report</span>
+                    </button>
+                  </div>
                 </div>
               </motion.div>
 
@@ -730,6 +803,16 @@ export function LessonPlayer({
                 {state.feedback.is_correct ? "CONTINUE" : "GOT IT"}
               </Button>
             </>
+          ) : state.phase === "review_intro" ? (
+            <div className="w-full flex justify-end">
+              <Button
+                variant="green"
+                onClick={() => dispatch({ type: "START_MISTAKE_REVIEW" })}
+                className="w-full sm:w-[160px]"
+              >
+                CONTINUE
+              </Button>
+            </div>
           ) : (
             <>
               <Button
