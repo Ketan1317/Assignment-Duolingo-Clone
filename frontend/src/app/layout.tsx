@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Fredoka, Nunito } from "next/font/google";
 import "./globals.css";
 import { AppProviders } from "@/components/providers/AppProviders";
@@ -20,6 +20,8 @@ export const metadata: Metadata = {
   description: "Interactive language learning path, lesson player, and gamification experience.",
 };
 
+export const viewport: Viewport = { viewportFit: "cover" };
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${nunito.variable} ${fredoka.variable}`} suppressHydrationWarning>
@@ -30,7 +32,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           let theme = "system";
           try {
             const old = localStorage.getItem("duo_dark_mode");
-            theme = localStorage.getItem("duo_theme") || (old === "1" ? "dark" : old === "0" ? "light" : "system");
+            const saved = localStorage.getItem("duo_theme");
+            theme = saved === "light" || saved === "dark" || saved === "system" ? saved : (old === "1" ? "dark" : old === "0" ? "light" : "system");
           } catch {}
           document.documentElement.classList.toggle("dark", theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches));
         })();`,

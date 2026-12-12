@@ -203,13 +203,18 @@ export function LessonPlayer({
     ) {
       return;
     }
-    const id = setInterval(() => {
+    const updateTimer = () => {
       if (deadlineRef.current !== null) {
         const seconds = Math.max(0, Math.ceil((deadlineRef.current - performance.now()) / 1000));
         dispatch({ type: "TICK_TIMER", seconds });
       }
-    }, 200);
-    return () => clearInterval(id);
+    };
+    const id = setInterval(updateTimer, 200);
+    document.addEventListener("visibilitychange", updateTimer);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", updateTimer);
+    };
   }, [state.phase, state.timeExpired, timed]);
 
   useEffect(() => {
@@ -498,6 +503,12 @@ export function LessonPlayer({
 
   if (state.phase === "finished" && state.completion) {
     const completion = state.completion;
+    let completionTitle = "Lesson Complete!";
+    if (legendary) completionTitle = "Legendary Earned!";
+    else if (timed) completionTitle = "XP Blitz Complete!";
+    else if (mode === "practice") {
+      completionTitle = completion.hearts_restored > 0 ? "Heart Restored!" : "Practice Complete!";
+    }
     const accuracyTag =
       completion.accuracy_percent === 100
         ? "AMAZING!"
@@ -519,7 +530,7 @@ export function LessonPlayer({
             </motion.div>
 
             <h1 className="text-3xl sm:text-4xl font-black text-[rgb(var(--color-bee))] mb-2">
-              {mode === "practice" ? "Heart Restored!" : "Lesson Complete!"}
+              {completionTitle}
             </h1>
             <p className="text-[rgb(var(--color-wolf))] font-bold mb-8">
               {state.lessonTitle} •{" "}
@@ -676,10 +687,12 @@ export function LessonPlayer({
           <div className="flex items-center gap-2 shrink-0">
             {state.secondsLeft !== null && (
               <span
+                role="timer"
+                aria-label="Time remaining"
                 className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl font-black text-xs ${
                   state.secondsLeft <= 10
-                    ? "bg-[#FFE4E6] text-[#EA2B2B] animate-pulse"
-                    : "bg-[#FFF4CC] text-[#B45309]"
+                    ? "bg-[rgb(var(--color-walking-fish))] text-[rgb(var(--color-cardinal))] motion-safe:animate-pulse"
+                    : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200"
                 }`}
               >
                 <Clock className="w-3.5 h-3.5" />

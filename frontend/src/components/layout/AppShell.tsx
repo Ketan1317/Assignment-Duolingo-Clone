@@ -36,14 +36,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
 
   useEffect(() => {
-    if (!moreOpen) return;
+    if (!moreOpen && !mobileMoreOpen) return;
     const handlePointerDown = (e: PointerEvent) => {
       const target = e.target as HTMLElement | null;
       if (target?.closest('[data-more-menu-root="true"]')) return;
       setMoreOpen(false);
+      setMobileMoreOpen(false);
     };
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMoreOpen(false);
+      if (e.key === "Escape") {
+        setMoreOpen(false);
+        setMobileMoreOpen(false);
+      }
     };
     document.addEventListener("pointerdown", handlePointerDown);
     document.addEventListener("keydown", handleKey);
@@ -51,7 +55,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKey);
     };
-  }, [moreOpen]);
+  }, [moreOpen, mobileMoreOpen]);
 
   const initial = me?.display_name ? me.display_name.trim()[0].toUpperCase() : "A";
 
@@ -203,7 +207,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="w-full max-w-[1056px] flex flex-col min-[1054px]:flex-row justify-center min-[1054px]:gap-7 min-[1280px]:gap-10 min-[1054px]:px-6">
             <main className="flex-1 min-w-0 max-w-[592px] mx-auto w-full">
               {/* Center Content Column */}
-              <div className="max-[1053px]:px-4 sm:max-[1053px]:px-6 py-4 min-[1054px]:py-6 pb-24 md:pb-12">
+              <div className="max-[1053px]:px-4 sm:max-[1053px]:px-6 py-4 min-[1054px]:py-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-12">
                 {children}
               </div>
             </main>
@@ -215,7 +219,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Mobile Bottom Tab Navigation */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-[rgb(var(--color-snow))] border-t-2 border-[rgb(var(--color-swan))] flex items-center justify-around px-2">
+      <nav
+        aria-label="Mobile navigation"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 h-[calc(4rem+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)] bg-[rgb(var(--color-snow))] border-t-2 border-[rgb(var(--color-swan))] flex items-center justify-around px-2"
+      >
         {[NAV_ITEMS[0], NAV_ITEMS[1], NAV_ITEMS[2], NAV_ITEMS[5]].map((item) => {
           const active = pathname === item.href;
           return (
@@ -223,6 +230,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               key={item.href}
               href={item.href}
               aria-label={item.label}
+              aria-current={active ? "page" : undefined}
               onClick={() => setMobileMoreOpen(false)}
               className={`p-2 rounded-xl border-2 ${
                 active
@@ -235,10 +243,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           );
         })}
 
-        <div className="relative">
+        <div className="relative" data-more-menu-root="true">
           <button
             type="button"
             aria-label="More navigation"
+            aria-expanded={mobileMoreOpen}
             onClick={() => setMobileMoreOpen((v) => !v)}
             className={`p-2 rounded-xl border-2 cursor-pointer ${
               ["/quests", "/shop", "/settings"].includes(pathname) || mobileMoreOpen

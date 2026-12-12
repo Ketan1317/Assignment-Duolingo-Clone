@@ -62,8 +62,17 @@ export function playCelebrationFanfare(enabled = true) {
   playTone(1046.5, 0.34, 0.35, "triangle", 0.12);
 }
 
-export function speakSpanish(text: string | null | undefined, enabled = true, slow = false) {
-  if (!enabled || !text || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+export function speakSpanish(
+  text: string | null | undefined,
+  enabled = true,
+  slow = false,
+  onUnavailable?: () => void,
+) {
+  if (!enabled || !text) return;
+  if (typeof window === "undefined" || !window.speechSynthesis) {
+    onUnavailable?.();
+    return;
+  }
   try {
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
@@ -74,8 +83,11 @@ export function speakSpanish(text: string | null | undefined, enabled = true, sl
       voices.find((voice) => voice.lang.toLowerCase().split("-")[0] === "es") ??
       null;
     utter.rate = slow ? 0.65 : 1;
+    utter.onerror = ({ error }) => {
+      if (error !== "canceled" && error !== "interrupted") onUnavailable?.();
+    };
     window.speechSynthesis.speak(utter);
   } catch {
-    // Graceful silent fallback
+    onUnavailable?.();
   }
 }

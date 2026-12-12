@@ -3,13 +3,16 @@
 import { LoadError } from "@/components/ui/LoadError";
 
 import { ArrowDown, ArrowUp } from "lucide-react";
-import React from "react";
+import React, { useState } from "react";
 
 import { LeaderboardShieldsTrio, StreakFlameIcon } from "@/components/icons/DuoIcons";
+import { Button } from "@/components/ui/Button";
 import { useLeaderboardQuery } from "@/features/leaderboard/hooks";
 
 export default function LeaderboardPage() {
-  const { data, isLoading, isError, refetch } = useLeaderboardQuery();
+  const [offset, setOffset] = useState(0);
+  const limit = 25;
+  const { data, isLoading, isError, refetch } = useLeaderboardQuery(limit, offset);
 
   if (isError) return <LoadError label="the leaderboard" retry={() => void refetch()} />;
 
@@ -24,8 +27,6 @@ export default function LeaderboardPage() {
     );
   }
 
-  if (!data.entries.length) return <p role="status">No rankings yet this week.</p>;
-
   return (
     <div className="space-y-6">
       <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-polar))] p-6 text-center">
@@ -36,11 +37,12 @@ export default function LeaderboardPage() {
           {data.league_name}
         </h1>
         <p className="text-sm font-bold text-[rgb(var(--color-wolf))] mt-1">
-          {data.current_user_rank ? `Your rank: #${data.current_user_rank} ? ` : ""}Top 3 qualify
-          for promotion • {data.resets_in_days} days remaining
+          {data.current_user_rank ? `Your rank #${data.current_user_rank} · ` : ""}
+          {data.resets_in_days} {data.resets_in_days === 1 ? "day" : "days"} remaining
         </p>
       </div>
 
+      {!data.entries.length && <p role="status">No rankings on this page.</p>}
       <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] overflow-hidden bg-[rgb(var(--color-snow))]">
         {data.entries.map((entry, idx) => {
           const prevZone = idx > 0 ? data.entries[idx - 1].zone : null;
@@ -112,6 +114,28 @@ export default function LeaderboardPage() {
           );
         })}
       </div>
+      {(offset > 0 || data.total_entries > limit) && (
+        <nav aria-label="Leaderboard pages" className="flex justify-between gap-3">
+          <Button
+            variant="outline"
+            className="disabled:opacity-50"
+            type="button"
+            disabled={offset === 0}
+            onClick={() => setOffset(Math.max(0, offset - limit))}
+          >
+            Previous
+          </Button>
+          <Button
+            variant="outline"
+            className="disabled:opacity-50"
+            type="button"
+            disabled={offset + limit >= data.total_entries}
+            onClick={() => setOffset(offset + limit)}
+          >
+            Next
+          </Button>
+        </nav>
+      )}
     </div>
   );
 }

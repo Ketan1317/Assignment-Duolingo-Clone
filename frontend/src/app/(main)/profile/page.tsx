@@ -12,6 +12,7 @@ import {
   StreakFlameIcon,
 } from "@/components/icons/DuoIcons";
 import { LoadError } from "@/components/ui/LoadError";
+import { ProgressBar } from "@/components/ui/ProgressBar";
 import { useProfileQuery } from "@/features/profile/hooks";
 import { useUiStore } from "@/stores/uiStore";
 
@@ -201,10 +202,12 @@ export default function ProfilePage() {
                       {ach.progress_value}/{ach.target_value}
                     </span>
                   </div>
-                  <div className="h-3.5 rounded-full bg-[rgb(var(--color-swan))] overflow-hidden mb-2">
-                    <div
-                      className="h-full rounded-full transition-all"
-                      style={{ width: `${pct}%`, backgroundColor: ach.badge_color }}
+                  <div className="mb-2">
+                    <ProgressBar
+                      percent={pct}
+                      barColor={ach.badge_color}
+                      heightClassName="h-3.5"
+                      ariaLabel={`${ach.title} progress`}
                     />
                   </div>
                   <p className="text-sm font-semibold text-[rgb(var(--color-wolf))]">
