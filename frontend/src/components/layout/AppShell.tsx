@@ -37,7 +37,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const initial = me?.display_name ? me.display_name.trim()[0].toUpperCase() : "A";
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row justify-center max-w-[1440px] mx-auto bg-[rgb(var(--color-snow))]">
+    <div className="min-h-screen w-full flex flex-col md:flex-row bg-[rgb(var(--color-snow))]">
       {/* Left Navigation Sidebar (Desktop 256px / Tablet 80px) */}
       <aside className="hidden md:flex flex-col w-20 min-[1054px]:w-[256px] shrink-0 border-r-2 border-[rgb(var(--color-swan))] sticky top-0 h-screen px-3 min-[1054px]:px-4 py-6">
         <Link
@@ -142,7 +142,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
       </aside>
 
-      <main className="flex-1 max-w-[1056px] min-w-0">
+      <main className="flex-1 min-w-0">
         {/* Mobile & Tablet Top Stats Bar */}
         <header className="min-[1054px]:hidden sticky top-0 z-30 bg-[rgb(var(--color-snow))] border-b-2 border-[rgb(var(--color-swan))] px-4 py-2.5">
           <TopStatsBar user={me} showThemeToggle />
