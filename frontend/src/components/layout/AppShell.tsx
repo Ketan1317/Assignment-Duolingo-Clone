@@ -2,13 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { HelpCircle, LogOut, Moon, Settings, Sun, X } from "lucide-react";
+import { HelpCircle, LogOut, Moon, Settings, Sun } from "lucide-react";
 import React, { useEffect, useState } from "react";
 
 import { DuolingoWordmark, NavIcon, TimedBlitzBadgeIcon } from "@/components/icons/DuoIcons";
 import { RightRail } from "@/components/layout/RightRail";
 import { TopStatsBar } from "@/components/layout/TopStatsBar";
-import { Modal } from "@/components/ui/Modal";
 import { useMeQuery } from "@/features/gamification/hooks";
 import { useLeaderboardQuery } from "@/features/leaderboard/hooks";
 import { useUiStore } from "@/stores/uiStore";
@@ -35,7 +34,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { data: leaderboard } = useLeaderboardQuery();
   const [moreOpen, setMoreOpen] = useState(false);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
-  const [helpOpen, setHelpOpen] = useState(false);
 
   useEffect(() => {
     if (!moreOpen) return;
@@ -59,14 +57,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen w-full flex flex-col md:flex-row bg-[rgb(var(--color-snow))]">
-      {/* Left Navigation Sidebar (Desktop 232-258px / Tablet 80px) */}
-      <aside className="hidden md:flex flex-col w-20 min-[1054px]:w-[232px] min-[1280px]:w-[248px] min-[1536px]:w-[258px] shrink-0 border-r-2 border-[rgb(var(--color-swan))] sticky top-0 z-30 h-screen px-3 min-[1054px]:px-4 py-6">
+      {/* Left Navigation Sidebar (Desktop 236-252px / Tablet 80px) */}
+      <aside className="hidden md:flex flex-col w-20 min-[1054px]:w-[236px] min-[1280px]:w-[252px] shrink-0 border-r-2 border-[rgb(var(--color-swan))] sticky top-0 z-30 h-screen px-3 min-[1054px]:px-4 py-6">
         <Link
           href="/learn"
           aria-label="Learning path"
           className="px-3.5 mb-6 flex items-center justify-center min-[1054px]:justify-start"
         >
-          <DuolingoWordmark className="hidden min-[1054px]:inline-flex" />
+          <span className="hidden min-[1054px]:inline-flex">
+            <DuolingoWordmark />
+          </span>
           <span
             className="text-xl font-bold text-[#58CC02] min-[1054px]:hidden"
             style={{ fontFamily: "var(--font-display)" }}
@@ -166,17 +166,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <span>{darkMode ? "Light Theme" : "Dark Theme"}</span>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMoreOpen(false);
-                      setHelpOpen(true);
-                    }}
-                    className="w-full flex items-center gap-3 px-5 py-3 font-extrabold text-[14px] uppercase tracking-[0.06em] text-[rgb(var(--color-black-text))] hover:bg-[rgb(var(--color-polar))] transition-colors cursor-pointer text-left"
+                  <Link
+                    href="/help"
+                    onClick={() => setMoreOpen(false)}
+                    className="w-full flex items-center gap-3 px-5 py-3 font-extrabold text-[14px] uppercase tracking-[0.06em] text-[rgb(var(--color-black-text))] hover:bg-[rgb(var(--color-polar))] transition-colors"
                   >
                     <HelpCircle className="w-4 h-4 text-[rgb(var(--color-wolf))]" />
                     <span>Help</span>
-                  </button>
+                  </Link>
 
                   <button
                     type="button"
@@ -196,21 +193,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
       </aside>
 
-      <div className="flex-1 min-w-0 flex flex-col min-[1054px]:flex-row min-[1054px]:gap-6 min-[1280px]:gap-8 min-[1054px]:px-5 min-[1280px]:px-8">
-        <main className="flex-1 min-w-0 w-full">
-          {/* Mobile & Tablet Top Stats Bar */}
-          <header className="min-[1054px]:hidden sticky top-0 z-30 bg-[rgb(var(--color-snow))] border-b-2 border-[rgb(var(--color-swan))] px-4 py-2.5">
-            <TopStatsBar user={me} showThemeToggle />
-          </header>
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Mobile & Tablet Top Stats Bar */}
+        <header className="min-[1054px]:hidden sticky top-0 z-30 bg-[rgb(var(--color-snow))] border-b-2 border-[rgb(var(--color-swan))] px-4 py-2.5">
+          <TopStatsBar user={me} showThemeToggle />
+        </header>
 
-          {/* Center Content Column */}
-          <div className="max-[1053px]:px-4 sm:max-[1053px]:px-6 py-5 min-[1054px]:py-6 pb-24 md:pb-10">
-            {children}
+        <div className="flex-1 w-full flex justify-center">
+          <div className="w-full max-w-[1056px] flex flex-col min-[1054px]:flex-row justify-center min-[1054px]:gap-7 min-[1280px]:gap-10 min-[1054px]:px-6">
+            <main className="flex-1 min-w-0 max-w-[592px] mx-auto w-full">
+              {/* Center Content Column */}
+              <div className="max-[1053px]:px-4 sm:max-[1053px]:px-6 py-4 min-[1054px]:py-6 pb-24 md:pb-12">
+                {children}
+              </div>
+            </main>
+
+            {/* Right Rail (Desktop >= 1054px) */}
+            <RightRail user={me} leaderboard={leaderboard} />
           </div>
-        </main>
-
-        {/* Right Rail (Desktop >= 1054px) */}
-        <RightRail user={me} leaderboard={leaderboard} />
+        </div>
       </div>
 
       {/* Mobile Bottom Tab Navigation */}
@@ -274,54 +275,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <NavIcon name="settings" className="w-5 h-5" />
                 <span>Settings</span>
               </Link>
+              <Link
+                href="/help"
+                onClick={() => setMobileMoreOpen(false)}
+                className="flex items-center gap-3 px-3 py-2.5 rounded-xl font-extrabold text-xs uppercase tracking-wider text-[rgb(var(--color-black-text))] hover:bg-[rgb(var(--color-polar))]"
+              >
+                <HelpCircle className="w-5 h-5 text-[rgb(var(--color-macaw))]" />
+                <span>Help FAQ</span>
+              </Link>
             </div>
           )}
         </div>
       </nav>
-
-      <Modal
-        open={helpOpen}
-        onClose={() => setHelpOpen(false)}
-        maxWidthClassName="max-w-md"
-        ariaLabel="Help and Keyboard Shortcuts"
-      >
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-black text-[rgb(var(--color-black-text))]">
-            Help & Keyboard Shortcuts
-          </h2>
-          <button
-            type="button"
-            aria-label="Close help"
-            onClick={() => setHelpOpen(false)}
-            className="p-2 rounded-xl hover:bg-[rgb(var(--color-polar))] text-[rgb(var(--color-wolf))] cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-        <div className="space-y-3 text-sm font-semibold text-[rgb(var(--color-eel))]">
-          <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-polar))] p-4 space-y-2">
-            <p className="font-black text-xs uppercase tracking-wider text-[rgb(var(--color-macaw))]">
-              Lesson Controls
-            </p>
-            <p>
-              <strong>1 – 4</strong>: Select multiple choice or fill-in-the-blank option
-            </p>
-            <p>
-              <strong>Enter</strong>: Check answer or continue to next exercise
-            </p>
-            <p>
-              <strong>Backspace</strong>: Remove last selected word bank chip
-            </p>
-            <p>
-              <strong>Esc</strong>: Open quit confirmation or close active dialogs
-            </p>
-          </div>
-          <p className="text-xs text-[rgb(var(--color-wolf))]">
-            Hearts regenerate lazily every 30 minutes, or you can refill immediately with Gems or
-            Practice mode.
-          </p>
-        </div>
-      </Modal>
     </div>
   );
 }
