@@ -84,13 +84,13 @@ class Lesson(Base):
 
 
 class Exercise(Base):
-    """Individual interactive prompt supporting all 5 mandatory exercise types."""
+    """Individual interactive prompt supporting all lesson exercise types including speaking."""
 
     __tablename__ = "exercises"
     __table_args__ = (
         UniqueConstraint("lesson_id", "order_index", name="uq_exercise_lesson_order"),
         CheckConstraint(
-            "exercise_type IN ('multiple_choice','word_bank','match_pairs','fill_in_blank','type_answer')",
+            "exercise_type IN ('multiple_choice','word_bank','match_pairs','fill_in_blank','type_answer','speaking')",
             name="ck_exercise_type",
         ),
     )

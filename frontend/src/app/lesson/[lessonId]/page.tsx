@@ -2,7 +2,16 @@ import React from "react";
 
 import { LessonPlayer } from "@/components/lesson/LessonPlayer";
 
-export default async function LessonPage({ params }: { params: Promise<{ lessonId: string }> }) {
+export default async function LessonPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ lessonId: string }>;
+  searchParams: Promise<{ mode?: string }>;
+}) {
   const { lessonId } = await params;
-  return <LessonPlayer mode="standard" lessonId={Number(lessonId)} />;
+  const { mode } = await searchParams;
+  return (
+    <LessonPlayer mode="standard" lessonId={Number(lessonId)} legendary={mode === "legendary"} />
+  );
 }

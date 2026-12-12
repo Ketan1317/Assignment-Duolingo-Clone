@@ -1,8 +1,8 @@
 """Daily activity, XP ledger, achievements, and simulated clock persistence."""
 
-from datetime import date
+from datetime import date, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.gamification import (
@@ -19,6 +19,16 @@ class GamificationRepository:
 
     def __init__(self, db: Session) -> None:
         self._db = db
+
+    def sum_weekly_xp(self, user_id: int, start: date) -> int:
+        total = self._db.scalar(
+            select(func.sum(DailyActivity.xp_earned)).where(
+                DailyActivity.user_id == user_id,
+                DailyActivity.activity_date >= start,
+                DailyActivity.activity_date < start + timedelta(days=7),
+            )
+        )
+        return int(total or 0)
 
     def get_daily_activity(self, user_id: int, activity_date: date) -> DailyActivity | None:
         return self._db.scalar(

@@ -1,10 +1,11 @@
 "use client";
 
-import { Volume2 } from "lucide-react";
+import { PronunciationButtons } from "@/components/lesson/PronunciationButtons";
+
 import React, { useEffect } from "react";
 
 import { CompanionCharacter } from "@/components/icons/DuoIcons";
-import { playTilePop, speakSpanish } from "@/lib/sound";
+import { playTilePop } from "@/lib/sound";
 import type { AnswerPayload, Exercise } from "@/features/lesson/types";
 
 export function FillInBlankExercise({
@@ -50,14 +51,7 @@ export function FillInBlankExercise({
         <div className="flex-1 rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-4 sm:p-5 space-y-2">
           <div className="flex items-center gap-3 flex-wrap text-lg sm:text-xl font-bold text-[rgb(var(--color-black-text))]">
             {exercise.prompt_audio_text && (
-              <button
-                type="button"
-                onClick={() => speakSpanish(exercise.prompt_audio_text, soundEnabled)}
-                className="w-9 h-9 rounded-xl bg-[rgb(var(--color-macaw))] text-white flex items-center justify-center shrink-0 hover:brightness-105 cursor-pointer"
-                aria-label="Listen"
-              >
-                <Volume2 className="w-4 h-4" />
-              </button>
+              <PronunciationButtons text={exercise.prompt_audio_text} enabled={soundEnabled} />
             )}
             <span>{parts[0]}</span>
             <span

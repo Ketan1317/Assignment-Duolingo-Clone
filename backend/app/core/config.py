@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001,http://localhost:3005,http://127.0.0.1:3005"
     auto_seed: bool = True
     heart_regen_minutes: int = Field(default=HEART_REGEN_MINUTES, gt=0)
+    deepgram_api_key: str | None = Field(default=None, repr=False)
+    deepgram_model: str = "nova-2"
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

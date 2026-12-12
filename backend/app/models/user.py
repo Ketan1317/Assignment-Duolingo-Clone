@@ -51,6 +51,7 @@ class User(Base):
     last_heart_lost_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     gems: Mapped[int] = mapped_column(Integer, nullable=False, default=250)
     league_name: Mapped[str] = mapped_column(String(32), nullable=False, default="Silver League")
+    league_week: Mapped[date | None] = mapped_column(Date, nullable=True)
     timezone: Mapped[str] = mapped_column(String(64), nullable=False, default="UTC")
     sound_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())

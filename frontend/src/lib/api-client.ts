@@ -47,17 +47,25 @@ export async function apiRequest<TOut>({
   outputSchema,
   headers,
 }: ApiRequestOptions<TOut>): Promise<TOut> {
-  const validatedBody = inputSchema ? validateInput(inputSchema, body) : body;
+  const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+  const validatedBody = !isFormData && inputSchema ? validateInput(inputSchema, body) : body;
 
   let res: Response;
   try {
     res = await fetch(`${API_BASE}${path}`, {
       method,
-      body: method === "GET" ? undefined : JSON.stringify(validatedBody ?? {}),
-      headers: {
-        "Content-Type": "application/json",
-        ...(headers ?? {}),
-      },
+      body:
+        method === "GET"
+          ? undefined
+          : isFormData
+            ? (validatedBody as FormData)
+            : JSON.stringify(validatedBody ?? {}),
+      headers: isFormData
+        ? headers
+        : {
+            "Content-Type": "application/json",
+            ...(headers ?? {}),
+          },
       cache: "no-store",
     });
   } catch (err) {

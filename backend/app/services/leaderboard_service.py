@@ -1,15 +1,17 @@
 """Weekly league leaderboard ranking service."""
 
-from datetime import timedelta
+from datetime import date, timedelta
 
-from app.core.clock import Clock
+from sqlalchemy.orm import Session
+
+from app.core.clock import Clock, league_week_start
 from app.core.constants import (
     LEADERBOARD_DEFAULT_LIMIT,
     LEADERBOARD_DEMOTION_BOTTOM_N,
     LEADERBOARD_DEMOTION_MIN_TOTAL,
     LEADERBOARD_MAX_LIMIT,
     LEADERBOARD_PROMOTION_TOP_N,
-    LEADERBOARD_RESETS_IN_DAYS,
+    LEAGUES,
 )
 from app.models.user import User
 from app.repositories.leaderboard_repo import LeaderboardRepository
@@ -17,11 +19,40 @@ from app.schemas.gamification import LeaderboardEntry, LeaderboardResponse
 
 
 class LeaderboardService:
-    """Computes bounded league rankings from rolling 7-day daily XP totals."""
+    """Computes bounded league rankings from calendar-week daily XP totals."""
 
-    def __init__(self, leaderboard_repo: LeaderboardRepository, clock: Clock) -> None:
+    def __init__(self, leaderboard_repo: LeaderboardRepository, clock: Clock, db: Session) -> None:
         self._repo = leaderboard_repo
         self._clock = clock
+        self._db = db
+
+    def _roll_over(self, week_start: date) -> None:
+        changes: list[tuple[User, str]] = []
+        previous_week = week_start - timedelta(days=7)
+        for index, league in enumerate(LEAGUES):
+            members = self._repo.list_league_members(league)
+            if not any(member.league_week is None or member.league_week < week_start for member in members):
+                continue
+            standings, total = self._repo.list_league_rankings(league, previous_week, len(members), 0)
+            for rank, (member, xp) in enumerate(standings, 1):
+                if member.league_week is not None and member.league_week >= week_start:
+                    continue
+                destination = league
+                if member.league_week == previous_week and xp > 0 and rank <= LEADERBOARD_PROMOTION_TOP_N:
+                    destination = LEAGUES[min(index + 1, len(LEAGUES) - 1)]
+                elif (
+                    member.league_week == previous_week
+                    and total >= LEADERBOARD_DEMOTION_MIN_TOTAL
+                    and rank > total - LEADERBOARD_DEMOTION_BOTTOM_N
+                ):
+                    destination = LEAGUES[max(index - 1, 0)]
+                changes.append((member, destination))
+
+        for member, destination in changes:
+            member.league_name = destination
+            member.league_week = week_start
+        if changes:
+            self._db.commit()
 
     def get_leaderboard(
         self,
@@ -31,8 +62,9 @@ class LeaderboardService:
     ) -> LeaderboardResponse:
         bounded_limit = max(1, min(limit, LEADERBOARD_MAX_LIMIT))
         bounded_offset = max(0, offset)
-        today = self._clock.today_for_tz(current_user.timezone)
-        week_start = today - timedelta(days=6)
+        today = self._clock.today_for_tz("UTC")
+        week_start = league_week_start(today)
+        self._roll_over(week_start)
 
         rows, total = self._repo.list_league_rankings(
             league_name=current_user.league_name,
@@ -66,8 +98,9 @@ class LeaderboardService:
 
         return LeaderboardResponse(
             league_name=current_user.league_name,
-            resets_in_days=LEADERBOARD_RESETS_IN_DAYS,
+            resets_in_days=(week_start + timedelta(days=7) - today).days,
             total_entries=total,
+            current_user_rank=self._repo.get_rank(current_user, week_start),
             limit=bounded_limit,
             offset=bounded_offset,
             entries=entries,

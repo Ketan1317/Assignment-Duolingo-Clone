@@ -8,7 +8,23 @@ export interface ToastMessage {
   tone: "green" | "blue" | "gold" | "red";
 }
 
+export type ThemePreference = "light" | "dark" | "system";
+
+export function readTheme(): ThemePreference {
+  try {
+    const theme = localStorage.getItem("duo_theme");
+    if (theme === "light" || theme === "dark" || theme === "system") return theme;
+    const legacy = localStorage.getItem("duo_dark_mode");
+    return legacy === "1" ? "dark" : legacy === "0" ? "light" : "system";
+  } catch {
+    return "system";
+  }
+}
+
 interface UiState {
+  theme: ThemePreference;
+  setTheme: (theme: ThemePreference) => void;
+  syncTheme: (theme: ThemePreference) => void;
   darkMode: boolean;
   setDarkMode: (dark: boolean) => void;
   toggleDarkMode: () => void;
@@ -19,22 +35,26 @@ interface UiState {
   dismissToast: (id: string) => void;
 }
 
-export const useUiStore = create<UiState>((set) => ({
-  darkMode: true,
-  setDarkMode: (dark) => {
-    if (typeof window !== "undefined") {
-      localStorage.setItem("duo_dark_mode", dark ? "1" : "0");
-    }
-    set({ darkMode: dark });
+export const useUiStore = create<UiState>((set, get) => ({
+  theme: "system",
+  darkMode: false,
+  syncTheme: (theme) => {
+    const dark =
+      theme === "dark" ||
+      (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.classList.toggle("dark", dark);
+    set({ theme, darkMode: dark });
   },
-  toggleDarkMode: () =>
-    set((s) => {
-      const next = !s.darkMode;
-      if (typeof window !== "undefined") {
-        localStorage.setItem("duo_dark_mode", next ? "1" : "0");
-      }
-      return { darkMode: next };
-    }),
+  setTheme: (theme) => {
+    try {
+      localStorage.setItem("duo_theme", theme);
+    } catch {
+      // The selected theme still applies for this page.
+    }
+    get().syncTheme(theme);
+  },
+  setDarkMode: (dark) => get().setTheme(dark ? "dark" : "light"),
+  toggleDarkMode: () => get().setDarkMode(!get().darkMode),
   outOfHeartsOpen: false,
   setOutOfHeartsOpen: (open) => set({ outOfHeartsOpen: open }),
   toasts: [],

@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy.orm import Session
 
-from app.core.clock import Clock, OffsetClock
+from app.core.clock import Clock, OffsetClock, league_week_start
 from app.core.errors import DevOnlyDisabledError
 from app.models.gamification import XpTransaction
 from app.models.user import User
@@ -58,6 +58,11 @@ class GamificationService:
             next_heart_at,
         )
 
+    def weekly_xp(self, user: User) -> int:
+        return self._gamification_repo.sum_weekly_xp(
+            user.id, league_week_start(self._clock.today_for_tz("UTC"))
+        )
+
     def _to_summary(
         self,
         user: User,
@@ -72,7 +77,7 @@ class GamificationService:
             display_name=user.display_name,
             avatar_color=user.avatar_color,
             total_xp=user.total_xp,
-            weekly_xp=user.weekly_xp,
+            weekly_xp=self.weekly_xp(user),
             daily_xp_goal=user.daily_xp_goal,
             daily_xp_earned=daily_xp,
             daily_goal_met=daily_xp >= user.daily_xp_goal,

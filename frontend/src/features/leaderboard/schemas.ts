@@ -20,6 +20,7 @@ export const LeaderboardEntrySchema = z.object({
 export const LeaderboardResponseSchema = z.object({
   league_name: z.string(),
   resets_in_days: z.number().int().nonnegative(),
+  current_user_rank: z.number().int().positive().nullable().optional(),
   total_entries: z.number().int().nonnegative(),
   limit: z.number().int().positive(),
   offset: z.number().int().nonnegative(),

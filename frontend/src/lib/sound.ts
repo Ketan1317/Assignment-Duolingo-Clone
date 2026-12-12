@@ -62,13 +62,18 @@ export function playCelebrationFanfare(enabled = true) {
   playTone(1046.5, 0.34, 0.35, "triangle", 0.12);
 }
 
-export function speakSpanish(text: string | null | undefined, enabled = true) {
+export function speakSpanish(text: string | null | undefined, enabled = true, slow = false) {
   if (!enabled || !text || typeof window === "undefined" || !("speechSynthesis" in window)) return;
   try {
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = "es-ES";
-    utter.rate = 0.92;
+    const voices = window.speechSynthesis.getVoices();
+    utter.voice =
+      voices.find((voice) => voice.lang.toLowerCase() === utter.lang.toLowerCase()) ??
+      voices.find((voice) => voice.lang.toLowerCase().split("-")[0] === "es") ??
+      null;
+    utter.rate = slow ? 0.65 : 1;
     window.speechSynthesis.speak(utter);
   } catch {
     // Graceful silent fallback

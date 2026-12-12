@@ -66,6 +66,35 @@ class DevOnlyDisabledError(AppError):
         super().__init__(code="DEV_ONLY_DISABLED", message=message, status_code=403)
 
 
+class SpeechNotConfiguredError(AppError):
+    def __init__(self, message: str = "Speech recognition is not configured on the server.") -> None:
+        super().__init__(code="SPEECH_NOT_CONFIGURED", message=message, status_code=503)
+
+
+class SpeechRateLimitError(AppError):
+    def __init__(self, message: str = "Too many speech attempts in this lesson session.") -> None:
+        super().__init__(code="SPEECH_RATE_LIMIT", message=message, status_code=429)
+
+
+class SpeechPayloadTooLargeError(AppError):
+    def __init__(self, message: str = "Audio recording exceeds the maximum allowed size.") -> None:
+        super().__init__(code="SPEECH_AUDIO_TOO_LARGE", message=message, status_code=413)
+
+
+class SpeechValidationError(AppError):
+    def __init__(
+        self,
+        code: str = "SPEECH_UNINTELLIGIBLE",
+        message: str = "No clear speech was detected. Please try again.",
+    ) -> None:
+        super().__init__(code=code, message=message, status_code=422)
+
+
+class SpeechProviderError(AppError):
+    def __init__(self, message: str = "Speech recognition service is temporarily unavailable.") -> None:
+        super().__init__(code="SPEECH_PROVIDER_ERROR", message=message, status_code=502)
+
+
 def error_response(status_code: int, code: str, message: str) -> JSONResponse:
     """Build standard JSON error payload matching CLAUDE.md section 6."""
     return JSONResponse(status_code=status_code, content={"error": {"code": code, "message": message}})

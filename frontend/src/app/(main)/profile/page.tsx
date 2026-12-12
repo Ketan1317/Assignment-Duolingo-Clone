@@ -178,13 +178,17 @@ export default function ProfilePage() {
               >
                 <div
                   className={`w-20 h-24 rounded-2xl flex flex-col items-center justify-between py-2.5 px-2 text-white shrink-0 ${
-                    ach.unlocked ? "" : "opacity-45 grayscale"
+                    ach.unlocked
+                      ? ""
+                      : ach.progress_value > 0
+                        ? "opacity-80"
+                        : "opacity-45 grayscale"
                   }`}
                   style={{ backgroundColor: ach.badge_color }}
                 >
                   <Award className="w-9 h-9 mt-2" />
                   <span className="text-[10px] font-black uppercase tracking-wider bg-black/20 px-2 py-0.5 rounded-md">
-                    {ach.unlocked ? "Level 1" : "Locked"}
+                    {ach.unlocked ? "Unlocked" : ach.progress_value > 0 ? "In progress" : "Locked"}
                   </span>
                 </div>
 
