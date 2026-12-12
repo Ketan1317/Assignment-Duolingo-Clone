@@ -291,7 +291,7 @@ export function RightRail({
       );
     }
 
-    // Default (/learn, /guidebook, /practice): Leaderboard and daily quests
+    // Default (/learn, /sounds, /guidebook, /practice): Clean Leaderboard + Daily Quests
     return (
       <>
         <LeagueSummaryCard user={user} userRank={userRank} />
