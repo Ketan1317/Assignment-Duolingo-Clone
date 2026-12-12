@@ -23,16 +23,11 @@ export function DuoMascot({
       className={className}
       aria-label="Owl mascot"
     >
-      {/* Shadow */}
       <ellipse cx="60" cy="109" rx="34" ry="7" fill="rgba(0,0,0,0.14)" />
-      {/* Body */}
       <rect x="24" y="26" width="72" height="76" rx="36" fill={isSad ? "#6E9E2A" : "#58CC02"} />
-      {/* Ear tufts */}
       <path d="M26 42 L20 20 L42 30 Z" fill={isSad ? "#6E9E2A" : "#58CC02"} />
       <path d="M94 42 L100 20 L78 30 Z" fill={isSad ? "#6E9E2A" : "#58CC02"} />
-      {/* Belly */}
       <ellipse cx="60" cy="79" rx="22" ry="17" fill="#89E219" />
-      {/* Wings */}
       <rect
         x={isCelebrate ? "10" : "14"}
         y={isCelebrate ? "42" : "56"}
@@ -51,29 +46,109 @@ export function DuoMascot({
         transform={isCelebrate ? "rotate(28 102 57)" : undefined}
         fill="#46A302"
       />
-      {/* Eye masks */}
       <circle cx="44" cy="49" r="16" fill="#89E219" />
       <circle cx="76" cy="49" r="16" fill="#89E219" />
-      {/* Whites */}
       <circle cx="44" cy="49" r="12" fill="#FFFFFF" />
       <circle cx="76" cy="49" r="12" fill="#FFFFFF" />
-      {/* Pupils */}
       <circle cx={mood === "thinking" ? "47" : "45"} cy={isSad ? "51" : "49"} r="6" fill="#3C3C3C" />
       <circle cx={mood === "thinking" ? "79" : "75"} cy={isSad ? "51" : "49"} r="6" fill="#3C3C3C" />
       <circle cx="47" cy="46" r="2.2" fill="#FFFFFF" />
       <circle cx="77" cy="46" r="2.2" fill="#FFFFFF" />
+      {isCelebrate && (
+        <>
+          <circle cx="29" cy="60" r="3.5" fill="#FF8F8F" opacity="0.85" />
+          <circle cx="91" cy="60" r="3.5" fill="#FF8F8F" opacity="0.85" />
+        </>
+      )}
       {isSad && (
         <>
           <path d="M32 39 L52 44" stroke="#46A302" strokeWidth="4" strokeLinecap="round" />
           <path d="M88 39 L68 44" stroke="#46A302" strokeWidth="4" strokeLinecap="round" />
         </>
       )}
-      {/* Beak */}
       <path d="M52 57 Q60 53 68 57 L62 67 Q60 70 58 67 Z" fill="#FF9600" />
       {isCelebrate && <path d="M54 62 Q60 67 66 62" stroke="#D97706" strokeWidth="2.5" strokeLinecap="round" />}
-      {/* Feet */}
       <rect x="40" y="99" width="14" height="8" rx="4" fill="#FF9600" />
       <rect x="66" y="99" width="14" height="8" rx="4" fill="#FF9600" />
+    </svg>
+  );
+}
+
+export function SuperDuoMascot({ size = 82, className = "" }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 120 120" fill="none" className={className} aria-hidden="true">
+      <defs>
+        <linearGradient id="superBody" x1="20" y1="20" x2="100" y2="105" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#38BDF8" />
+          <stop offset="50%" stopColor="#4F46E5" />
+          <stop offset="100%" stopColor="#D946EF" />
+        </linearGradient>
+        <linearGradient id="superMask" x1="28" y1="35" x2="90" y2="68" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#58CC02" />
+          <stop offset="100%" stopColor="#22D3EE" />
+        </linearGradient>
+      </defs>
+      {/* Motion sparkles / trail */}
+      <circle cx="96" cy="92" r="5" fill="#F43F5E" />
+      <circle cx="106" cy="76" r="3.5" fill="#38BDF8" />
+      <g transform="rotate(-12 60 60)">
+        <rect x="28" y="28" width="64" height="68" rx="32" fill="url(#superBody)" />
+        <path d="M30 42 L24 20 L45 31 Z" fill="#22D3EE" />
+        <path d="M90 42 L96 20 L75 31 Z" fill="#818CF8" />
+        <path d="M18 54 C14 42 26 36 32 48 L34 66 C26 68 20 62 18 54 Z" fill="#2DD4BF" />
+        <path d="M102 54 C106 42 94 36 88 48 L86 66 C94 68 100 62 102 54 Z" fill="#A855F7" />
+        <circle cx="46" cy="48" r="14" fill="url(#superMask)" />
+        <circle cx="74" cy="48" r="14" fill="url(#superMask)" />
+        <circle cx="46" cy="48" r="9.5" fill="#FFFFFF" />
+        <circle cx="74" cy="48" r="9.5" fill="#FFFFFF" />
+        <circle cx="44" cy="48" r="5" fill="#1E293B" />
+        <circle cx="72" cy="48" r="5" fill="#1E293B" />
+        <circle cx="46" cy="46" r="2" fill="#FFFFFF" />
+        <circle cx="74" cy="46" r="2" fill="#FFFFFF" />
+        <path d="M53 56 Q60 52 67 56 L61 65 Q60 67 59 65 Z" fill="#FF9600" />
+        <rect x="44" y="92" width="11" height="7" rx="3.5" fill="#EC4899" />
+        <rect x="65" y="92" width="11" height="7" rx="3.5" fill="#EC4899" />
+      </g>
+    </svg>
+  );
+}
+
+export function CompanionCharacter({
+  variant = "oscar",
+  size = 88,
+  className = "",
+}: {
+  variant?: "oscar" | "zari";
+  size?: number;
+  className?: string;
+}) {
+  if (variant === "zari") {
+    return (
+      <svg width={size} height={size} viewBox="0 0 120 120" fill="none" className={className} aria-hidden="true">
+        <ellipse cx="60" cy="110" rx="30" ry="6" fill="rgba(0,0,0,0.12)" />
+        <rect x="34" y="62" width="52" height="42" rx="22" fill="#FF6B9D" />
+        <path d="M32 45 C32 25 46 16 60 16 C74 16 88 25 88 45 L88 68 L32 68 Z" fill="#CE82FF" />
+        <circle cx="60" cy="46" r="20" fill="#FDBA74" />
+        <circle cx="52" cy="44" r="3.5" fill="#3C3C3C" />
+        <circle cx="68" cy="44" r="3.5" fill="#3C3C3C" />
+        <path d="M53 54 Q60 60 67 54" stroke="#3C3C3C" strokeWidth="3" strokeLinecap="round" />
+        <rect x="45" y="100" width="11" height="8" rx="4" fill="#1CB0F6" />
+        <rect x="64" y="100" width="11" height="8" rx="4" fill="#1CB0F6" />
+      </svg>
+    );
+  }
+  return (
+    <svg width={size} height={size} viewBox="0 0 120 120" fill="none" className={className} aria-hidden="true">
+      <ellipse cx="60" cy="110" rx="30" ry="6" fill="rgba(0,0,0,0.12)" />
+      <rect x="32" y="64" width="56" height="34" rx="17" fill="#FF8FA3" />
+      <rect x="38" y="84" width="44" height="18" rx="9" fill="#00CD9C" />
+      <rect x="36" y="24" width="48" height="46" rx="24" fill="#E09F7D" />
+      <path d="M36 42 C36 24 48 16 60 16 C72 16 84 24 84 42 Z" fill="#3C3C3C" />
+      <circle cx="51" cy="44" r="3.5" fill="#2B2B2B" />
+      <circle cx="69" cy="44" r="3.5" fill="#2B2B2B" />
+      <path d="M46 53 C51 49 69 49 74 53 C71 58 49 58 46 53 Z" fill="#3C3C3C" />
+      <rect x="44" y="99" width="12" height="9" rx="4" fill="#1CB0F6" />
+      <rect x="64" y="99" width="12" height="9" rx="4" fill="#1CB0F6" />
     </svg>
   );
 }
@@ -83,7 +158,7 @@ export function SpanishFlagIcon({ className = "w-9 h-7" }: { className?: string 
     <svg viewBox="0 0 36 26" className={className} fill="none" aria-label="Spanish flag">
       <rect width="36" height="26" rx="5" fill="#AA151B" />
       <rect y="6.5" width="36" height="13" fill="#F1BF00" />
-      <rect x="0.75" y="0.75" width="34.5" height="24.5" rx="4.25" stroke="rgba(0,0,0,0.12)" strokeWidth="1.5" />
+      <rect x="0.75" y="0.75" width="34.5" height="24.5" rx="4.25" stroke="rgba(0,0,0,0.14)" strokeWidth="1.5" />
     </svg>
   );
 }
@@ -125,13 +200,100 @@ export function GemIcon({ className = "w-6 h-6" }: { className?: string }) {
   );
 }
 
+export function GemChestIcon({ className = "w-16 h-16" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 72 68" className={className} fill="none" aria-hidden="true">
+      <rect x="8" y="14" width="56" height="14" rx="5" fill="#92400E" />
+      <rect x="14" y="10" width="44" height="8" rx="4" fill="#B45309" />
+      <polygon points="22,26 30,15 38,26" fill="#38BDF8" />
+      <polygon points="32,26 42,13 52,26" fill="#0EA5E9" />
+      <polygon points="44,26 52,17 58,26" fill="#7DD3FC" />
+      <polygon points="15,26 23,18 31,26" fill="#7DD3FC" />
+      <rect x="8" y="25" width="56" height="34" rx="6" fill="#B45309" />
+      <rect x="8" y="25" width="11" height="34" rx="3" fill="#FFC700" />
+      <rect x="53" y="25" width="11" height="34" rx="3" fill="#FFC700" />
+      <rect x="8" y="25" width="56" height="6" fill="#F59E0B" />
+      <rect x="29" y="29" width="14" height="17" rx="4" fill="#FDE047" />
+      <circle cx="36" cy="36" r="3" fill="#92400E" />
+      <rect x="34.5" y="37" width="3" height="5" rx="1" fill="#92400E" />
+    </svg>
+  );
+}
+
+export function RainbowHeartIcon({ className = "w-7 h-7" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 28 26" className={className} fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="rainbowHeart" x1="2" y1="2" x2="26" y2="24" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#58CC02" />
+          <stop offset="50%" stopColor="#1CB0F6" />
+          <stop offset="100%" stopColor="#CE82FF" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M14 24.2C14 24.2 2.5 16.9 2.5 8.9C2.5 5 5.6 2 9.4 2C11.7 2 13.7 3.2 14 4.8C14.3 3.2 16.3 2 18.6 2C22.4 2 25.5 5 25.5 8.9C25.5 16.9 14 24.2 14 24.2Z"
+        fill="url(#rainbowHeart)"
+      />
+      <path
+        d="M10.5 13C9.2 13 8.2 12 8.2 10.8C8.2 9.6 9.2 8.6 10.5 8.6C12 8.6 13.3 10.8 14 10.8C14.7 10.8 16 8.6 17.5 8.6C18.8 8.6 19.8 9.6 19.8 10.8C19.8 12 18.8 13 17.5 13C16 13 14.7 10.8 14 10.8C13.3 10.8 12 13 10.5 13Z"
+        stroke="#FFFFFF"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+export function LightningBoltIcon({ className = "w-7 h-7" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 28 28" className={className} fill="none" aria-hidden="true">
+      <path
+        d="M16.2 2.5L5.5 15.6H13.5L11.8 25.5L22.5 12.4H14.5L16.2 2.5Z"
+        fill="#FFC700"
+        stroke="#FF9600"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function TargetBullseyeIcon({ className = "w-7 h-7" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 28 28" className={className} fill="none" aria-hidden="true">
+      <circle cx="14" cy="14" r="11" fill="#58CC02" />
+      <circle cx="14" cy="14" r="7" fill="#FFFFFF" />
+      <circle cx="14" cy="14" r="3.5" fill="#58CC02" />
+      <path d="M21 7L14.5 13.5" stroke="#1899D6" strokeWidth="2.5" strokeLinecap="round" />
+      <path d="M22 4L19 7H22V10L25 7L22 4Z" fill="#1CB0F6" />
+    </svg>
+  );
+}
+
+export function LeagueShieldIcon({
+  color = "#94A3B8",
+  accent = "#CBD5E1",
+  locked = false,
+  className = "w-10 h-10",
+}: {
+  color?: string;
+  accent?: string;
+  locked?: boolean;
+  className?: string;
+}) {
+  return (
+    <svg viewBox="0 0 36 40" className={className} fill="none" aria-hidden="true">
+      <path d="M5 6H31V19C31 28.5 24.5 34.5 18 37.5C11.5 34.5 5 28.5 5 19V6Z" fill={locked ? "#E2E8F0" : color} />
+      <path d="M18 6H31V19C31 28.5 24.5 34.5 18 37.5V6Z" fill={locked ? "#CBD5E1" : accent} />
+      <circle cx="18" cy="18" r="5" fill={locked ? "#94A3B8" : "#FFFFFF"} opacity="0.9" />
+    </svg>
+  );
+}
+
 export function CrownIcon({ active = true, className = "w-6 h-6" }: { active?: boolean; className?: string }) {
   return (
     <svg viewBox="0 0 28 24" className={className} fill="none" aria-hidden="true">
-      <path
-        d="M3 19L1 6L8.5 11L14 3L19.5 11L27 6L25 19H3Z"
-        fill={active ? "#FFC700" : "#E5E5E5"}
-      />
+      <path d="M3 19L1 6L8.5 11L14 3L19.5 11L27 6L25 19H3Z" fill={active ? "#FFC700" : "#E5E5E5"} />
       <rect x="3" y="20" width="22" height="3" rx="1.5" fill={active ? "#E59800" : "#AFAFAF"} />
     </svg>
   );
