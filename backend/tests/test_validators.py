@@ -1,3 +1,5 @@
+import pytest
+from pydantic import ValidationError
 from sqlalchemy import select
 
 from app.models.course import Exercise
@@ -94,3 +96,10 @@ def test_multiple_choice_fill_in_blank_and_match_pairs_checkers(db_session):
     assert not result.is_correct
     assert lefts[0].text in result.correct_display
     assert rights[lefts[0].match_pair_key].text in result.correct_display
+
+
+def test_invalid_stored_answers_fail_before_grading(db_session):
+    exercise = db_session.scalar(select(Exercise).where(Exercise.exercise_type == "type_answer"))
+    exercise.accepted_answers_json = '[["nested"]]'
+    with pytest.raises(ValidationError):
+        evaluate_answer(exercise, TypeAnswerPayload(type="type_answer", text="nested"))

@@ -1,6 +1,12 @@
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, PositiveInt, TypeAdapter
+
+AcceptedTexts = Annotated[list[str], Field(min_length=1)]
+AcceptedTokens = Annotated[list[AcceptedTexts], Field(min_length=1)]
+text_answers = TypeAdapter(AcceptedTexts)
+token_answers = TypeAdapter(AcceptedTokens)
+attempt_exercises: TypeAdapter[list[int]] = TypeAdapter(Annotated[list[PositiveInt], Field(min_length=1)])
 
 
 class MultipleChoiceAnswerPayload(BaseModel):
@@ -15,7 +21,7 @@ class FillInBlankAnswerPayload(BaseModel):
 
 class WordBankAnswerPayload(BaseModel):
     type: Literal["word_bank"]
-    option_ids: list[int] = Field(..., min_length=1)
+    option_ids: list[Annotated[int, Field(ge=1)]] = Field(..., min_length=1, max_length=64)
 
 
 class MatchPairItem(BaseModel):
@@ -25,7 +31,7 @@ class MatchPairItem(BaseModel):
 
 class MatchPairsAnswerPayload(BaseModel):
     type: Literal["match_pairs"]
-    pairs: list[MatchPairItem] = Field(..., min_length=1)
+    pairs: list[MatchPairItem] = Field(..., min_length=1, max_length=64)
 
 
 class TypeAnswerPayload(BaseModel):
@@ -67,7 +73,7 @@ class SeedWordBankExercise(BaseModel):
     audio: str | None = None
     hint: str | None = None
     tokens: list[str] = Field(..., min_length=2)
-    accepted: list[list[str]] = Field(..., min_length=1)
+    accepted: AcceptedTokens
 
 
 class SeedMatchPairsExercise(BaseModel):
@@ -86,7 +92,7 @@ class SeedTypeAnswerExercise(BaseModel):
     prompt: str
     audio: str | None = None
     hint: str | None = None
-    accepted: list[str] = Field(..., min_length=1)
+    accepted: AcceptedTexts
 
 
 SeedExercisePayload = Annotated[

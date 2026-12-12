@@ -1,10 +1,8 @@
 """Checker strategy for word bank token construction."""
 
-import json
-
 from app.core.errors import ValidationDomainError
 from app.models.course import Exercise
-from app.schemas.lesson import AnswerPayloadUnion, WordBankAnswerPayload
+from app.schemas.lesson import AnswerPayloadUnion, WordBankAnswerPayload, token_answers
 from app.services.exercise_checkers.base import ValidationResult
 from app.services.exercise_checkers.normalize import normalize_text
 
@@ -24,15 +22,12 @@ class WordBankChecker:
                 raise ValidationDomainError("Invalid word bank option_id.")
             chosen_tokens.append(options_by_id[oid].text)
 
-        accepted: list[list[str] | str] = json.loads(exercise.accepted_answers_json)
+        accepted = token_answers.validate_json(exercise.accepted_answers_json, strict=True)
         submitted_sentence = normalize_text(" ".join(chosen_tokens))
-        canonical_display = (
-            " ".join(accepted[0]) if accepted and isinstance(accepted[0], list) else str(accepted[0])
-        )
+        canonical_display = " ".join(accepted[0])
 
         for variant in accepted:
-            variant_str = " ".join(variant) if isinstance(variant, list) else str(variant)
-            if submitted_sentence == normalize_text(variant_str):
+            if submitted_sentence == normalize_text(" ".join(variant)):
                 return ValidationResult(True, canonical_display, "Great job!")
 
         return ValidationResult(False, canonical_display, f"Correct solution: {canonical_display}")

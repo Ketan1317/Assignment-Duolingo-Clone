@@ -37,6 +37,7 @@ from app.schemas.lesson import (
     ExerciseOut,
     LessonStartResponse,
     SessionResumeResponse,
+    attempt_exercises,
 )
 from app.services.achievement_service import AchievementService
 from app.services.exercise_checkers import evaluate_answer
@@ -209,7 +210,7 @@ class LessonService:
 
         lesson = self._course_repo.get_lesson_by_id(session.lesson_id)
         remaining = self._remaining_seconds(session)
-        exercise_ids: list[int] = json.loads(session.exercise_ids_json)
+        exercise_ids: list[int] = attempt_exercises.validate_json(session.exercise_ids_json, strict=True)
         exercises = self._course_repo.list_exercises_by_ids(exercise_ids)
         ex_map = {ex.id: ex for ex in exercises}
         ordered = [ex_map[eid] for eid in exercise_ids if eid in ex_map]
@@ -256,7 +257,7 @@ class LessonService:
         if session.status != "in_progress":
             raise AttemptNotActiveError(f"Attempt is already {session.status}.")
 
-        session_ex_ids: list[int] = json.loads(session.exercise_ids_json)
+        session_ex_ids: list[int] = attempt_exercises.validate_json(session.exercise_ids_json, strict=True)
         if req.exercise_id not in session_ex_ids:
             raise ValidationDomainError("Exercise does not belong to this lesson attempt.")
 
@@ -337,7 +338,7 @@ class LessonService:
         if session.status != "in_progress":
             raise AttemptNotActiveError(f"Attempt is {session.status}.")
 
-        expected_ids = set(json.loads(session.exercise_ids_json))
+        expected_ids = set(attempt_exercises.validate_json(session.exercise_ids_json, strict=True))
         solved_ids = {answer.exercise_id for answer in session.attempts if answer.is_correct}
         if not expected_ids or not expected_ids.issubset(solved_ids):
             raise AttemptNotActiveError("Complete all exercises before finishing the lesson.")

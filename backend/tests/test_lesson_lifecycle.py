@@ -1,6 +1,8 @@
 import json
 from datetime import datetime, timedelta
 
+import pytest
+
 from app.core.clock import OffsetClock
 from app.core.dependencies import get_clock
 from app.main import app
@@ -261,7 +263,8 @@ def test_timed_practice_deadline(client, db_session):
     assert client.get("/api/me").json()["total_xp"] == before
 
 
-def test_timed_bonus_and_replay(client, db_session):
+@pytest.mark.parametrize("late", [False, True])
+def test_timed_bonus_and_replay(client, db_session, late):
     practice = client.post("/api/practice/attempts?timed=true").json()
     path = f"/api/attempts/{practice['session_id']}"
     for exercise in practice["exercises"]:
@@ -274,6 +277,15 @@ def test_timed_bonus_and_replay(client, db_session):
             },
         )
         assert answer.json()["is_correct"]
+    if late:
+        before = client.get("/api/me").json()["total_xp"]
+        app.dependency_overrides[get_clock] = lambda: OffsetClock(delta=timedelta(minutes=2))
+        response = client.post(path + "/complete?timed=false")
+        assert response.status_code == 409
+        assert response.json()["error"]["code"] == "ATTEMPT_NOT_ACTIVE"
+        assert client.get("/api/me").json()["total_xp"] == before
+        return
+
     result = client.post(path + "/complete?timed=false").json()
     assert result["xp_earned"] == 25
     app.dependency_overrides[get_clock] = lambda: OffsetClock(delta=timedelta(minutes=2))

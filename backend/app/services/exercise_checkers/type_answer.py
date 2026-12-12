@@ -1,11 +1,9 @@
 """Checker strategy for free-form typed answer translation."""
 
-import json
-
 from app.core.constants import TYPO_MAX_LEVENSHTEIN, TYPO_MIN_LENGTH
 from app.core.errors import ValidationDomainError
 from app.models.course import Exercise
-from app.schemas.lesson import AnswerPayloadUnion, TypeAnswerPayload
+from app.schemas.lesson import AnswerPayloadUnion, TypeAnswerPayload, text_answers
 from app.services.exercise_checkers.base import ValidationResult
 from app.services.exercise_checkers.normalize import (
     levenshtein_distance,
@@ -23,7 +21,7 @@ class TypeAnswerChecker:
         if not raw_text:
             raise ValidationDomainError("Text answer cannot be empty.")
 
-        accepted: list[str] = json.loads(exercise.accepted_answers_json)
+        accepted = text_answers.validate_json(exercise.accepted_answers_json, strict=True)
         submitted_norm = normalize_text(raw_text)
         submitted_ascii = strip_accents(submitted_norm)
         canonical_display = str(accepted[0])

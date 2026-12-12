@@ -69,7 +69,7 @@ export const AnswerPayloadSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     type: z.literal("word_bank"),
-    option_ids: z.array(z.number().int().positive()).min(1),
+    option_ids: z.array(z.number().int().positive()).min(1).max(64),
   }),
   z.object({
     type: z.literal("match_pairs"),
@@ -80,7 +80,8 @@ export const AnswerPayloadSchema = z.discriminatedUnion("type", [
           right_id: z.number().int().positive(),
         }),
       )
-      .min(1),
+      .min(1)
+      .max(64),
   }),
   z.object({
     type: z.literal("type_answer"),
