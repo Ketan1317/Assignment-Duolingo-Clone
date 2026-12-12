@@ -5,9 +5,10 @@
   --color-swan: 229, 229, 229;
   --color-wolf: 102, 115, 103;
   --color-eel: 67, 82, 70;
-  --color-black-text: 33, 54, 43;
-  --color-owl: 69, 156, 47;
-  --color-tree-frog: 38, 111, 35;
+  --color-black-text: 60, 60, 60;
+  --color-owl: 88, 204, 2;
+  --color-tree-frog: 88, 167, 0;
+  --landing-accent-text: 46, 112, 0;
   --color-mask-green: 137, 226, 25;
   --color-sea-sponge: 215, 255, 184;
   --color-macaw: 28, 176, 246;
@@ -99,15 +100,15 @@
 }
 
 .primary {
-  background: rgb(var(--color-tree-frog));
-  border-bottom-color: rgb(var(--color-black-text));
-  color: white;
+  background: rgb(var(--color-owl));
+  border-bottom-color: rgb(var(--color-tree-frog));
+  color: #183500;
 }
 
 .secondary {
   background: rgb(var(--color-snow));
   border-color: rgb(var(--color-swan));
-  color: rgb(var(--color-tree-frog));
+  color: rgb(var(--landing-accent-text));
 }
 
 .primary:hover,
@@ -143,7 +144,7 @@
 
 .feature h2,
 .final h2 {
-  color: rgb(var(--color-tree-frog));
+  color: rgb(var(--landing-accent-text));
 }
 
 .anywhere {
@@ -250,7 +251,7 @@
   padding: clamp(3rem, 8vw, 6rem) var(--landing-gutter) 0;
   background:
     radial-gradient(ellipse 55% 22% at center 78%, rgb(var(--color-snow)) 98%, transparent 100%),
-    linear-gradient(rgb(var(--color-snow)) 74%, rgb(var(--color-tree-frog)) 74%);
+    linear-gradient(rgb(var(--color-snow)) 74%, rgb(var(--color-owl)) 74%);
 }
 
 .final h2 {
@@ -260,8 +261,8 @@
 
 .footer {
   padding: 3.5rem var(--landing-gutter);
-  background: rgb(var(--color-tree-frog));
-  color: white;
+  background: rgb(var(--color-owl));
+  color: #183500;
 }
 
 .footerGrid,
@@ -287,6 +288,12 @@
   gap: 0.8rem;
 }
 
+.footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .footer a:hover {
   text-decoration: underline;
 }
@@ -298,7 +305,7 @@
   gap: 1rem;
   margin-top: 2.5rem;
   padding-top: 1.5rem;
-  border-top: 1px solid rgb(255 255 255 / 45%);
+  border-top: 1px solid rgb(24 53 0 / 35%);
   font-size: 0.9rem;
 }
 

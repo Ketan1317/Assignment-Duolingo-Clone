@@ -1,6 +1,7 @@
 import { ArrowRight, BadgeCheck, Globe2, Sparkles, Zap } from "lucide-react";
 import Link from "next/link";
 
+import { ArtworkIcon } from "@/components/icons/ArtworkIcon";
 import { CourseCarousel, LandingHeader } from "@/components/landing/LandingChrome";
 import {
   HeroIllustration,
@@ -13,6 +14,16 @@ import {
 } from "@/components/landing/LandingIllustrations";
 
 import styles from "./landing.module.css";
+
+export const metadata = { title: "Duolingo — Unofficial learning demo" };
+
+const FOOTER_ICONS = {
+  "/learn": "nav-learn",
+  "/sounds": "nav-sounds",
+  "/leaderboard": "nav-leaderboard",
+  "/quests": "nav-quests",
+  "#super": "nav-shop",
+} as const;
 
 const FEATURES = [
   {
@@ -183,7 +194,15 @@ export default function HomePage() {
               <ul>
                 {links.map(([label, href]) => (
                   <li key={href}>
-                    <Link href={href}>{label}</Link>
+                    <Link href={href}>
+                      {Object.hasOwn(FOOTER_ICONS, href) && (
+                        <ArtworkIcon
+                          name={FOOTER_ICONS[href as keyof typeof FOOTER_ICONS]}
+                          className="size-6 shrink-0"
+                        />
+                      )}
+                      {label}
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -191,7 +210,7 @@ export default function HomePage() {
           ))}
         </div>
         <div className={styles.footerEnd} id="about-demo">
-          <p>Learn Spanish is an unofficial Duolingo clone built for an educational assignment.</p>
+          <p>Unofficial Duolingo demo built for an educational assignment.</p>
           <p>Site language · English</p>
         </div>
       </footer>

@@ -1,8 +1,10 @@
 "use client";
 
-import { ChevronDown, ChevronLeft, ChevronRight, Languages } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+
+import { ArtworkIcon } from "@/components/icons/ArtworkIcon";
 
 type Course = {
   code: string;
@@ -81,12 +83,10 @@ export function LandingHeader({ primaryButtonClass }: { primaryButtonClass: stri
   return (
     <header className="sticky top-0 z-30 border-b border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))/0.95] backdrop-blur">
       <div className="mx-auto flex h-[76px] max-w-6xl items-center justify-between gap-3 px-5 sm:gap-4 sm:px-8">
-        <Link href="/" aria-label="Learn Spanish home" className="flex items-center gap-2.5">
-          <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-[rgb(var(--color-tree-frog))] text-white">
-            <Languages aria-hidden="true" className="size-6" strokeWidth={2.8} />
-          </span>
-          <span className="font-display text-xl leading-none font-bold tracking-tight text-[rgb(var(--color-tree-frog))] sm:text-[25px]">
-            Learn Spanish
+        <Link href="/" aria-label="Duolingo demo home" className="flex items-center gap-2.5">
+          <ArtworkIcon name="nav-learn" className="size-8 shrink-0" />
+          <span className="font-display text-2xl leading-none font-bold tracking-tight text-[rgb(var(--color-owl))] sm:text-3xl">
+            duolingo
           </span>
         </Link>
 
