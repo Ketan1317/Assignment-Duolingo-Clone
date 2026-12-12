@@ -34,8 +34,10 @@ class MatchPairsChecker:
             if left_opts[item.left_id].match_pair_key != right_opts[item.right_id].match_pair_key:
                 all_match = False
 
-        if all_match and not payload.had_mistakes:
-            return ValidationResult(True, "All pairs matched!", "Nicely done!")
         if all_match:
-            return ValidationResult(False, "Matched with mistakes", "Watch out for tricky pairs!")
-        return ValidationResult(False, "Incorrect pairs", "Check the matching pairs carefully")
+            return ValidationResult(True, "All pairs matched!", "Nicely done!")
+        translations = {option.match_pair_key: option.text for option in right_opts.values()}
+        solution = ", ".join(
+            f"{option.text} → {translations[option.match_pair_key]}" for option in left_opts.values()
+        )
+        return ValidationResult(False, solution, "Check the matching pairs carefully")

@@ -26,7 +26,6 @@ class MatchPairItem(BaseModel):
 class MatchPairsAnswerPayload(BaseModel):
     type: Literal["match_pairs"]
     pairs: list[MatchPairItem] = Field(..., min_length=1)
-    had_mistakes: bool = False
 
 
 class TypeAnswerPayload(BaseModel):

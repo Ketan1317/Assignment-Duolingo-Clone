@@ -76,12 +76,12 @@ def _serialize_exercise(exercise: Exercise) -> ExerciseOut:
         options=[
             ExerciseOptionOut(
                 id=o.id,
-                order_index=o.order_index,
+                order_index=position,
                 text=o.text,
                 side=o.side,
                 icon_hint=o.icon_hint,
             )
-            for o in opts
+            for position, o in enumerate(opts, start=1)
         ],
     )
 
@@ -283,7 +283,7 @@ class LessonService:
         )
 
     def complete_lesson(self, user: User, session_id: str, timed: bool = False) -> CompleteLessonResponse:
-        session = self._attempt_repo.get_session_for_user(session_id, user.id, with_attempts=False)
+        session = self._attempt_repo.get_session_for_user(session_id, user.id, with_attempts=True)
         if not session:
             raise NotFoundError("Lesson attempt not found.")
 
@@ -317,8 +317,9 @@ class LessonService:
         if session.status != "in_progress":
             raise AttemptNotActiveError(f"Attempt is {session.status}.")
 
-        expected_ids: list[int] = json.loads(session.exercise_ids_json)
-        if total_answers < len(expected_ids):
+        expected_ids = set(json.loads(session.exercise_ids_json))
+        solved_ids = {answer.exercise_id for answer in session.attempts if answer.is_correct}
+        if not expected_ids or not expected_ids.issubset(solved_ids):
             raise AttemptNotActiveError("Complete all exercises before finishing the lesson.")
 
         lesson = self._course_repo.get_lesson_by_id(session.lesson_id)

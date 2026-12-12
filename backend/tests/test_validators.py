@@ -89,9 +89,8 @@ def test_multiple_choice_fill_in_blank_and_match_pairs_checkers(db_session):
     rights = {o.match_pair_key: o for o in mp.options if o.side == "right"}
     pairs = [MatchPairItem(left_id=left.id, right_id=rights[left.match_pair_key].id) for left in lefts]
     assert evaluate_answer(mp, MatchPairsAnswerPayload(type="match_pairs", pairs=pairs)).is_correct is True
-    assert (
-        evaluate_answer(
-            mp, MatchPairsAnswerPayload(type="match_pairs", pairs=pairs, had_mistakes=True)
-        ).is_correct
-        is False
-    )
+    pairs[0].right_id, pairs[1].right_id = pairs[1].right_id, pairs[0].right_id
+    result = evaluate_answer(mp, MatchPairsAnswerPayload(type="match_pairs", pairs=pairs))
+    assert not result.is_correct
+    assert lefts[0].text in result.correct_display
+    assert rights[lefts[0].match_pair_key].text in result.correct_display

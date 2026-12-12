@@ -48,6 +48,37 @@ def test_missing_lesson_returns_404_error_envelope(client):
     assert resp.json()["error"]["code"] == "NOT_FOUND"
 
 
+def test_repeated_answers_cannot_replace_unsolved_exercises(client, db_session):
+    lesson = client.post("/api/lessons/3/attempts").json()
+    path = f"/api/attempts/{lesson['session_id']}"
+    first, *remaining = lesson["exercises"]
+    before = client.get("/api/me").json()
+
+    def solve(exercise: dict, index: int) -> None:
+        response = client.post(
+            f"{path}/answers",
+            json={
+                "exercise_id": exercise["id"],
+                "answer": _solve_payload(db_session, exercise),
+                "idempotency_key": f"submission-{index}",
+            },
+        )
+        assert response.json()["is_correct"] is True
+
+    for index in range(len(lesson["exercises"])):
+        solve(first, index)
+
+    rejected = client.post(f"{path}/complete")
+    assert rejected.status_code == 409
+    assert rejected.json()["error"]["code"] == "ATTEMPT_NOT_ACTIVE"
+    assert client.get("/api/me").json()["total_xp"] == before["total_xp"]
+    assert client.post("/api/lessons/4/attempts").status_code == 403
+
+    for index, exercise in enumerate(remaining, start=len(lesson["exercises"])):
+        solve(exercise, index)
+    assert client.post(f"{path}/complete").status_code == 200
+
+
 def test_full_lesson_completion_idempotency_and_unlock(client, db_session):
     start = client.post("/api/lessons/3/attempts")
     assert start.status_code == 200
