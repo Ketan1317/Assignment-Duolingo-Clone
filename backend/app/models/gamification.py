@@ -1,6 +1,17 @@
 from datetime import date, datetime
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, UniqueConstraint, func
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
@@ -10,7 +21,10 @@ class DailyActivity(Base):
     """Daily XP and lesson completion rollup per user calendar day."""
 
     __tablename__ = "daily_activity"
-    __table_args__ = (UniqueConstraint("user_id", "activity_date", name="uq_user_daily_date"),)
+    __table_args__ = (
+        UniqueConstraint("user_id", "activity_date", name="uq_user_daily_date"),
+        Index("idx_daily_activity_date", "activity_date"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
@@ -64,3 +78,13 @@ class UserAchievement(Base):
     )
     progress_value: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     unlocked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class SystemClockState(Base):
+    """Single-row simulated day offset persisted in SQLite for stateless dev clock testing."""
+
+    __tablename__ = "system_clock_state"
+    __table_args__ = (CheckConstraint("id = 1", name="ck_single_clock_row"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+    offset_days: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

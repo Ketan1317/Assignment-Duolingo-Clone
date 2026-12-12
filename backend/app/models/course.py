@@ -115,9 +115,7 @@ class ExerciseOption(Base):
     """Option, word bank token, or match-pair item belonging to an exercise."""
 
     __tablename__ = "exercise_options"
-    __table_args__ = (
-        CheckConstraint("side IS NULL OR side IN ('left','right')", name="ck_option_side"),
-    )
+    __table_args__ = (CheckConstraint("side IS NULL OR side IN ('left','right')", name="ck_option_side"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     exercise_id: Mapped[int] = mapped_column(ForeignKey("exercises.id", ondelete="CASCADE"), nullable=False)

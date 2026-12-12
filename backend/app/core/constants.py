@@ -1,0 +1,27 @@
+"""Centralized domain and gameplay constants.
+
+All tunable values are documented as assumptions in README.md and docs/LLD.md.
+"""
+
+MAX_HEARTS: int = 5
+HEART_REGEN_MINUTES: int = 30
+REFILL_GEM_COST: int = 50
+
+PRACTICE_LESSON_XP: int = 10
+TIMED_PRACTICE_BONUS_XP: int = 10
+TIMED_PRACTICE_SECONDS: int = 60
+PERFECT_LESSON_BONUS_XP: int = 5
+
+DAILY_GOAL_OPTIONS: tuple[int, ...] = (10, 20, 30, 50)
+
+LEADERBOARD_DEFAULT_LIMIT: int = 25
+LEADERBOARD_MAX_LIMIT: int = 100
+LEADERBOARD_RESETS_IN_DAYS: int = 3
+LEADERBOARD_PROMOTION_TOP_N: int = 3
+LEADERBOARD_DEMOTION_MIN_TOTAL: int = 6
+LEADERBOARD_DEMOTION_BOTTOM_N: int = 2
+
+TYPO_MIN_LENGTH: int = 5
+TYPO_MAX_LEVENSHTEIN: int = 1
+
+DEFAULT_LEAGUE_NAME: str = "Silver League"

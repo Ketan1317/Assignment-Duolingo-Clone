@@ -32,6 +32,9 @@ class LeaderboardEntry(BaseModel):
 class LeaderboardResponse(BaseModel):
     league_name: str
     resets_in_days: int
+    total_entries: int
+    limit: int
+    offset: int
     entries: list[LeaderboardEntry]
 
 
@@ -62,5 +65,6 @@ class ProfileResponse(BaseModel):
     achievements: list[AchievementItem]
 
 
-class SimulateDayRequest(BaseModel):
-    offset_days: int = Field(default=1, ge=1, le=30)
+class DevClockShiftRequest(BaseModel):
+    offset_days: int = Field(default=1, ge=-30, le=30)
+    reset: bool = False
