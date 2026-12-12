@@ -66,17 +66,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Link
           href="/learn"
           aria-label="Learning path"
-          className="px-3.5 mb-6 flex items-center justify-center min-[1054px]:justify-start"
+          className="mb-6 flex min-h-[30px] items-center justify-center min-[1054px]:justify-start min-[1054px]:px-3.5"
         >
-          <span className="hidden min-[1054px]:inline-flex">
-            <DuolingoWordmark />
-          </span>
-          <span
-            className="text-xl font-bold text-[#58CC02] min-[1054px]:hidden"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            duo
-          </span>
+          <DuolingoWordmark className="max-[1053px]:w-full" />
         </Link>
 
         <nav className="flex flex-col gap-1.5 flex-1">

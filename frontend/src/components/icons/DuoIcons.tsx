@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import React from "react";
 
 export function DuoMascot({
@@ -204,12 +205,13 @@ export function MascotWithConfetti({
 
 export function DuolingoWordmark({ className = "" }: { className?: string }) {
   return (
-    <span
-      className={`inline-flex items-center select-none text-[27px] min-[1280px]:text-[29px] leading-none font-bold tracking-[-0.03em] text-[#58CC02] ${className}`}
-      style={{ fontFamily: "var(--font-display)" }}
-    >
-      duolingo
-    </span>
+    <Image
+      src="/duolingo-wordmark.svg"
+      alt="Duolingo"
+      width={128}
+      height={30}
+      className={`h-auto w-32 select-none ${className}`}
+    />
   );
 }
 
