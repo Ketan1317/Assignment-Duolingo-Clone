@@ -10,7 +10,6 @@ import {
   LeaderboardShieldsTrio,
   LeagueShieldIcon,
   LightningBoltIcon,
-  StreakFlameIcon,
   TreasureChestIcon,
 } from "@/components/icons/DuoIcons";
 import { TopStatsBar } from "@/components/layout/TopStatsBar";
@@ -18,6 +17,7 @@ import type { UserSummary } from "@/features/gamification/types";
 import type { LeaderboardResponse } from "@/features/leaderboard/types";
 import { useProfileQuery } from "@/features/profile/hooks";
 import { ProfileFamilyCard } from "@/components/profile/ProfileFamilyCard";
+import { MonthlyChallengesCard } from "@/components/quests/MonthlyChallengesCard";
 
 const SETTINGS_ACCOUNT_LINKS = [
   { key: "preferences", label: "Preferences" },
@@ -199,38 +199,7 @@ export function RightRail({
     }
 
     if (pathname.startsWith("/quests")) {
-      return (
-        <>
-          <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-4 min-[1280px]:p-5">
-            <div className="flex items-center justify-between mb-2.5">
-              <h3 className="font-black text-[16px] text-[rgb(var(--color-black-text))]">
-                Daily Goal
-              </h3>
-              <Link
-                href="/settings"
-                className="text-[11.5px] font-black uppercase tracking-wider text-[rgb(var(--color-macaw))] hover:underline"
-              >
-                Adjust
-              </Link>
-            </div>
-            <div className="flex items-center gap-3">
-              <StreakFlameIcon
-                active={(user?.current_streak ?? 0) > 0}
-                className="w-9 h-10 shrink-0"
-              />
-              <div>
-                <p className="font-extrabold text-[13.5px] text-[rgb(var(--color-black-text))]">
-                  {dailyGoal} XP Daily Target
-                </p>
-                <p className="text-[12.5px] font-bold text-[rgb(var(--color-wolf))]">
-                  {user?.current_streak ?? 0} day streak • {dailyEarned} XP today
-                </p>
-              </div>
-            </div>
-          </div>
-          <LeagueSummaryCard user={user} userRank={userRank} />
-        </>
-      );
+      return <MonthlyChallengesCard />;
     }
 
     if (pathname.startsWith("/shop")) {

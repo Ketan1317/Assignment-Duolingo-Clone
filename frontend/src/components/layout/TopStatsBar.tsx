@@ -6,6 +6,7 @@ import { Lock, Moon, Plus, Sun } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
+import { ArtworkIcon } from "@/components/icons/ArtworkIcon";
 import {
   DuoMascot,
   GemChestIcon,
@@ -443,7 +444,7 @@ export function TopStatsBar({
                   className="w-full px-4 py-3 rounded-2xl border-2 border-[rgb(var(--color-swan))] hover:bg-[rgb(var(--color-polar))] disabled:opacity-55 flex items-center justify-between transition-colors cursor-pointer disabled:cursor-default"
                 >
                   <span className="flex items-center gap-3">
-                    <HeartIcon filled={false} className="w-6 h-6 shrink-0" />
+                    <ArtworkIcon name="hearts-refill" className="size-7 shrink-0" />
                     <span className="text-xs font-black uppercase tracking-wider text-[rgb(var(--color-black-text))]">
                       Refill Hearts
                     </span>

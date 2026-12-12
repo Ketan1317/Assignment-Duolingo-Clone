@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import React from "react";
 
+import { ArtworkIcon } from "@/components/icons/ArtworkIcon";
 import {
   GemIcon,
   HeartIcon,
@@ -70,7 +71,7 @@ export default function ShopPage() {
           <div className="py-5 flex items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <div className="w-14 h-14 rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-polar))] flex items-center justify-center shrink-0">
-                <HeartIcon filled className="w-8 h-8" />
+                <ArtworkIcon name="hearts-refill" className="size-9" />
               </div>
               <div>
                 <h3 className="font-black text-base text-[rgb(var(--color-black-text))]">

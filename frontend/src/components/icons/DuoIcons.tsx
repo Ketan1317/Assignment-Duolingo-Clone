@@ -3,6 +3,8 @@
 import Image from "next/image";
 import React from "react";
 
+import { ArtworkIcon } from "./ArtworkIcon";
+
 export function DuoMascot({
   mood = "happy",
   size = 96,
@@ -428,48 +430,11 @@ export function GemChestIcon({ className = "w-16 h-16" }: { className?: string }
 }
 
 export function RainbowHeartIcon({ className = "w-7 h-7" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 28 26" className={className} fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient
-          id="rainbowHeart"
-          x1="2"
-          y1="2"
-          x2="26"
-          y2="24"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop offset="0%" stopColor="#58CC02" />
-          <stop offset="50%" stopColor="#1CB0F6" />
-          <stop offset="100%" stopColor="#CE82FF" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M14 24.2C14 24.2 2.5 16.9 2.5 8.9C2.5 5 5.6 2 9.4 2C11.7 2 13.7 3.2 14 4.8C14.3 3.2 16.3 2 18.6 2C22.4 2 25.5 5 25.5 8.9C25.5 16.9 14 24.2 14 24.2Z"
-        fill="url(#rainbowHeart)"
-      />
-      <path
-        d="M10.5 13C9.2 13 8.2 12 8.2 10.8C8.2 9.6 9.2 8.6 10.5 8.6C12 8.6 13.3 10.8 14 10.8C14.7 10.8 16 8.6 17.5 8.6C18.8 8.6 19.8 9.6 19.8 10.8C19.8 12 18.8 13 17.5 13C16 13 14.7 10.8 14 10.8C13.3 10.8 12 13 10.5 13Z"
-        stroke="#FFFFFF"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
+  return <ArtworkIcon name="hearts-unlimited" className={className} />;
 }
 
 export function LightningBoltIcon({ className = "w-7 h-7" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 28 28" className={className} fill="none" aria-hidden="true">
-      <path
-        d="M16.2 2.5L5.5 15.6H13.5L11.8 25.5L22.5 12.4H14.5L16.2 2.5Z"
-        fill="#FFC700"
-        stroke="#FF9600"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
+  return <ArtworkIcon name="quest-xp" className={className} />;
 }
 
 export function TargetBullseyeIcon({ className = "w-7 h-7" }: { className?: string }) {
@@ -630,38 +595,8 @@ export function NavIcon({
     "learn" | "sounds" | "practice" | "leaderboard" | "quests" | "shop" | "profile" | "settings";
   className?: string;
 }) {
-  if (name === "sounds") {
-    return (
-      <svg viewBox="0 0 32 32" className={className} fill="none">
-        {/* Outer lips */}
-        <path
-          d="M4 16C4 10.5 9.2 7 16 7C22.8 7 28 10.5 28 16C28 21.5 22.8 25 16 25C9.2 25 4 21.5 4 16Z"
-          fill="#FF4B4B"
-        />
-        {/* Lip highlight shadow */}
-        <path
-          d="M5.5 16C5.5 11.4 10 8.5 16 8.5C22 8.5 26.5 11.4 26.5 16C26.5 20.6 22 23.5 16 23.5C10 23.5 5.5 20.6 5.5 16Z"
-          fill="#7A1822"
-        />
-        {/* Upper teeth row */}
-        <path
-          d="M8.5 12.2C10.5 10.7 13.1 10 16 10C18.9 10 21.5 10.7 23.5 12.2V13.4C23.5 14 23 14.4 22.4 14.4H9.6C9 14.4 8.5 14 8.5 13.4V12.2Z"
-          fill="#FFFFFF"
-        />
-        {/* Tongue */}
-        <path
-          d="M10.2 21C11.3 18.7 13.5 17.5 16 17.5C18.5 17.5 20.7 18.7 21.8 21C20.2 22.1 18.2 22.8 16 22.8C13.8 22.8 11.8 22.1 10.2 21Z"
-          fill="#FF869E"
-        />
-        {/* Sound wave accent */}
-        <path
-          d="M27.2 12.5C28.1 13.5 28.6 14.7 28.6 16C28.6 17.3 28.1 18.5 27.2 19.5"
-          stroke="#FF869E"
-          strokeWidth="2"
-          strokeLinecap="round"
-        />
-      </svg>
-    );
+  if (name !== "practice" && name !== "profile" && name !== "settings") {
+    return <ArtworkIcon name={`nav-${name}`} className={className} />;
   }
   if (name === "practice") {
     return (
@@ -671,74 +606,6 @@ export function NavIcon({
         <rect x="2.5" y="12.5" width="3" height="7" rx="1.5" fill="#1899D6" />
         <rect x="26.5" y="12.5" width="3" height="7" rx="1.5" fill="#1899D6" />
         <rect x="9.5" y="14" width="13" height="4" rx="2" fill="#84D8FF" />
-      </svg>
-    );
-  }
-  if (name === "learn") {
-    return (
-      <svg viewBox="0 0 32 32" className={className} fill="none">
-        <path
-          d="M5 14L16 5L27 14V26C27 27.1 26.1 28 25 28H7C5.9 28 5 27.1 5 26V14Z"
-          fill="#FF4B4B"
-        />
-        <path
-          d="M3 15L16 4L29 15"
-          stroke="#FFC700"
-          strokeWidth="3.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <rect x="12.5" y="17" width="7" height="11" rx="3.5" fill="#FFE08A" />
-      </svg>
-    );
-  }
-  if (name === "leaderboard") {
-    return (
-      <svg viewBox="0 0 32 32" className={className} fill="none">
-        <path d="M6 6H26V15C26 21.5 21.5 26 16 28C10.5 26 6 21.5 6 15V6Z" fill="#FFC700" />
-        <path d="M16 6H26V15C26 21.5 21.5 26 16 28V6Z" fill="#FFAA00" />
-        <path
-          d="M16 10L17.8 13.7L21.8 14.3L18.9 17.1L19.6 21.1L16 19.2L12.4 21.1L13.1 17.1L10.2 14.3L14.2 13.7L16 10Z"
-          fill="#FFF7D6"
-        />
-      </svg>
-    );
-  }
-  if (name === "quests") {
-    return (
-      <svg viewBox="0 0 32 32" className={className} fill="none">
-        <rect x="4" y="11" width="24" height="16" rx="4" fill="#D9822B" />
-        <rect x="4" y="8" width="24" height="8" rx="4" fill="#FF9600" />
-        <rect x="4" y="14" width="24" height="3" fill="#FFC700" />
-        <rect x="13" y="13" width="6" height="7" rx="2" fill="#FFF1B8" />
-      </svg>
-    );
-  }
-  if (name === "shop") {
-    return (
-      <svg viewBox="0 0 36 36" className={className} fill="none">
-        {/* Warm shop body matching storefront proportions */}
-        <rect x="5" y="13" width="26" height="17" rx="3.5" fill="#A56644" />
-        {/* Top 3-stripe awning */}
-        <path d="M3.5 8.5C3.5 6.8 4.8 5.5 6.5 5.5H13.5V13.5H3.5V8.5Z" fill="#EA2B2B" />
-        <rect x="13.5" y="5.5" width="9" height="8" fill="#D0D0D0" />
-        <path d="M22.5 5.5H29.5C31.2 5.5 32.5 6.8 32.5 8.5V13.5H22.5V5.5Z" fill="#EA2B2B" />
-        {/* Scalloped awning overhang */}
-        <path
-          d="M3.5 13.5H13.5V14.5C13.5 17 11.3 19 8.5 19C5.7 19 3.5 17 3.5 14.5V13.5Z"
-          fill="#FF4945"
-        />
-        <path
-          d="M13.5 13.5H22.5V14.5C22.5 17 20.5 19 18 19C15.5 19 13.5 17 13.5 14.5V13.5Z"
-          fill="#FFFFFF"
-        />
-        <path
-          d="M22.5 13.5H32.5V14.5C32.5 17 30.3 19 27.5 19C24.7 19 22.5 17 22.5 14.5V13.5Z"
-          fill="#FF4945"
-        />
-        {/* Icy-blue doorway & shop window */}
-        <rect x="9" y="21.5" width="7" height="8.5" rx="2" fill="#B9E8FF" />
-        <rect x="19" y="21.5" width="8.5" height="5" rx="1.8" fill="#B9E8FF" />
       </svg>
     );
   }

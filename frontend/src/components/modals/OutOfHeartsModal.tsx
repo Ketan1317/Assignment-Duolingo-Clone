@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 
-import { DuoMascot, GemIcon, HeartIcon } from "@/components/icons/DuoIcons";
+import { ArtworkIcon } from "@/components/icons/ArtworkIcon";
+import { DuoMascot, HeartIcon } from "@/components/icons/DuoIcons";
 import { DuoButton } from "@/components/ui/DuoButton";
 import { useMeQuery, useRefillHeartsMutation } from "@/features/gamification/hooks";
 import { useUiStore } from "@/stores/uiStore";
@@ -80,7 +81,7 @@ export function OutOfHeartsModal({
                 onClick={() => gemRefill.mutate("gems")}
                 className="gap-2"
               >
-                <GemIcon className="w-5 h-5" />
+                <ArtworkIcon name="hearts-refill" className="size-5 shrink-0" />
                 <span>Refill Full Hearts (50 Gems)</span>
               </DuoButton>
 
