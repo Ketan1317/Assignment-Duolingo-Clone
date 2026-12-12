@@ -418,9 +418,43 @@ export function NavIcon({
   name,
   className = "w-8 h-8",
 }: {
-  name: "learn" | "practice" | "leaderboard" | "quests" | "shop" | "profile" | "settings";
+  name:
+    "learn" | "sounds" | "practice" | "leaderboard" | "quests" | "shop" | "profile" | "settings";
   className?: string;
 }) {
+  if (name === "sounds") {
+    return (
+      <svg viewBox="0 0 32 32" className={className} fill="none">
+        {/* Outer lips */}
+        <path
+          d="M4 16C4 10.5 9.2 7 16 7C22.8 7 28 10.5 28 16C28 21.5 22.8 25 16 25C9.2 25 4 21.5 4 16Z"
+          fill="#FF4B4B"
+        />
+        {/* Lip highlight shadow */}
+        <path
+          d="M5.5 16C5.5 11.4 10 8.5 16 8.5C22 8.5 26.5 11.4 26.5 16C26.5 20.6 22 23.5 16 23.5C10 23.5 5.5 20.6 5.5 16Z"
+          fill="#7A1822"
+        />
+        {/* Upper teeth row */}
+        <path
+          d="M8.5 12.2C10.5 10.7 13.1 10 16 10C18.9 10 21.5 10.7 23.5 12.2V13.4C23.5 14 23 14.4 22.4 14.4H9.6C9 14.4 8.5 14 8.5 13.4V12.2Z"
+          fill="#FFFFFF"
+        />
+        {/* Tongue */}
+        <path
+          d="M10.2 21C11.3 18.7 13.5 17.5 16 17.5C18.5 17.5 20.7 18.7 21.8 21C20.2 22.1 18.2 22.8 16 22.8C13.8 22.8 11.8 22.1 10.2 21Z"
+          fill="#FF869E"
+        />
+        {/* Sound wave accent */}
+        <path
+          d="M27.2 12.5C28.1 13.5 28.6 14.7 28.6 16C28.6 17.3 28.1 18.5 27.2 19.5"
+          stroke="#FF869E"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
   if (name === "practice") {
     return (
       <svg viewBox="0 0 32 32" className={className} fill="none">
