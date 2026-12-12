@@ -28,6 +28,28 @@ export default function LearnPage() {
     }
   }, [path]);
 
+  useEffect(() => {
+    if (openLessonId === null) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('[data-lesson-node-interactive="true"]')) {
+        return;
+      }
+      setOpenLessonId(null);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpenLessonId(null);
+      }
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [openLessonId]);
+
   if (isLoading) {
     return (
       <div className="space-y-6 animate-pulse">
@@ -45,16 +67,15 @@ export default function LearnPage() {
   if (!path.units.length) return <p role="status">No units are available yet.</p>;
 
   return (
-    <div onClick={() => openLessonId !== null && setOpenLessonId(null)}>
+    <div>
       {path.units.map((unit) => (
-        <div key={unit.id} onClick={(e) => e.stopPropagation()}>
-          <UnitSection
-            unit={unit}
-            openLessonId={openLessonId}
-            setOpenLessonId={setOpenLessonId}
-            userHearts={me?.hearts ?? 5}
-          />
-        </div>
+        <UnitSection
+          key={unit.id}
+          unit={unit}
+          openLessonId={openLessonId}
+          setOpenLessonId={setOpenLessonId}
+          userHearts={me?.hearts ?? 5}
+        />
       ))}
     </div>
   );

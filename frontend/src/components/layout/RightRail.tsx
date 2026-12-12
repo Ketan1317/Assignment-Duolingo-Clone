@@ -27,29 +27,29 @@ export function RightRail({
   const userRank = leaderboard?.entries.find((e) => e.is_current_user)?.rank;
 
   return (
-    <aside className="hidden min-[1054px]:flex flex-col gap-5 w-[368px] shrink-0 sticky top-0 h-screen py-6 pr-6 pl-4">
+    <aside className="hidden min-[1054px]:flex flex-col gap-5 w-[368px] shrink-0 sticky top-0 h-fit py-6 pr-6 pl-4">
       <TopStatsBar user={user} />
 
       {/* 1. Try Super for free — matching reference screenshot top card */}
       <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-5">
         <div className="flex items-start justify-between gap-2 mb-4">
           <div className="flex-1">
-            <span className="inline-block px-2 py-0.5 rounded-md bg-gradient-to-r from-[#58CC02] via-[#1CB0F6] to-[#CE82FF] text-white text-[11px] font-black uppercase tracking-wider mb-2.5">
+            <span className="inline-block -skew-x-6 px-2.5 py-0.5 rounded-md bg-gradient-to-r from-[#58CC02] via-[#1CB0F6] to-[#CE82FF] text-white text-[11px] font-black uppercase tracking-wider mb-2.5">
               SUPER
             </span>
-            <h3 className="font-black text-[18px] text-[rgb(var(--color-black-text))] leading-snug mb-1.5">
+            <h3 className="font-black text-[19px] text-[rgb(var(--color-black-text))] leading-snug mb-1.5">
               Try Super for free
             </h3>
             <p className="text-[14px] text-[rgb(var(--color-wolf))] font-semibold leading-snug">
               No ads, personalized practice, and unlimited Legendary!
             </p>
           </div>
-          <SuperDuoMascot size={80} className="shrink-0 -mr-1 -mt-1" />
+          <SuperDuoMascot size={86} className="shrink-0 -mr-1 -mt-1" />
         </div>
 
         <Link
           href="/shop"
-          className="duo-btn-3d w-full h-12 bg-[#4A47F5] text-white border-b-4 border-[#3330C7] hover:brightness-110 text-[14px]"
+          className="duo-btn-3d w-full h-12 bg-[#3B4EFF] text-white border-b-4 border-[#2736BA] hover:brightness-110 text-[14px]"
         >
           START MY FREE MONTH
         </Link>
@@ -125,7 +125,7 @@ export function RightRail({
       </div>
 
       {/* Subtle Footer Links */}
-      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1.5 px-4 pt-1 text-[11px] font-black uppercase tracking-wider text-[rgb(var(--color-hare))]">
+      <div className="flex items-center justify-center gap-3.5 px-2 pt-1 text-[11px] font-black uppercase tracking-wider text-[rgb(var(--color-hare))] whitespace-nowrap">
         <Link href="/profile" className="hover:text-[rgb(var(--color-wolf))]">
           Profile
         </Link>

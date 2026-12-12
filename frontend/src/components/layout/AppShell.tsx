@@ -39,20 +39,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col md:flex-row justify-center max-w-[1440px] mx-auto bg-[rgb(var(--color-snow))]">
       {/* Left Navigation Sidebar (Desktop 256px / Tablet 80px) */}
-      <aside className="hidden md:flex flex-col w-20 min-[1054px]:w-[256px] shrink-0 border-r-2 border-[rgb(var(--color-swan))] sticky top-0 h-screen px-3 min-[1054px]:px-4 py-7">
+      <aside className="hidden md:flex flex-col w-20 min-[1054px]:w-[256px] shrink-0 border-r-2 border-[rgb(var(--color-swan))] sticky top-0 h-screen px-3 min-[1054px]:px-4 py-6">
         <Link
           href="/learn"
           aria-label="Learning path"
-          className="px-3 mb-7 flex items-center justify-center min-[1054px]:justify-start"
+          className="px-3 mb-6 flex items-center justify-center min-[1054px]:justify-start"
         >
           <span
-            className="text-[31px] leading-none font-bold tracking-tight text-[rgb(var(--color-owl))] hidden min-[1054px]:inline"
+            className="text-[32px] leading-none font-bold tracking-tight text-[#58CC02] hidden min-[1054px]:inline"
             style={{ fontFamily: "var(--font-display)" }}
           >
             duolingo
           </span>
           <span
-            className="text-2xl font-bold text-[rgb(var(--color-owl))] min-[1054px]:hidden"
+            className="text-2xl font-bold text-[#58CC02] min-[1054px]:hidden"
             style={{ fontFamily: "var(--font-display)" }}
           >
             duo
@@ -70,14 +70,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 aria-label={item.label}
                 aria-current={active ? "page" : undefined}
                 onClick={() => setMoreOpen(false)}
-                className={`flex items-center justify-center min-[1054px]:justify-start gap-4 px-3.5 py-2.5 rounded-xl border-2 font-extrabold text-[14px] uppercase tracking-wider transition-colors ${
+                className={`flex items-center justify-center min-[1054px]:justify-start gap-4 px-3.5 h-[50px] rounded-xl border-2 font-extrabold text-[14px] uppercase tracking-[0.06em] transition-colors ${
                   active
-                    ? "bg-[rgb(var(--color-polar))] border-[rgb(var(--color-sky-border))] text-[rgb(var(--color-macaw))]"
+                    ? "bg-[rgb(var(--color-iguana))] border-[rgb(var(--color-sky-border))] text-[rgb(var(--color-macaw))]"
                     : "border-transparent text-[rgb(var(--color-wolf))] hover:bg-[rgb(var(--color-polar))]"
                 }`}
               >
                 {isProfile ? (
-                  <span className="w-8 h-8 rounded-full border-2 border-dashed border-[rgb(var(--color-hare))] flex items-center justify-center text-xs font-black text-[rgb(var(--color-wolf))] shrink-0">
+                  <span
+                    className={`w-8 h-8 rounded-full border-2 border-dashed flex items-center justify-center text-xs font-black shrink-0 ${
+                      active
+                        ? "border-[rgb(var(--color-macaw))] text-[rgb(var(--color-macaw))]"
+                        : "border-[rgb(var(--color-hare))] text-[rgb(var(--color-wolf))]"
+                    }`}
+                  >
                     {initial}
                   </span>
                 ) : (
@@ -95,9 +101,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-label="More navigation"
               aria-expanded={moreOpen}
               onClick={() => setMoreOpen((v) => !v)}
-              className={`w-full flex items-center justify-center min-[1054px]:justify-start gap-4 px-3.5 py-2.5 rounded-xl border-2 font-extrabold text-[14px] uppercase tracking-wider transition-colors cursor-pointer ${
+              className={`w-full flex items-center justify-center min-[1054px]:justify-start gap-4 px-3.5 h-[50px] rounded-xl border-2 font-extrabold text-[14px] uppercase tracking-[0.06em] transition-colors cursor-pointer ${
                 pathname === "/settings" || moreOpen
-                  ? "bg-[rgb(var(--color-polar))] border-[rgb(var(--color-sky-border))] text-[rgb(var(--color-macaw))]"
+                  ? "bg-[rgb(var(--color-iguana))] border-[rgb(var(--color-sky-border))] text-[rgb(var(--color-macaw))]"
                   : "border-transparent text-[rgb(var(--color-wolf))] hover:bg-[rgb(var(--color-polar))]"
               }`}
             >
@@ -143,7 +149,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Center Content Column */}
-        <div className="px-4 sm:px-6 py-6 min-[1054px]:pt-12 pb-24 md:pb-10">
+        <div className="px-4 sm:px-6 py-5 min-[1054px]:pt-6 pb-24 md:pb-10">
           <div className="max-w-[600px] mx-auto">{children}</div>
         </div>
       </main>

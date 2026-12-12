@@ -94,7 +94,7 @@ export function TopStatsBar({
   const todayDayIdx = new Date().getDay();
 
   return (
-    <div className="flex items-center justify-between gap-1 w-full relative flex-wrap">
+    <div className="flex items-center justify-between gap-2 w-full relative flex-nowrap whitespace-nowrap">
       {/* 1. Course Flag Trigger + Hover Popover */}
       <div
         className="relative"
@@ -302,10 +302,13 @@ export function TopStatsBar({
         </AnimatePresence>
       </div>
 
-      <span className="flex items-center gap-1 text-sm font-black" title="Total XP">
-        <LightningBoltIcon className="h-5 w-5" />
-        {user?.total_xp ?? "—"} XP
-      </span>
+      <div
+        className="flex items-center gap-1 px-1 py-1.5 text-[14px] font-extrabold text-[rgb(var(--color-bee))] tabular-nums"
+        title={`Total XP: ${user?.total_xp ?? 0}`}
+      >
+        <LightningBoltIcon className="h-5 w-5 shrink-0" />
+        <span>{user?.total_xp ?? 0}</span>
+      </div>
 
       {/* 3. Gems Trigger + Hover Popover */}
       <div
