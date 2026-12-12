@@ -21,6 +21,12 @@ The milestone lists below are the original roadmap. The table above records the 
 
 ### Bonus feature verification
 
+The bonus polish milestone reuses the shipped attempt lifecycle, weekly XP aggregation, badge rules and theme store. It adds mobile safe-area spacing and menu dismissal, pronunciation failure feedback, ranking page controls, accessible badge meters, consistent theme initialization, a foreground timer refresh and distinct XP Blitz completion, and a dedicated Legendary completion title. Legendary prompts omit both text and audio hints.
+
+On `feature/bonus-polish`, the production build passed the headless Chrome checks below against an isolated seeded SQLite database. Chrome also verified that Escape dismisses the mobile menu and a speech playback error displays a fallback message. The automated suites passed 29 backend and 14 frontend tests. Ruff lint and format, mypy, OpenAPI generation, ESLint, Prettier, TypeScript and the Next.js production build passed.
+
+Official references informed the bottom-tab learning path, weekly promotion zones, badge progression and gold Legendary state. The assignment uses UTC for weekly league boundaries and a 60-second XP Blitz with mixed exercise types. [Learning path](https://blog.duolingo.com/new-duolingo-home-screen-design/), [Leagues](https://blog.duolingo.com/duolingo-leagues-leaderboards/), [Achievements](https://blog.duolingo.com/achievement-badges/), [Practice and Legendary](https://blog.duolingo.com/ways-to-practice-in-duolingo/).
+
 | Feature | Verified |
 | --- | --- |
 | Responsive layout | Chrome at 320, 375, 768 and 1440 CSS pixels checked horizontal overflow on Learn, Lesson, Leaderboard, and Profile routes. |
