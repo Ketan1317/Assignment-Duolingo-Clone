@@ -1,6 +1,99 @@
-from typing import Any, Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
+
+
+class MultipleChoiceAnswerPayload(BaseModel):
+    type: Literal["multiple_choice"]
+    option_id: int = Field(..., ge=1)
+
+
+class FillInBlankAnswerPayload(BaseModel):
+    type: Literal["fill_in_blank"]
+    option_id: int = Field(..., ge=1)
+
+
+class WordBankAnswerPayload(BaseModel):
+    type: Literal["word_bank"]
+    option_ids: list[int] = Field(..., min_length=1)
+
+
+class MatchPairItem(BaseModel):
+    left_id: int = Field(..., ge=1)
+    right_id: int = Field(..., ge=1)
+
+
+class MatchPairsAnswerPayload(BaseModel):
+    type: Literal["match_pairs"]
+    pairs: list[MatchPairItem] = Field(..., min_length=1)
+    had_mistakes: bool = False
+
+
+class TypeAnswerPayload(BaseModel):
+    type: Literal["type_answer"]
+    text: str = Field(..., min_length=1, max_length=255)
+
+
+AnswerPayloadUnion = Annotated[
+    MultipleChoiceAnswerPayload
+    | FillInBlankAnswerPayload
+    | WordBankAnswerPayload
+    | MatchPairsAnswerPayload
+    | TypeAnswerPayload,
+    Field(discriminator="type"),
+]
+
+
+class SeedMultipleChoiceOption(BaseModel):
+    text: str
+    is_correct: bool = False
+    icon_hint: str | None = None
+
+
+class SeedMultipleChoiceExercise(BaseModel):
+    schema_version: Literal[1] = 1
+    type: Literal["multiple_choice", "fill_in_blank"]
+    instruction: str
+    prompt: str
+    audio: str | None = None
+    hint: str | None = None
+    options: list[SeedMultipleChoiceOption] = Field(..., min_length=2)
+
+
+class SeedWordBankExercise(BaseModel):
+    schema_version: Literal[1] = 1
+    type: Literal["word_bank"]
+    instruction: str
+    prompt: str
+    audio: str | None = None
+    hint: str | None = None
+    tokens: list[str] = Field(..., min_length=2)
+    accepted: list[list[str]] = Field(..., min_length=1)
+
+
+class SeedMatchPairsExercise(BaseModel):
+    schema_version: Literal[1] = 1
+    type: Literal["match_pairs"]
+    instruction: str
+    prompt: str
+    hint: str | None = None
+    pairs: list[tuple[str, str]] = Field(..., min_length=2)
+
+
+class SeedTypeAnswerExercise(BaseModel):
+    schema_version: Literal[1] = 1
+    type: Literal["type_answer"]
+    instruction: str
+    prompt: str
+    audio: str | None = None
+    hint: str | None = None
+    accepted: list[str] = Field(..., min_length=1)
+
+
+SeedExercisePayload = Annotated[
+    SeedMultipleChoiceExercise | SeedWordBankExercise | SeedMatchPairsExercise | SeedTypeAnswerExercise,
+    Field(discriminator="type"),
+]
 
 
 class ExerciseOptionOut(BaseModel):
@@ -18,6 +111,7 @@ class ExerciseOut(BaseModel):
 
     id: int
     order_index: int
+    schema_version: Literal[1] = 1
     exercise_type: Literal["multiple_choice", "word_bank", "match_pairs", "fill_in_blank", "type_answer"]
     prompt_instruction: str
     prompt_text: str
@@ -52,8 +146,8 @@ class SessionResumeResponse(BaseModel):
 
 
 class AnswerRequest(BaseModel):
-    exercise_id: int
-    answer: dict[str, Any]
+    exercise_id: int = Field(..., ge=1)
+    answer: AnswerPayloadUnion
     idempotency_key: str = Field(..., min_length=4, max_length=64)
 
 

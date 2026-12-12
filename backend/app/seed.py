@@ -1,14 +1,28 @@
 import json
+import logging
 from datetime import timedelta
+from typing import Any
 
+from pydantic import TypeAdapter
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.clock import SystemClock, utc_to_local_date
 from app.core.database import Base, SessionLocal, engine
 from app.models.course import Course, Exercise, ExerciseOption, Lesson, Skill, Unit
-from app.models.gamification import Achievement, DailyActivity, UserAchievement
+from app.models.gamification import Achievement, DailyActivity, SystemClockState, UserAchievement
 from app.models.user import User, UserLessonProgress
-from app.services.gamification_service import get_learner_local_date, utc_now
+from app.schemas.lesson import (
+    SeedExercisePayload,
+    SeedMatchPairsExercise,
+    SeedMultipleChoiceExercise,
+    SeedMultipleChoiceOption,
+    SeedTypeAnswerExercise,
+    SeedWordBankExercise,
+)
+
+logger = logging.getLogger("duolingo.seed")
+_SEED_EXERCISE_ADAPTER: TypeAdapter[SeedExercisePayload] = TypeAdapter(SeedExercisePayload)
 
 
 def _mc(
@@ -89,7 +103,9 @@ def _mp(lesson_id: int, order: int, pairs: list[tuple[str, str]]) -> Exercise:
         exercise_type="match_pairs",
         prompt_instruction="Select the matching pairs",
         prompt_text="Tap each Spanish word and its English meaning.",
-        accepted_answers_json=json.dumps([{"left": l, "right": r} for l, r in pairs]),
+        accepted_answers_json=json.dumps(
+            [{"left": left_word, "right": right_word} for left_word, right_word in pairs]
+        ),
     )
     idx = 1
     for key_idx, (left_text, right_text) in enumerate(pairs, start=1):
@@ -123,7 +139,7 @@ def _ta(
 
 
 # 12 lessons × 5 exercises = 60 original Spanish exercises covering all 5 types
-CURRICULUM_SPEC = [
+CURRICULUM_SPEC: list[dict[str, Any]] = [
     # Unit 1: First Steps
     {
         "order": 1,
@@ -144,11 +160,50 @@ CURRICULUM_SPEC = [
                         "title": "Hello & Goodbye",
                         "type": "standard",
                         "exercises": [
-                            ("mc", "Select the correct translation", "Hello", [("Hola", True, "wave"), ("Adiós", False, "door"), ("Agua", False, "droplet"), ("Pan", False, "bread")], "Hola"),
-                            ("wb", "Write this in Spanish", "Good morning, friend", ["Buenos", "días", "amigo"], ["noches", "pan"], "Buenos días, amigo"),
-                            ("fitb", "_____, ¿cómo estás?", "Hello, how are you?", [("Hola", True), ("Leche", False), ("Mesa", False), ("Adiós", False)], "Hola, ¿cómo estás?"),
-                            ("mp", [("Hola", "Hello"), ("Adiós", "Goodbye"), ("Buenas noches", "Good night"), ("Hasta luego", "See you later")]),
-                            ("ta", "Write this in Spanish", "Goodbye", ["Adiós", "Adios"], "Starts with A", None),
+                            (
+                                "mc",
+                                "Select the correct translation",
+                                "Hello",
+                                [
+                                    ("Hola", True, "wave"),
+                                    ("Adiós", False, "door"),
+                                    ("Agua", False, "droplet"),
+                                    ("Pan", False, "bread"),
+                                ],
+                                "Hola",
+                            ),
+                            (
+                                "wb",
+                                "Write this in Spanish",
+                                "Good morning, friend",
+                                ["Buenos", "días", "amigo"],
+                                ["noches", "pan"],
+                                "Buenos días, amigo",
+                            ),
+                            (
+                                "fitb",
+                                "_____, ¿cómo estás?",
+                                "Hello, how are you?",
+                                [("Hola", True), ("Leche", False), ("Mesa", False), ("Adiós", False)],
+                                "Hola, ¿cómo estás?",
+                            ),
+                            (
+                                "mp",
+                                [
+                                    ("Hola", "Hello"),
+                                    ("Adiós", "Goodbye"),
+                                    ("Buenas noches", "Good night"),
+                                    ("Hasta luego", "See you later"),
+                                ],
+                            ),
+                            (
+                                "ta",
+                                "Write this in Spanish",
+                                "Goodbye",
+                                ["Adiós", "Adios"],
+                                "Starts with A",
+                                None,
+                            ),
                         ],
                     },
                     {
@@ -157,11 +212,50 @@ CURRICULUM_SPEC = [
                         "title": "Polite Phrases",
                         "type": "standard",
                         "exercises": [
-                            ("mc", "How do you say 'Thank you'?", "Thank you", [("Gracias", True, "heart"), ("Perdón", False, "chat"), ("Hola", False, "wave"), ("Café", False, "coffee")], "Gracias"),
-                            ("wb", "Write this in English", "Muchas gracias", ["Thank", "you", "very", "much"], ["please", "sorry"], "Muchas gracias"),
-                            ("fitb", "Un té, _____ favor.", "A tea, please.", [("por", True), ("de", False), ("con", False), ("sin", False)], "Un té, por favor."),
-                            ("mp", [("Por favor", "Please"), ("Gracias", "Thank you"), ("De nada", "You're welcome"), ("Perdón", "Excuse me")]),
-                            ("ta", "Write this in English", "Buenos días", ["Good morning"], "Morning greeting", "Buenos días"),
+                            (
+                                "mc",
+                                "How do you say 'Thank you'?",
+                                "Thank you",
+                                [
+                                    ("Gracias", True, "heart"),
+                                    ("Perdón", False, "chat"),
+                                    ("Hola", False, "wave"),
+                                    ("Café", False, "coffee"),
+                                ],
+                                "Gracias",
+                            ),
+                            (
+                                "wb",
+                                "Write this in English",
+                                "Muchas gracias",
+                                ["Thank", "you", "very", "much"],
+                                ["please", "sorry"],
+                                "Muchas gracias",
+                            ),
+                            (
+                                "fitb",
+                                "Un té, _____ favor.",
+                                "A tea, please.",
+                                [("por", True), ("de", False), ("con", False), ("sin", False)],
+                                "Un té, por favor.",
+                            ),
+                            (
+                                "mp",
+                                [
+                                    ("Por favor", "Please"),
+                                    ("Gracias", "Thank you"),
+                                    ("De nada", "You're welcome"),
+                                    ("Perdón", "Excuse me"),
+                                ],
+                            ),
+                            (
+                                "ta",
+                                "Write this in English",
+                                "Buenos días",
+                                ["Good morning"],
+                                "Morning greeting",
+                                "Buenos días",
+                            ),
                         ],
                     },
                 ],
@@ -178,11 +272,50 @@ CURRICULUM_SPEC = [
                         "title": "Drinks & Bread",
                         "type": "standard",
                         "exercises": [
-                            ("mc", "Which one of these is 'water'?", "water", [("el agua", True, "droplet"), ("el pan", False, "bread"), ("el café", False, "coffee"), ("la leche", False, "milk")], "el agua"),
-                            ("wb", "Write this in Spanish", "Coffee with milk, please", ["Café", "con", "leche", "por", "favor"], ["té", "pan"], "Café con leche, por favor"),
-                            ("fitb", "Yo bebo _____ por la mañana.", "I drink coffee in the morning.", [("café", True), ("mesa", False), ("hola", False), ("libro", False)], "Yo bebo café por la mañana."),
-                            ("mp", [("el agua", "the water"), ("el pan", "the bread"), ("la leche", "the milk"), ("el té", "the tea")]),
-                            ("ta", "Write this in English", "Yo como pan", ["I eat bread"], "como = eat", "Yo como pan"),
+                            (
+                                "mc",
+                                "Which one of these is 'water'?",
+                                "water",
+                                [
+                                    ("el agua", True, "droplet"),
+                                    ("el pan", False, "bread"),
+                                    ("el café", False, "coffee"),
+                                    ("la leche", False, "milk"),
+                                ],
+                                "el agua",
+                            ),
+                            (
+                                "wb",
+                                "Write this in Spanish",
+                                "Coffee with milk, please",
+                                ["Café", "con", "leche", "por", "favor"],
+                                ["té", "pan"],
+                                "Café con leche, por favor",
+                            ),
+                            (
+                                "fitb",
+                                "Yo bebo _____ por la mañana.",
+                                "I drink coffee in the morning.",
+                                [("café", True), ("mesa", False), ("hola", False), ("libro", False)],
+                                "Yo bebo café por la mañana.",
+                            ),
+                            (
+                                "mp",
+                                [
+                                    ("el agua", "the water"),
+                                    ("el pan", "the bread"),
+                                    ("la leche", "the milk"),
+                                    ("el té", "the tea"),
+                                ],
+                            ),
+                            (
+                                "ta",
+                                "Write this in English",
+                                "Yo como pan",
+                                ["I eat bread"],
+                                "como = eat",
+                                "Yo como pan",
+                            ),
                         ],
                     },
                     {
@@ -191,11 +324,50 @@ CURRICULUM_SPEC = [
                         "title": "Ordering at a Café",
                         "type": "chest",
                         "exercises": [
-                            ("mc", "How do you say 'the check / bill'?", "the bill", [("la cuenta", True, "receipt"), ("la mesa", False, "table"), ("el vaso", False, "glass"), ("el menú", False, "book")], "la cuenta"),
-                            ("wb", "Write this in Spanish", "I want a glass of water", ["Quiero", "un", "vaso", "de", "agua"], ["una", "pan"], "Quiero un vaso de agua"),
-                            ("fitb", "¿Me trae el _____, por favor?", "Can you bring me the menu, please?", [("menú", True), ("gato", False), ("tren", False), ("sol", False)], "¿Me trae el menú, por favor?"),
-                            ("mp", [("quiero", "I want"), ("la mesa", "the table"), ("el vaso", "the glass"), ("la cuenta", "the bill")]),
-                            ("ta", "Write this in Spanish", "A coffee, please", ["Un café, por favor", "Un cafe, por favor", "Un café por favor"], "Un café...", None),
+                            (
+                                "mc",
+                                "How do you say 'the check / bill'?",
+                                "the bill",
+                                [
+                                    ("la cuenta", True, "receipt"),
+                                    ("la mesa", False, "table"),
+                                    ("el vaso", False, "glass"),
+                                    ("el menú", False, "book"),
+                                ],
+                                "la cuenta",
+                            ),
+                            (
+                                "wb",
+                                "Write this in Spanish",
+                                "I want a glass of water",
+                                ["Quiero", "un", "vaso", "de", "agua"],
+                                ["una", "pan"],
+                                "Quiero un vaso de agua",
+                            ),
+                            (
+                                "fitb",
+                                "¿Me trae el _____, por favor?",
+                                "Can you bring me the menu, please?",
+                                [("menú", True), ("gato", False), ("tren", False), ("sol", False)],
+                                "¿Me trae el menú, por favor?",
+                            ),
+                            (
+                                "mp",
+                                [
+                                    ("quiero", "I want"),
+                                    ("la mesa", "the table"),
+                                    ("el vaso", "the glass"),
+                                    ("la cuenta", "the bill"),
+                                ],
+                            ),
+                            (
+                                "ta",
+                                "Write this in Spanish",
+                                "A coffee, please",
+                                ["Un café, por favor", "Un cafe, por favor", "Un café por favor"],
+                                "Un café...",
+                                None,
+                            ),
                         ],
                     },
                 ],
@@ -222,11 +394,50 @@ CURRICULUM_SPEC = [
                         "title": "Close Family",
                         "type": "standard",
                         "exercises": [
-                            ("mc", "Select the word for 'mother'", "mother", [("la madre", True, "user"), ("el padre", False, "user"), ("el hermano", False, "user"), ("el hijo", False, "user")], "la madre"),
-                            ("wb", "Write this in Spanish", "My brother is tall", ["Mi", "hermano", "es", "alto"], ["hermana", "bajo"], "Mi hermano es alto"),
-                            ("fitb", "Ella es mi _____ favorita.", "She is my favorite sister.", [("hermana", True), ("padre", False), ("abuelo", False), ("agua", False)], "Ella es mi hermana favorita."),
-                            ("mp", [("el padre", "the father"), ("la madre", "the mother"), ("el hermano", "the brother"), ("la hermana", "the sister")]),
-                            ("ta", "Write this in English", "Mi familia es grande", ["My family is big", "My family is large"], "grande = big", "Mi familia es grande"),
+                            (
+                                "mc",
+                                "Select the word for 'mother'",
+                                "mother",
+                                [
+                                    ("la madre", True, "user"),
+                                    ("el padre", False, "user"),
+                                    ("el hermano", False, "user"),
+                                    ("el hijo", False, "user"),
+                                ],
+                                "la madre",
+                            ),
+                            (
+                                "wb",
+                                "Write this in Spanish",
+                                "My brother is tall",
+                                ["Mi", "hermano", "es", "alto"],
+                                ["hermana", "bajo"],
+                                "Mi hermano es alto",
+                            ),
+                            (
+                                "fitb",
+                                "Ella es mi _____ favorita.",
+                                "She is my favorite sister.",
+                                [("hermana", True), ("padre", False), ("abuelo", False), ("agua", False)],
+                                "Ella es mi hermana favorita.",
+                            ),
+                            (
+                                "mp",
+                                [
+                                    ("el padre", "the father"),
+                                    ("la madre", "the mother"),
+                                    ("el hermano", "the brother"),
+                                    ("la hermana", "the sister"),
+                                ],
+                            ),
+                            (
+                                "ta",
+                                "Write this in English",
+                                "Mi familia es grande",
+                                ["My family is big", "My family is large"],
+                                "grande = big",
+                                "Mi familia es grande",
+                            ),
                         ],
                     },
                     {
@@ -235,11 +446,50 @@ CURRICULUM_SPEC = [
                         "title": "Describing People",
                         "type": "standard",
                         "exercises": [
-                            ("mc", "What does 'inteligente' mean?", "inteligente", [("smart", True, "sparkles"), ("tired", False, "moon"), ("hungry", False, "utensils"), ("cold", False, "snowflake")], "inteligente"),
-                            ("wb", "Write this in English", "Mi abuelo es muy amable", ["My", "grandfather", "is", "very", "kind"], ["brother", "tall"], "Mi abuelo es muy amable"),
-                            ("fitb", "Los niños están muy _____ hoy.", "The children are very happy today.", [("felices", True), ("café", False), ("mesas", False), ("azul", False)], "Los niños están muy felices hoy."),
-                            ("mp", [("joven", "young"), ("amable", "kind"), ("alto", "tall"), ("feliz", "happy")]),
-                            ("ta", "Write this in Spanish", "My friend is funny", ["Mi amigo es gracioso", "Mi amiga es graciosa", "Mi amigo es divertido"], "gracioso / divertido", None),
+                            (
+                                "mc",
+                                "What does 'inteligente' mean?",
+                                "inteligente",
+                                [
+                                    ("smart", True, "sparkles"),
+                                    ("tired", False, "moon"),
+                                    ("hungry", False, "utensils"),
+                                    ("cold", False, "snowflake"),
+                                ],
+                                "inteligente",
+                            ),
+                            (
+                                "wb",
+                                "Write this in English",
+                                "Mi abuelo es muy amable",
+                                ["My", "grandfather", "is", "very", "kind"],
+                                ["brother", "tall"],
+                                "Mi abuelo es muy amable",
+                            ),
+                            (
+                                "fitb",
+                                "Los niños están muy _____ hoy.",
+                                "The children are very happy today.",
+                                [("felices", True), ("café", False), ("mesas", False), ("azul", False)],
+                                "Los niños están muy felices hoy.",
+                            ),
+                            (
+                                "mp",
+                                [
+                                    ("joven", "young"),
+                                    ("amable", "kind"),
+                                    ("alto", "tall"),
+                                    ("feliz", "happy"),
+                                ],
+                            ),
+                            (
+                                "ta",
+                                "Write this in Spanish",
+                                "My friend is funny",
+                                ["Mi amigo es gracioso", "Mi amiga es graciosa", "Mi amigo es divertido"],
+                                "gracioso / divertido",
+                                None,
+                            ),
                         ],
                     },
                 ],
@@ -256,11 +506,42 @@ CURRICULUM_SPEC = [
                         "title": "Counting 1 to 10",
                         "type": "standard",
                         "exercises": [
-                            ("mc", "Which number is 'seven'?", "seven", [("siete", True, "hash"), ("cinco", False, "hash"), ("nueve", False, "hash"), ("tres", False, "hash")], "siete"),
-                            ("wb", "Write this in Spanish", "I have three books", ["Tengo", "tres", "libros"], ["dos", "casas"], "Tengo tres libros"),
-                            ("fitb", "Hay _____ días en una semana.", "There are seven days in a week.", [("siete", True), ("diez", False), ("uno", False), ("cuatro", False)], "Hay siete días en una semana."),
+                            (
+                                "mc",
+                                "Which number is 'seven'?",
+                                "seven",
+                                [
+                                    ("siete", True, "hash"),
+                                    ("cinco", False, "hash"),
+                                    ("nueve", False, "hash"),
+                                    ("tres", False, "hash"),
+                                ],
+                                "siete",
+                            ),
+                            (
+                                "wb",
+                                "Write this in Spanish",
+                                "I have three books",
+                                ["Tengo", "tres", "libros"],
+                                ["dos", "casas"],
+                                "Tengo tres libros",
+                            ),
+                            (
+                                "fitb",
+                                "Hay _____ días en una semana.",
+                                "There are seven days in a week.",
+                                [("siete", True), ("diez", False), ("uno", False), ("cuatro", False)],
+                                "Hay siete días en una semana.",
+                            ),
                             ("mp", [("uno", "one"), ("cuatro", "four"), ("ocho", "eight"), ("diez", "ten")]),
-                            ("ta", "Write this in Spanish", "Five coffees", ["Cinco cafés", "Cinco cafes"], "5 = cinco", None),
+                            (
+                                "ta",
+                                "Write this in Spanish",
+                                "Five coffees",
+                                ["Cinco cafés", "Cinco cafes"],
+                                "5 = cinco",
+                                None,
+                            ),
                         ],
                     },
                     {
@@ -269,11 +550,50 @@ CURRICULUM_SPEC = [
                         "title": "Days & Hours",
                         "type": "chest",
                         "exercises": [
-                            ("mc", "How do you say 'today'?", "today", [("hoy", True, "calendar"), ("ayer", False, "calendar"), ("mañana", False, "sun"), ("noche", False, "moon")], "hoy"),
-                            ("wb", "Write this in English", "Son las tres de la tarde", ["It", "is", "three", "in", "the", "afternoon"], ["morning", "two"], "Son las tres de la tarde"),
-                            ("fitb", "La clase empieza a las _____.", "The class starts at nine.", [("nueve", True), ("lunes", False), ("hola", False), ("mesa", False)], "La clase empieza a las nueve."),
-                            ("mp", [("lunes", "Monday"), ("viernes", "Friday"), ("hoy", "today"), ("mañana", "tomorrow")]),
-                            ("ta", "Write this in English", "Hasta mañana", ["See you tomorrow", "Until tomorrow"], "mañana = tomorrow", "Hasta mañana"),
+                            (
+                                "mc",
+                                "How do you say 'today'?",
+                                "today",
+                                [
+                                    ("hoy", True, "calendar"),
+                                    ("ayer", False, "calendar"),
+                                    ("mañana", False, "sun"),
+                                    ("noche", False, "moon"),
+                                ],
+                                "hoy",
+                            ),
+                            (
+                                "wb",
+                                "Write this in English",
+                                "Son las tres de la tarde",
+                                ["It", "is", "three", "in", "the", "afternoon"],
+                                ["morning", "two"],
+                                "Son las tres de la tarde",
+                            ),
+                            (
+                                "fitb",
+                                "La clase empieza a las _____.",
+                                "The class starts at nine.",
+                                [("nueve", True), ("lunes", False), ("hola", False), ("mesa", False)],
+                                "La clase empieza a las nueve.",
+                            ),
+                            (
+                                "mp",
+                                [
+                                    ("lunes", "Monday"),
+                                    ("viernes", "Friday"),
+                                    ("hoy", "today"),
+                                    ("mañana", "tomorrow"),
+                                ],
+                            ),
+                            (
+                                "ta",
+                                "Write this in English",
+                                "Hasta mañana",
+                                ["See you tomorrow", "Until tomorrow"],
+                                "mañana = tomorrow",
+                                "Hasta mañana",
+                            ),
                         ],
                     },
                 ],
@@ -300,11 +620,50 @@ CURRICULUM_SPEC = [
                         "title": "Places in Town",
                         "type": "standard",
                         "exercises": [
-                            ("mc", "Which word means 'the library'?", "the library", [("la biblioteca", True, "book"), ("la tienda", False, "store"), ("el parque", False, "tree"), ("el museo", False, "building")], "la biblioteca"),
-                            ("wb", "Write this in Spanish", "Where is the museum?", ["¿Dónde", "está", "el", "museo?"], ["la", "parque"], "¿Dónde está el museo?"),
-                            ("fitb", "Caminamos por el _____ central.", "We walk through the central park.", [("parque", True), ("leche", False), ("vaso", False), ("nueve", False)], "Caminamos por el parque central."),
-                            ("mp", [("la calle", "the street"), ("el parque", "the park"), ("la tienda", "the store"), ("el banco", "the bank")]),
-                            ("ta", "Write this in English", "El hospital está cerca", ["The hospital is near", "The hospital is close"], "cerca = near/close", "El hospital está cerca"),
+                            (
+                                "mc",
+                                "Which word means 'the library'?",
+                                "the library",
+                                [
+                                    ("la biblioteca", True, "book"),
+                                    ("la tienda", False, "store"),
+                                    ("el parque", False, "tree"),
+                                    ("el museo", False, "building"),
+                                ],
+                                "la biblioteca",
+                            ),
+                            (
+                                "wb",
+                                "Write this in Spanish",
+                                "Where is the museum?",
+                                ["¿Dónde", "está", "el", "museo?"],
+                                ["la", "parque"],
+                                "¿Dónde está el museo?",
+                            ),
+                            (
+                                "fitb",
+                                "Caminamos por el _____ central.",
+                                "We walk through the central park.",
+                                [("parque", True), ("leche", False), ("vaso", False), ("nueve", False)],
+                                "Caminamos por el parque central.",
+                            ),
+                            (
+                                "mp",
+                                [
+                                    ("la calle", "the street"),
+                                    ("el parque", "the park"),
+                                    ("la tienda", "the store"),
+                                    ("el banco", "the bank"),
+                                ],
+                            ),
+                            (
+                                "ta",
+                                "Write this in English",
+                                "El hospital está cerca",
+                                ["The hospital is near", "The hospital is close"],
+                                "cerca = near/close",
+                                "El hospital está cerca",
+                            ),
                         ],
                     },
                     {
@@ -313,11 +672,50 @@ CURRICULUM_SPEC = [
                         "title": "Left, Right & Straight",
                         "type": "standard",
                         "exercises": [
-                            ("mc", "How do you say 'to the left'?", "to the left", [("a la izquierda", True, "arrow-left"), ("a la derecha", False, "arrow-right"), ("todo recto", False, "arrow-up"), ("lejos", False, "map")], "a la izquierda"),
-                            ("wb", "Write this in Spanish", "Turn right at the corner", ["Gira", "a", "la", "derecha", "en", "la", "esquina"], ["izquierda", "calle"], "Gira a la derecha en la esquina"),
-                            ("fitb", "Sigue _____ dos cuadras.", "Go straight ahead for two blocks.", [("recto", True), ("gracias", False), ("pan", False), ("lunes", False)], "Sigue recto dos cuadras."),
-                            ("mp", [("izquierda", "left"), ("derecha", "right"), ("cerca", "near"), ("lejos", "far")]),
-                            ("ta", "Write this in English", "Está a la derecha", ["It is on the right", "It's on the right", "It is to the right"], "derecha = right", "Está a la derecha"),
+                            (
+                                "mc",
+                                "How do you say 'to the left'?",
+                                "to the left",
+                                [
+                                    ("a la izquierda", True, "arrow-left"),
+                                    ("a la derecha", False, "arrow-right"),
+                                    ("todo recto", False, "arrow-up"),
+                                    ("lejos", False, "map"),
+                                ],
+                                "a la izquierda",
+                            ),
+                            (
+                                "wb",
+                                "Write this in Spanish",
+                                "Turn right at the corner",
+                                ["Gira", "a", "la", "derecha", "en", "la", "esquina"],
+                                ["izquierda", "calle"],
+                                "Gira a la derecha en la esquina",
+                            ),
+                            (
+                                "fitb",
+                                "Sigue _____ dos cuadras.",
+                                "Go straight ahead for two blocks.",
+                                [("recto", True), ("gracias", False), ("pan", False), ("lunes", False)],
+                                "Sigue recto dos cuadras.",
+                            ),
+                            (
+                                "mp",
+                                [
+                                    ("izquierda", "left"),
+                                    ("derecha", "right"),
+                                    ("cerca", "near"),
+                                    ("lejos", "far"),
+                                ],
+                            ),
+                            (
+                                "ta",
+                                "Write this in English",
+                                "Está a la derecha",
+                                ["It is on the right", "It's on the right", "It is to the right"],
+                                "derecha = right",
+                                "Está a la derecha",
+                            ),
                         ],
                     },
                 ],
@@ -334,11 +732,50 @@ CURRICULUM_SPEC = [
                         "title": "At the Station",
                         "type": "standard",
                         "exercises": [
-                            ("mc", "Which one means 'ticket'?", "ticket", [("el boleto", True, "ticket"), ("la maleta", False, "bag"), ("el avión", False, "plane"), ("el mapa", False, "map")], "el boleto"),
-                            ("wb", "Write this in Spanish", "The train leaves at eight", ["El", "tren", "sale", "a", "las", "ocho"], ["autobús", "siete"], "El tren sale a las ocho"),
-                            ("fitb", "Necesito mi _____ para viajar.", "I need my passport to travel.", [("pasaporte", True), ("leche", False), ("hermano", False), ("mesa", False)], "Necesito mi pasaporte para viajar."),
-                            ("mp", [("el tren", "the train"), ("el autobús", "the bus"), ("la maleta", "the suitcase"), ("el boleto", "the ticket")]),
-                            ("ta", "Write this in English", "Mi maleta es azul", ["My suitcase is blue"], "azul = blue", "Mi maleta es azul"),
+                            (
+                                "mc",
+                                "Which one means 'ticket'?",
+                                "ticket",
+                                [
+                                    ("el boleto", True, "ticket"),
+                                    ("la maleta", False, "bag"),
+                                    ("el avión", False, "plane"),
+                                    ("el mapa", False, "map"),
+                                ],
+                                "el boleto",
+                            ),
+                            (
+                                "wb",
+                                "Write this in Spanish",
+                                "The train leaves at eight",
+                                ["El", "tren", "sale", "a", "las", "ocho"],
+                                ["autobús", "siete"],
+                                "El tren sale a las ocho",
+                            ),
+                            (
+                                "fitb",
+                                "Necesito mi _____ para viajar.",
+                                "I need my passport to travel.",
+                                [("pasaporte", True), ("leche", False), ("hermano", False), ("mesa", False)],
+                                "Necesito mi pasaporte para viajar.",
+                            ),
+                            (
+                                "mp",
+                                [
+                                    ("el tren", "the train"),
+                                    ("el autobús", "the bus"),
+                                    ("la maleta", "the suitcase"),
+                                    ("el boleto", "the ticket"),
+                                ],
+                            ),
+                            (
+                                "ta",
+                                "Write this in English",
+                                "Mi maleta es azul",
+                                ["My suitcase is blue"],
+                                "azul = blue",
+                                "Mi maleta es azul",
+                            ),
                         ],
                     },
                     {
@@ -347,11 +784,50 @@ CURRICULUM_SPEC = [
                         "title": "Sun & Rain",
                         "type": "legendary",
                         "exercises": [
-                            ("mc", "What does 'Hace sol' mean?", "Hace sol", [("It is sunny", True, "sun"), ("It is snowing", False, "snowflake"), ("It is windy", False, "wind"), ("It is late", False, "clock")], "Hace sol"),
-                            ("wb", "Write this in English", "Hoy hace mucho frío", ["Today", "it", "is", "very", "cold"], ["hot", "sunny"], "Hoy hace mucho frío"),
-                            ("fitb", "Lleva un paraguas porque _____.", "Bring an umbrella because it is raining.", [("llueve", True), ("sol", False), ("calor", False), ("pan", False)], "Lleva un paraguas porque llueve."),
-                            ("mp", [("el sol", "the sun"), ("la lluvia", "the rain"), ("el viento", "the wind"), ("la nieve", "the snow")]),
-                            ("ta", "Write this in Spanish", "It is hot today", ["Hace calor hoy", "Hoy hace calor"], "calor = heat/hot", None),
+                            (
+                                "mc",
+                                "What does 'Hace sol' mean?",
+                                "Hace sol",
+                                [
+                                    ("It is sunny", True, "sun"),
+                                    ("It is snowing", False, "snowflake"),
+                                    ("It is windy", False, "wind"),
+                                    ("It is late", False, "clock"),
+                                ],
+                                "Hace sol",
+                            ),
+                            (
+                                "wb",
+                                "Write this in English",
+                                "Hoy hace mucho frío",
+                                ["Today", "it", "is", "very", "cold"],
+                                ["hot", "sunny"],
+                                "Hoy hace mucho frío",
+                            ),
+                            (
+                                "fitb",
+                                "Lleva un paraguas porque _____.",
+                                "Bring an umbrella because it is raining.",
+                                [("llueve", True), ("sol", False), ("calor", False), ("pan", False)],
+                                "Lleva un paraguas porque llueve.",
+                            ),
+                            (
+                                "mp",
+                                [
+                                    ("el sol", "the sun"),
+                                    ("la lluvia", "the rain"),
+                                    ("el viento", "the wind"),
+                                    ("la nieve", "the snow"),
+                                ],
+                            ),
+                            (
+                                "ta",
+                                "Write this in Spanish",
+                                "It is hot today",
+                                ["Hace calor hoy", "Hoy hace calor"],
+                                "calor = heat/hot",
+                                None,
+                            ),
                         ],
                     },
                 ],
@@ -439,24 +915,75 @@ def seed_database(db: Session) -> bool:
                     kind = ex_tuple[0]
                     if kind == "mc":
                         _, instr, prompt, opts, audio = ex_tuple
+                        _SEED_EXERCISE_ADAPTER.validate_python(
+                            SeedMultipleChoiceExercise(
+                                type="multiple_choice",
+                                instruction=instr,
+                                prompt=prompt,
+                                audio=audio,
+                                options=[
+                                    SeedMultipleChoiceOption(text=t, is_correct=ok, icon_hint=icon)
+                                    for t, ok, icon in opts
+                                ],
+                            )
+                        )
                         ex = _mc(lesson.id, ex_idx, instr, prompt, opts, audio)
                     elif kind == "wb":
                         _, instr, prompt, ans, dist, audio = ex_tuple
+                        _SEED_EXERCISE_ADAPTER.validate_python(
+                            SeedWordBankExercise(
+                                type="word_bank",
+                                instruction=instr,
+                                prompt=prompt,
+                                audio=audio,
+                                tokens=ans + dist,
+                                accepted=[ans],
+                            )
+                        )
                         ex = _wb(lesson.id, ex_idx, instr, prompt, ans, dist, audio)
                     elif kind == "fitb":
                         _, prompt, hint, opts, audio = ex_tuple
+                        _SEED_EXERCISE_ADAPTER.validate_python(
+                            SeedMultipleChoiceExercise(
+                                type="fill_in_blank",
+                                instruction="Complete the sentence",
+                                prompt=prompt,
+                                audio=audio,
+                                hint=hint,
+                                options=[SeedMultipleChoiceOption(text=t, is_correct=ok) for t, ok in opts],
+                            )
+                        )
                         ex = _fitb(lesson.id, ex_idx, prompt, hint, opts, audio)
                     elif kind == "mp":
                         _, pairs = ex_tuple
+                        _SEED_EXERCISE_ADAPTER.validate_python(
+                            SeedMatchPairsExercise(
+                                type="match_pairs",
+                                instruction="Select the matching pairs",
+                                prompt="Tap each Spanish word and its English meaning.",
+                                pairs=pairs,
+                            )
+                        )
                         ex = _mp(lesson.id, ex_idx, pairs)
                     else:
                         _, instr, prompt, accepted, hint, audio = ex_tuple
+                        _SEED_EXERCISE_ADAPTER.validate_python(
+                            SeedTypeAnswerExercise(
+                                type="type_answer",
+                                instruction=instr,
+                                prompt=prompt,
+                                audio=audio,
+                                hint=hint,
+                                accepted=accepted,
+                            )
+                        )
                         ex = _ta(lesson.id, ex_idx, instr, prompt, accepted, hint, audio)
                     db.add(ex)
 
     db.flush()
 
-    now = utc_now()
+    clock = SystemClock()
+    now = clock.now_utc()
     # Default learner: Alex Rivera (4/5 hearts, 5-day streak ending yesterday, 45/50 XP today)
     alex = User(
         username="alex_learns",
@@ -477,9 +1004,10 @@ def seed_database(db: Session) -> bool:
         timezone="UTC",
         sound_enabled=True,
     )
-    today = get_learner_local_date(alex, now)
+    today = utc_to_local_date(now, alex.timezone)
     alex.last_activity_date = today - timedelta(days=1)
     db.add(alex)
+    db.add(SystemClockState(id=1, offset_days=0))
     db.flush()
 
     # Seed lesson progress: Lessons 1-2 completed, Lesson 3 available, Lessons 4-12 locked
@@ -512,8 +1040,8 @@ def seed_database(db: Session) -> bool:
             )
         )
 
-    # Seed 5-day historical activity + today's 45 XP partial progress
-    history_xp = [35, 50, 60, 55, 50]
+    # Seed 5-day historical activity (totaling 100 XP) + today's 45 XP = 145 weekly XP
+    history_xp = [20, 20, 20, 20, 20]
     for idx, xp in enumerate(history_xp, start=1):
         db.add(
             DailyActivity(
@@ -522,7 +1050,7 @@ def seed_database(db: Session) -> bool:
                 xp_earned=xp,
                 lessons_completed=1,
                 best_accuracy=90,
-                goal_met=xp >= 50,
+                goal_met=False,
             )
         )
     db.add(
@@ -536,24 +1064,34 @@ def seed_database(db: Session) -> bool:
         )
     )
 
-    # Seed leaderboard rivals
+    # Seed leaderboard rivals + weekly daily_activity entries so weekly aggregation matches
     for uname, dname, color, wxp, txp, streak in LEADERBOARD_RIVALS:
+        rival = User(
+            username=uname,
+            display_name=dname,
+            avatar_color=color,
+            is_default_learner=False,
+            active_course_id=course.id,
+            total_xp=txp,
+            weekly_xp=wxp,
+            daily_xp_goal=30,
+            current_streak=streak,
+            longest_streak=streak + 2,
+            last_activity_date=today,
+            hearts=5,
+            gems=120,
+            league_name="Silver League",
+        )
+        db.add(rival)
+        db.flush()
         db.add(
-            User(
-                username=uname,
-                display_name=dname,
-                avatar_color=color,
-                is_default_learner=False,
-                active_course_id=course.id,
-                total_xp=txp,
-                weekly_xp=wxp,
-                daily_xp_goal=30,
-                current_streak=streak,
-                longest_streak=streak + 2,
-                last_activity_date=today,
-                hearts=5,
-                gems=120,
-                league_name="Silver League",
+            DailyActivity(
+                user_id=rival.id,
+                activity_date=today,
+                xp_earned=wxp,
+                lessons_completed=1,
+                best_accuracy=90,
+                goal_met=wxp >= 30,
             )
         )
 
@@ -597,7 +1135,8 @@ def seed_database(db: Session) -> bool:
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as session:
         seeded = seed_database(session)
-        print("Database seeded:" if seeded else "Database already populated; skipped seeding.")
+        logger.info("Database seeded" if seeded else "Database already populated; skipped seeding.")
