@@ -1,17 +1,16 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { LoadError } from "@/components/ui/LoadError";
+
 import React, { useEffect, useRef, useState } from "react";
 
 import { UnitSection } from "@/components/path/UnitSection";
-import { api } from "@/lib/api";
+import { useMeQuery } from "@/features/gamification/hooks";
+import { useLearningPathQuery } from "@/features/path/hooks";
 
 export default function LearnPage() {
-  const { data: path, isLoading, isError, refetch } = useQuery({
-    queryKey: ["path"],
-    queryFn: api.getPath,
-  });
-  const { data: me } = useQuery({ queryKey: ["me"], queryFn: api.getMe });
+  const { data: path, isLoading, isError, refetch } = useLearningPathQuery();
+  const { data: me } = useMeQuery();
 
   const [openLessonId, setOpenLessonId] = useState<number | null>(null);
   const scrolledRef = useRef(false);
@@ -20,7 +19,11 @@ export default function LearnPage() {
     if (!path || scrolledRef.current) return;
     const activeEl = document.querySelector('[data-active-node="true"]');
     if (activeEl) {
-      activeEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      const bounds = activeEl.getBoundingClientRect();
+      if (bounds.top < 64 || bounds.bottom > window.innerHeight - 80) {
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        activeEl.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+      }
       scrolledRef.current = true;
     }
   }, [path]);
@@ -38,23 +41,8 @@ export default function LearnPage() {
     );
   }
 
-  if (isError || !path) {
-    return (
-      <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] p-8 text-center">
-        <h2 className="text-xl font-black mb-2">Unable to load your Spanish path</h2>
-        <p className="text-sm text-[rgb(var(--color-wolf))] mb-4">
-          Make sure the FastAPI backend is running on port 8000.
-        </p>
-        <button
-          type="button"
-          onClick={() => void refetch()}
-          className="duo-btn-3d px-6 h-11 bg-[rgb(var(--color-macaw))] text-white border-b-4 border-[rgb(var(--color-whale))]"
-        >
-          Retry
-        </button>
-      </div>
-    );
-  }
+  if (isError || !path) return <LoadError label="your Spanish path" retry={() => void refetch()} />;
+  if (!path.units.length) return <p role="status">No units are available yet.</p>;
 
   return (
     <div onClick={() => openLessonId !== null && setOpenLessonId(null)}>

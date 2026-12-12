@@ -1,31 +1,22 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Snowflake, Sparkles } from "lucide-react";
 import React from "react";
 
 import { GemIcon, HeartIcon } from "@/components/icons/DuoIcons";
 import { DuoButton } from "@/components/ui/DuoButton";
-import { api } from "@/lib/api";
+import { useMeQuery, useRefillHeartsMutation } from "@/features/gamification/hooks";
 import { useUiStore } from "@/stores/uiStore";
 
 export default function ShopPage() {
   const router = useRouter();
-  const queryClient = useQueryClient();
   const pushToast = useUiStore((s) => s.pushToast);
 
-  const { data: me } = useQuery({ queryKey: ["me"], queryFn: api.getMe });
+  const { data: me } = useMeQuery();
 
-  const refillMutation = useMutation({
-    mutationFn: () => api.refillHearts("gems"),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["me"] });
-      pushToast("Refilled to 5 hearts!", "green");
-    },
-    onError: (err: Error) => {
-      pushToast(err.message, "red");
-    },
+  const refillMutation = useRefillHeartsMutation(() => {
+    pushToast("Refilled to 5 hearts!", "green");
   });
 
   const heartsFull = (me?.hearts ?? 5) >= (me?.max_hearts ?? 5);
@@ -65,7 +56,7 @@ export default function ShopPage() {
           <DuoButton
             variant="green"
             disabled={heartsFull || refillMutation.isPending || (me?.gems ?? 0) < 50}
-            onClick={() => refillMutation.mutate()}
+            onClick={() => refillMutation.mutate("gems")}
             className="gap-2 shrink-0"
           >
             <GemIcon className="w-4 h-4" />
@@ -79,14 +70,20 @@ export default function ShopPage() {
               <HeartIcon filled className="w-7 h-7" />
             </div>
             <div>
-              <h3 className="font-extrabold text-[rgb(var(--color-black-text))]">Practice to Earn Hearts</h3>
+              <h3 className="font-extrabold text-[rgb(var(--color-black-text))]">
+                Practice to Earn Hearts
+              </h3>
               <p className="text-sm font-semibold text-[rgb(var(--color-wolf))]">
                 Complete a short 5-exercise review session to gain +1 heart and +10 XP.
               </p>
             </div>
           </div>
 
-          <DuoButton variant="blue" onClick={() => router.push("/lesson/practice")} className="shrink-0">
+          <DuoButton
+            variant="blue"
+            onClick={() => router.push("/lesson/practice")}
+            className="shrink-0"
+          >
             PRACTICE
           </DuoButton>
         </div>
@@ -94,7 +91,9 @@ export default function ShopPage() {
 
       {/* Mocked / Placeholder Items */}
       <div className="space-y-3">
-        <h2 className="text-lg font-black text-[rgb(var(--color-black-text))]">Power-Ups & Subscriptions</h2>
+        <h2 className="text-lg font-black text-[rgb(var(--color-black-text))]">
+          Power-Ups & Subscriptions
+        </h2>
 
         <div className="rounded-2xl border-2 border-dashed border-[rgb(var(--color-swan))] bg-[rgb(var(--color-polar))] p-5 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4">

@@ -1,9 +1,12 @@
 """Learning path hierarchy, progression state, and skill crown calculation."""
 
-from app.core.errors import NotFoundError
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.core.errors import DatabaseUnavailableError, NotFoundError
 from app.models.user import User
 from app.repositories.course_repo import CourseRepository
 from app.repositories.user_repo import UserRepository
+from app.schemas.common import HealthResponse
 from app.schemas.path import LearningPathResponse, LessonNodeOut, SkillPathOut, UnitPathOut
 
 
@@ -13,6 +16,13 @@ class PathService:
     def __init__(self, course_repo: CourseRepository, user_repo: UserRepository) -> None:
         self._course_repo = course_repo
         self._user_repo = user_repo
+
+    def course_health(self) -> HealthResponse:
+        try:
+            count = self._course_repo.count_courses()
+        except SQLAlchemyError as exc:
+            raise DatabaseUnavailableError() from exc
+        return HealthResponse(status="ok", db="connected", course_count=count)
 
     def get_learning_path(self, user: User) -> LearningPathResponse:
         if user.active_course_id is None:

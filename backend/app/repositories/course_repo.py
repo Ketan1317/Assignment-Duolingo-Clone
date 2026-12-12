@@ -1,6 +1,6 @@
 """Course, unit, skill, lesson, and exercise persistence queries."""
 
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models.course import Course, Exercise, Lesson, Skill, Unit
@@ -11,9 +11,6 @@ class CourseRepository:
 
     def __init__(self, db: Session) -> None:
         self._db = db
-
-    def ping(self) -> None:
-        self._db.execute(text("SELECT 1"))
 
     def count_courses(self) -> int:
         return int(self._db.scalar(select(func.count(Course.id))) or 0)

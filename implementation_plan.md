@@ -1,5 +1,22 @@
 # Duolingo Clone — Implementation Plan
 
+## Progress on 12 December 2026
+
+Work continued on the existing frontend refactor branch. The original setup instructions predate this implementation. The branch already contains the backend refactor from develop, which is ahead of main.
+
+### Current verification
+
+| Scope | Verified locally | Remaining |
+| --- | --- | --- |
+| Path and lesson | Compared Chrome with saved official path and feedback references. Fixed tablet stats layout, mobile scroll, node previews, cards and feedback motion. Completed all five exercises using Enter and a mid-lesson reload at 1440, 768 and 375 px. | Physical touch devices, other browsers and exact visual parity remain unverified. |
+| Gamification | Three perfect lessons took the test learner from 340 to 400 XP and streak 5 to 6. Wrong feedback and retry order survived navigation. Timed resume showed 58 seconds on all three sizes. API tests cover deadline rejection, forged flags, retries, hearts, progression and streaks. | Browser coverage of every failure modal and assistive technology remains open. |
+| Secondary screens | Loaded practice, rankings, quests, profile, shop and settings at each width without horizontal overflow. | Full interaction coverage of secondary screens remains open. |
+| Architecture and security | Shared HTTP client, service-backed health route, validated stored answer and attempt JSON, bounded lists, SQL parameter hiding, production CORS and dev clock checks. | Shared learner remains publicly mutable. No independent penetration test or load test. |
+| Checks | 22 pytest and 7 Vitest tests, Ruff lint and format, mypy, OpenAPI, pip check, TypeScript, ESLint, Prettier and Next production build passed. | Starlette emits an AnyIO deprecation warning. |
+| Deployment | SQLite survived a production-mode API restart with 400 XP and 105 daily XP. Alembic head b7ac823ef421. Container configured for a single worker and /data. | Docker Engine unavailable. Build image, mount volume and verify hosted persistence and CORS after authorization. No release, push or merge. |
+
+The milestone lists below are the original roadmap. The table above records the actual verification state.
+
 ## Project Goal
 
 Build a functional, original Duolingo-style web application using:

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@config "../../tailwind.config.ts";
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
@@ -88,4 +89,11 @@ body {
   border-bottom-width: 4px;
   border-radius: 16px;
   transition: transform 0.08s ease, background-color 0.12s ease, border-color 0.12s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .duo-btn-3d,
+  .duo-card-tactile {
+    transition: none;
+  }
 }

@@ -21,6 +21,11 @@ class AppError(Exception):
         self.status_code = status_code
 
 
+class DatabaseUnavailableError(AppError):
+    def __init__(self) -> None:
+        super().__init__("DB_UNAVAILABLE", "Database unavailable.", 503)
+
+
 class NotFoundError(AppError):
     def __init__(self, message: str = "Requested resource was not found.") -> None:
         super().__init__(code="NOT_FOUND", message=message, status_code=404)

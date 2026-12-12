@@ -1,5 +1,7 @@
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta
+
+import pytest
 
 from app.core.clock import OffsetClock
 from app.core.dependencies import get_clock
@@ -46,6 +48,37 @@ def test_missing_lesson_returns_404_error_envelope(client):
     resp = client.post("/api/lessons/9999/attempts")
     assert resp.status_code == 404
     assert resp.json()["error"]["code"] == "NOT_FOUND"
+
+
+def test_repeated_answers_cannot_replace_unsolved_exercises(client, db_session):
+    lesson = client.post("/api/lessons/3/attempts").json()
+    path = f"/api/attempts/{lesson['session_id']}"
+    first, *remaining = lesson["exercises"]
+    before = client.get("/api/me").json()
+
+    def solve(exercise: dict, index: int) -> None:
+        response = client.post(
+            f"{path}/answers",
+            json={
+                "exercise_id": exercise["id"],
+                "answer": _solve_payload(db_session, exercise),
+                "idempotency_key": f"submission-{index}",
+            },
+        )
+        assert response.json()["is_correct"] is True
+
+    for index in range(len(lesson["exercises"])):
+        solve(first, index)
+
+    rejected = client.post(f"{path}/complete")
+    assert rejected.status_code == 409
+    assert rejected.json()["error"]["code"] == "ATTEMPT_NOT_ACTIVE"
+    assert client.get("/api/me").json()["total_xp"] == before["total_xp"]
+    assert client.post("/api/lessons/4/attempts").status_code == 403
+
+    for index, exercise in enumerate(remaining, start=len(lesson["exercises"])):
+        solve(exercise, index)
+    assert client.post(f"{path}/complete").status_code == 200
 
 
 def test_full_lesson_completion_idempotency_and_unlock(client, db_session):
@@ -160,7 +193,8 @@ def test_duplicate_wrong_answer_idempotency_and_out_of_hearts(client, db_session
                 "idempotency_key": f"prac-key-{ex['id']}",
             },
         )
-    pcomp = client.post(f"/api/attempts/{pdata['session_id']}/complete").json()
+    pcomp = client.post(f"/api/attempts/{pdata['session_id']}/complete?timed=true").json()
+    assert pcomp["xp_earned"] == 15
     assert pcomp["hearts"] == 1
     assert pcomp["hearts_restored"] == 1
 
@@ -200,3 +234,59 @@ def test_clock_di_override_drives_lazy_heart_regen(client):
         assert me_later["next_heart_at"] is None
     finally:
         app.dependency_overrides.pop(get_clock, None)
+
+
+def test_timed_practice_deadline(client, db_session):
+    start = datetime(2026, 12, 12, 12)
+
+    def advance(seconds: int) -> None:
+        app.dependency_overrides[get_clock] = lambda: OffsetClock(
+            base_utc=start, delta=timedelta(seconds=seconds)
+        )
+
+    advance(0)
+    before = client.get("/api/me").json()["total_xp"]
+    practice = client.post("/api/practice/attempts?timed=true").json()
+    path = f"/api/attempts/{practice['session_id']}"
+    exercise = practice["exercises"][0]
+    payload = {
+        "exercise_id": exercise["id"],
+        "answer": _solve_payload(db_session, exercise),
+        "idempotency_key": "deadline-check",
+    }
+    advance(59)
+    assert client.get(path).json()["time_limit_seconds"] == 1
+    advance(60)
+    assert client.post(path + "/answers", json=payload).status_code == 409
+    assert client.get(path).status_code == 409
+    assert client.post(path + "/complete").status_code == 409
+    assert client.get("/api/me").json()["total_xp"] == before
+
+
+@pytest.mark.parametrize("late", [False, True])
+def test_timed_bonus_and_replay(client, db_session, late):
+    practice = client.post("/api/practice/attempts?timed=true").json()
+    path = f"/api/attempts/{practice['session_id']}"
+    for exercise in practice["exercises"]:
+        answer = client.post(
+            path + "/answers",
+            json={
+                "exercise_id": exercise["id"],
+                "answer": _solve_payload(db_session, exercise),
+                "idempotency_key": f"timed-answer-{exercise['id']}",
+            },
+        )
+        assert answer.json()["is_correct"]
+    if late:
+        before = client.get("/api/me").json()["total_xp"]
+        app.dependency_overrides[get_clock] = lambda: OffsetClock(delta=timedelta(minutes=2))
+        response = client.post(path + "/complete?timed=false")
+        assert response.status_code == 409
+        assert response.json()["error"]["code"] == "ATTEMPT_NOT_ACTIVE"
+        assert client.get("/api/me").json()["total_xp"] == before
+        return
+
+    result = client.post(path + "/complete?timed=false").json()
+    assert result["xp_earned"] == 25
+    app.dependency_overrides[get_clock] = lambda: OffsetClock(delta=timedelta(minutes=2))
+    assert client.post(path + "/complete").json()["total_xp"] == result["total_xp"]

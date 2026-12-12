@@ -54,8 +54,7 @@ def submit_attempt_answer(
 @router.post("/attempts/{attempt_id}/complete", response_model=CompleteLessonResponse)
 def complete_lesson_attempt(
     attempt_id: str,
-    timed: bool = Query(default=False),
     user: User = Depends(get_current_learner),
     service: LessonService = Depends(get_lesson_service),
 ) -> CompleteLessonResponse:
-    return service.complete_lesson(user, attempt_id, timed=timed)
+    return service.complete_lesson(user, attempt_id)

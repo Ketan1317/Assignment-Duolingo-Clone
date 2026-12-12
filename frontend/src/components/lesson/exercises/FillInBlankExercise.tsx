@@ -4,7 +4,7 @@ import { Volume2 } from "lucide-react";
 import React, { useEffect } from "react";
 
 import { playTilePop, speakSpanish } from "@/lib/sound";
-import type { AnswerPayload, Exercise } from "@/types/api";
+import type { AnswerPayload, Exercise } from "@/features/lesson/types";
 
 export function FillInBlankExercise({
   exercise,
@@ -29,7 +29,7 @@ export function FillInBlankExercise({
       const idx = Number(e.key) - 1;
       if (idx >= 0 && idx < exercise.options.length && !e.metaKey && !e.ctrlKey && !e.altKey) {
         playTilePop(soundEnabled);
-        onChange({ option_id: exercise.options[idx].id });
+        onChange({ type: "fill_in_blank", option_id: exercise.options[idx].id });
       }
     };
     window.addEventListener("keydown", handleKey);
@@ -83,7 +83,7 @@ export function FillInBlankExercise({
               disabled={disabled}
               onClick={() => {
                 playTilePop(soundEnabled);
-                onChange({ option_id: opt.id });
+                onChange({ type: "fill_in_blank", option_id: opt.id });
               }}
               className={`flex items-center gap-3 px-4 py-3.5 rounded-2xl border-2 border-b-4 font-bold text-[16px] transition-all cursor-pointer disabled:cursor-default ${
                 isSelected

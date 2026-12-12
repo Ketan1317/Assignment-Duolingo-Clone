@@ -6,7 +6,7 @@ import React, { useEffect, useMemo } from "react";
 
 import { CompanionCharacter } from "@/components/icons/DuoIcons";
 import { playTilePop, speakSpanish } from "@/lib/sound";
-import type { AnswerPayload, Exercise } from "@/types/api";
+import type { AnswerPayload, Exercise } from "@/features/lesson/types";
 
 export function WordBankExercise({
   exercise,
@@ -23,21 +23,21 @@ export function WordBankExercise({
 }) {
   const selectedIds = useMemo(
     () => (value && "option_ids" in value ? value.option_ids : []),
-    [value]
+    [value],
   );
   const optionsById = new Map(exercise.options.map((o) => [o.id, o]));
 
   const toggleAdd = (optionId: number) => {
     if (disabled || selectedIds.includes(optionId)) return;
     playTilePop(soundEnabled);
-    onChange({ option_ids: [...selectedIds, optionId] });
+    onChange({ type: "word_bank", option_ids: [...selectedIds, optionId] });
   };
 
   const toggleRemove = (optionId: number) => {
     if (disabled) return;
     playTilePop(soundEnabled);
     const next = selectedIds.filter((id) => id !== optionId);
-    onChange(next.length > 0 ? { option_ids: next } : null);
+    onChange(next.length > 0 ? { type: "word_bank", option_ids: next } : null);
   };
 
   useEffect(() => {
@@ -47,7 +47,7 @@ export function WordBankExercise({
         e.preventDefault();
         playTilePop(soundEnabled);
         const next = selectedIds.slice(0, -1);
-        onChange(next.length > 0 ? { option_ids: next } : null);
+        onChange(next.length > 0 ? { type: "word_bank", option_ids: next } : null);
       }
     };
     window.addEventListener("keydown", onKey);

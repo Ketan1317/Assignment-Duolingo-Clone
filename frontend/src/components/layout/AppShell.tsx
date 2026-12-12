@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
 import { Moon, Settings, Sun } from "lucide-react";
 import React, { useState } from "react";
 
 import { NavIcon } from "@/components/icons/DuoIcons";
 import { RightRail } from "@/components/layout/RightRail";
 import { TopStatsBar } from "@/components/layout/TopStatsBar";
-import { api } from "@/lib/api";
+import { useMeQuery } from "@/features/gamification/hooks";
+import { useLeaderboardQuery } from "@/features/leaderboard/hooks";
 import { useUiStore } from "@/stores/uiStore";
 
 const NAV_ITEMS: Array<{
@@ -29,8 +29,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const darkMode = useUiStore((s) => s.darkMode);
   const toggleDarkMode = useUiStore((s) => s.toggleDarkMode);
-  const { data: me } = useQuery({ queryKey: ["me"], queryFn: api.getMe });
-  const { data: leaderboard } = useQuery({ queryKey: ["leaderboard"], queryFn: api.getLeaderboard });
+  const { data: me } = useMeQuery();
+  const { data: leaderboard } = useLeaderboardQuery();
   const [moreOpen, setMoreOpen] = useState(false);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
 
@@ -42,6 +42,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside className="hidden md:flex flex-col w-20 min-[1054px]:w-[256px] shrink-0 border-r-2 border-[rgb(var(--color-swan))] sticky top-0 h-screen px-3 min-[1054px]:px-4 py-7">
         <Link
           href="/learn"
+          aria-label="Learning path"
           className="px-3 mb-7 flex items-center justify-center min-[1054px]:justify-start"
         >
           <span
@@ -66,6 +67,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={item.href}
                 href={item.href}
+                aria-label={item.label}
+                aria-current={active ? "page" : undefined}
                 onClick={() => setMoreOpen(false)}
                 className={`flex items-center justify-center min-[1054px]:justify-start gap-4 px-3.5 py-2.5 rounded-xl border-2 font-extrabold text-[14px] uppercase tracking-wider transition-colors ${
                   active
@@ -89,6 +92,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="relative">
             <button
               type="button"
+              aria-label="More navigation"
+              aria-expanded={moreOpen}
               onClick={() => setMoreOpen((v) => !v)}
               className={`w-full flex items-center justify-center min-[1054px]:justify-start gap-4 px-3.5 py-2.5 rounded-xl border-2 font-extrabold text-[14px] uppercase tracking-wider transition-colors cursor-pointer ${
                 pathname === "/settings" || moreOpen
@@ -131,14 +136,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
       </aside>
 
-      {/* Mobile & Tablet Top Stats Bar */}
-      <header className="min-[1054px]:hidden sticky top-0 z-30 bg-[rgb(var(--color-snow))] border-b-2 border-[rgb(var(--color-swan))] px-4 py-2.5">
-        <TopStatsBar user={me} showThemeToggle />
-      </header>
+      <main className="flex-1 max-w-[1056px] min-w-0">
+        {/* Mobile & Tablet Top Stats Bar */}
+        <header className="min-[1054px]:hidden sticky top-0 z-30 bg-[rgb(var(--color-snow))] border-b-2 border-[rgb(var(--color-swan))] px-4 py-2.5">
+          <TopStatsBar user={me} showThemeToggle />
+        </header>
 
-      {/* Center Content Column */}
-      <main className="flex-1 max-w-[1056px] min-w-0 px-4 sm:px-6 py-6 pb-24 md:pb-10">
-        <div className="max-w-[600px] mx-auto">{children}</div>
+        {/* Center Content Column */}
+        <div className="px-4 sm:px-6 py-6 min-[1054px]:pt-12 pb-24 md:pb-10">
+          <div className="max-w-[600px] mx-auto">{children}</div>
+        </div>
       </main>
 
       {/* Right Rail (Desktop >= 1054px) */}

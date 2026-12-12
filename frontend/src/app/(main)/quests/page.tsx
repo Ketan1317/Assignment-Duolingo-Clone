@@ -1,13 +1,16 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { LoadError } from "@/components/ui/LoadError";
+
 import { Award, CheckCircle2, Flame, Users, Zap } from "lucide-react";
 import React from "react";
 
-import { api } from "@/lib/api";
+import { useMeQuery } from "@/features/gamification/hooks";
 
 export default function QuestsPage() {
-  const { data: me, isLoading } = useQuery({ queryKey: ["me"], queryFn: api.getMe });
+  const { data: me, isLoading, isError, refetch } = useMeQuery();
+
+  if (isError) return <LoadError label="your quests" retry={() => void refetch()} />;
 
   if (isLoading || !me) {
     return <div className="h-64 rounded-2xl bg-[rgb(var(--color-swan))] animate-pulse" />;
@@ -68,7 +71,9 @@ export default function QuestsPage() {
 
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between mb-2">
-                  <h3 className="font-extrabold text-[16px] text-[rgb(var(--color-black-text))]">{q.title}</h3>
+                  <h3 className="font-extrabold text-[16px] text-[rgb(var(--color-black-text))]">
+                    {q.title}
+                  </h3>
                   {done ? (
                     <span className="inline-flex items-center gap-1 text-xs font-black uppercase text-[#58A700]">
                       <CheckCircle2 className="w-4 h-4" /> Complete
