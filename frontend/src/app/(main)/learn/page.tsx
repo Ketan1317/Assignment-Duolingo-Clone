@@ -19,7 +19,11 @@ export default function LearnPage() {
     if (!path || scrolledRef.current) return;
     const activeEl = document.querySelector('[data-active-node="true"]');
     if (activeEl) {
-      activeEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      const bounds = activeEl.getBoundingClientRect();
+      if (bounds.top < 64 || bounds.bottom > window.innerHeight - 80) {
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        activeEl.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+      }
       scrolledRef.current = true;
     }
   }, [path]);

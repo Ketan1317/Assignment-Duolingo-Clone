@@ -71,7 +71,7 @@ export function LessonNode({
 
   return (
     <div
-      className="relative flex flex-col items-center my-2"
+      className="relative flex flex-col items-center"
       style={{ transform: `translateX(${offsetX}px)`, zIndex: isOpen ? 40 : 1 }}
       data-active-node={isAvailable ? "true" : undefined}
     >
@@ -151,7 +151,12 @@ export function LessonNode({
           {lesson.lesson_type === "chest" && !isCompleted ? (
             <TreasureChestIcon unlocked={!isLocked} className="w-9 h-9" />
           ) : (
-            <Icon className="w-8 h-8" style={{ color: iconColor }} strokeWidth={2.8} />
+            <Icon
+              fill={Icon === Star ? "currentColor" : "none"}
+              className="w-8 h-8"
+              style={{ color: iconColor }}
+              strokeWidth={2.8}
+            />
           )}
 
           {isCompleted && lesson.crown_level > 0 && (
@@ -170,12 +175,16 @@ export function LessonNode({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.96 }}
             transition={{ duration: 0.14 }}
-            className="absolute top-[108px] z-30 w-[290px] rounded-2xl p-4 text-white shadow-xl"
-            style={{ backgroundColor: isLocked ? "#52656D" : isCompleted ? "#E59800" : themeColor }}
+            className="absolute top-full mt-2 z-30 w-[290px] max-w-[calc(100vw-2rem)] rounded-2xl p-4 text-white shadow-xl"
+            style={{
+              marginLeft: -2 * offsetX,
+              backgroundColor: isLocked ? "#52656D" : isCompleted ? "#E59800" : themeColor,
+            }}
           >
             <div
               className="absolute -top-2 left-1/2 -translate-x-1/2 w-4 h-4 rotate-45"
               style={{
+                marginLeft: offsetX,
                 backgroundColor: isLocked ? "#52656D" : isCompleted ? "#E59800" : themeColor,
               }}
             />

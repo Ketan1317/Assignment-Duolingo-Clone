@@ -138,7 +138,7 @@ export function MultipleChoiceExercise({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {exercise.options.map((opt, idx) => {
           const isSelected = selectedId === opt.id;
           const visual = opt.icon_hint ? ICON_MAP[opt.icon_hint] : undefined;
@@ -151,14 +151,14 @@ export function MultipleChoiceExercise({
                 playTilePop(soundEnabled);
                 onChange({ type: "multiple_choice", option_id: opt.id });
               }}
-              className={`flex items-center gap-3.5 px-4 py-4 rounded-2xl border-2 border-b-4 text-left transition-all cursor-pointer disabled:cursor-default ${
+              className={`relative flex lg:flex-col lg:justify-end lg:min-h-44 items-center gap-3.5 px-4 py-4 rounded-2xl border-2 border-b-4 text-left transition-all cursor-pointer disabled:cursor-default ${
                 isSelected
                   ? "bg-[rgb(var(--color-iguana))] border-[rgb(var(--color-sky-border))] text-[rgb(var(--color-whale))]"
                   : "bg-[rgb(var(--color-snow))] border-[rgb(var(--color-swan))] text-[rgb(var(--color-black-text))] hover:bg-[rgb(var(--color-polar))]"
               }`}
             >
               <span
-                className={`w-7 h-7 rounded-lg border-2 flex items-center justify-center text-xs font-black shrink-0 ${
+                className={`lg:absolute lg:top-2 lg:right-2 w-7 h-7 rounded-lg border-2 flex items-center justify-center text-xs font-black shrink-0 ${
                   isSelected
                     ? "border-[rgb(var(--color-sky-border))] text-[rgb(var(--color-whale))]"
                     : "border-[rgb(var(--color-swan))] text-[rgb(var(--color-hare))]"
@@ -168,10 +168,10 @@ export function MultipleChoiceExercise({
               </span>
               {visual && (
                 <span
-                  className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                  className="w-10 h-10 lg:w-20 lg:h-20 rounded-xl flex items-center justify-center shrink-0"
                   style={{ backgroundColor: visual.bg, color: visual.fg }}
                 >
-                  <visual.Icon className="w-5 h-5" />
+                  <visual.Icon className="w-5 h-5 lg:w-11 lg:h-11" />
                 </span>
               )}
               <span className="text-[17px] font-bold">{opt.text}</span>

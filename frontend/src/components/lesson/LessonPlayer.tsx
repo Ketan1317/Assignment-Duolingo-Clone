@@ -638,7 +638,7 @@ export function LessonPlayer({
       </header>
 
       <main className="flex-1 flex items-center justify-center px-4 sm:px-8 py-6">
-        <div className="w-full max-w-[600px]">
+        <div className="w-full max-w-[900px]">
           <AnimatePresence mode="wait">
             {currentExercise && (
               <motion.div
@@ -662,7 +662,10 @@ export function LessonPlayer({
         </div>
       </main>
 
-      <footer
+      <motion.footer
+        initial={false}
+        animate={{ y: state.feedback ? [18, 0] : 0 }}
+        transition={{ duration: 0.18, ease: "easeOut" }}
         className={`border-t-2 transition-colors ${
           state.feedback?.is_correct
             ? "bg-[rgb(var(--color-sea-sponge))] border-transparent"
@@ -748,7 +751,7 @@ export function LessonPlayer({
             </>
           )}
         </div>
-      </footer>
+      </motion.footer>
 
       <Modal
         open={state.quitConfirmOpen}

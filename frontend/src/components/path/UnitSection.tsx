@@ -49,6 +49,7 @@ export function UnitSection({
 
         <button
           type="button"
+          aria-label={`Unit ${unit.order_index} guidebook`}
           onClick={() => setGuidebookOpen(true)}
           className="shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 border-black/15 border-b-4 bg-black/10 hover:bg-black/15 font-black text-xs uppercase tracking-wider transition-transform active:translate-y-0.5 cursor-pointer"
         >
@@ -117,6 +118,7 @@ export function UnitSection({
               </div>
               <button
                 type="button"
+                aria-label="Close guidebook"
                 onClick={() => setGuidebookOpen(false)}
                 className="p-2 rounded-xl hover:bg-[rgb(var(--color-polar))] text-[rgb(var(--color-wolf))] cursor-pointer"
               >
