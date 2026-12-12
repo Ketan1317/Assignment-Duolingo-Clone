@@ -1,197 +1,210 @@
-from datetime import date, datetime, timedelta, timezone
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+"""Gamification orchestration: user summary, XP/streak rewards, settings, profile, and dev clock."""
 
-from fastapi import HTTPException
-from sqlalchemy import select
+from datetime import datetime, timedelta
+
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
-from app.models.gamification import DailyActivity, XpTransaction
+from app.core.clock import Clock, OffsetClock
+from app.core.errors import DevOnlyDisabledError
+from app.models.gamification import XpTransaction
 from app.models.user import User
-from app.schemas.user import UserSummary
+from app.repositories.course_repo import CourseRepository
+from app.repositories.gamification_repo import GamificationRepository
+from app.repositories.user_repo import UserRepository
+from app.schemas.gamification import DailyHistoryPoint, ProfileResponse
+from app.schemas.user import UserSettingsUpdate, UserSummary
+from app.services.achievement_service import AchievementService
+from app.services.hearts_service import HeartsService
+from app.services.streak_service import StreakService
 
 
-def utc_now() -> datetime:
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+class GamificationService:
+    """Owns learner summaries, completion rewards, profile history, and dev time shifting."""
 
+    def __init__(
+        self,
+        db: Session,
+        user_repo: UserRepository,
+        course_repo: CourseRepository,
+        gamification_repo: GamificationRepository,
+        hearts_service: HeartsService,
+        streak_service: StreakService,
+        achievement_service: AchievementService,
+        clock: Clock,
+        environment: str,
+    ) -> None:
+        self._db = db
+        self._user_repo = user_repo
+        self._course_repo = course_repo
+        self._gamification_repo = gamification_repo
+        self._hearts = hearts_service
+        self._streak = streak_service
+        self._achievements = achievement_service
+        self._clock = clock
+        self._environment = environment
 
-def get_learner_local_date(user: User, now_utc: datetime | None = None) -> date:
-    now = (now_utc or utc_now()).replace(tzinfo=timezone.utc)
-    try:
-        tz = ZoneInfo(user.timezone or "UTC")
-    except ZoneInfoNotFoundError:
-        tz = timezone.utc
-    return now.astimezone(tz).date()
-
-
-def regenerate_hearts_if_due(db: Session, user: User, now: datetime | None = None) -> datetime | None:
-    """Lazily regenerate +1 heart per configured interval since last_heart_lost_at."""
-    current = now or utc_now()
-    interval = timedelta(minutes=settings.heart_regen_minutes)
-
-    if user.hearts >= user.max_hearts:
-        if user.last_heart_lost_at is not None:
-            user.last_heart_lost_at = None
-            db.flush()
-        return None
-
-    if user.last_heart_lost_at is None:
-        user.last_heart_lost_at = current
-        db.flush()
-        return current + interval
-
-    elapsed = current - user.last_heart_lost_at
-    gained = int(elapsed // interval)
-    if gained > 0:
-        user.hearts = min(user.max_hearts, user.hearts + gained)
-        if user.hearts >= user.max_hearts:
-            user.last_heart_lost_at = None
-            db.flush()
-            return None
-        user.last_heart_lost_at = user.last_heart_lost_at + (interval * gained)
-        db.flush()
-
-    return user.last_heart_lost_at + interval
-
-
-def get_default_learner(db: Session) -> User:
-    user = db.scalar(select(User).where(User.is_default_learner.is_(True)))
-    if not user:
-        raise HTTPException(status_code=404, detail="Default learner not found; seed database first")
-    return user
-
-
-def build_user_summary(db: Session, user: User) -> UserSummary:
-    next_heart_at = regenerate_hearts_if_due(db, user)
-    today = get_learner_local_date(user)
-    daily = db.scalar(
-        select(DailyActivity).where(DailyActivity.user_id == user.id, DailyActivity.activity_date == today)
-    )
-    daily_xp = daily.xp_earned if daily else 0
-    return UserSummary(
-        id=user.id,
-        username=user.username,
-        display_name=user.display_name,
-        avatar_color=user.avatar_color,
-        total_xp=user.total_xp,
-        weekly_xp=user.weekly_xp,
-        daily_xp_goal=user.daily_xp_goal,
-        daily_xp_earned=daily_xp,
-        daily_goal_met=daily_xp >= user.daily_xp_goal,
-        daily_lessons_completed=daily.lessons_completed if daily else 0,
-        daily_best_accuracy=daily.best_accuracy if daily else 0,
-        current_streak=user.current_streak,
-        longest_streak=user.longest_streak,
-        last_activity_date=user.last_activity_date,
-        hearts=user.hearts,
-        max_hearts=user.max_hearts,
-        next_heart_at=next_heart_at,
-        gems=user.gems,
-        league_name=user.league_name,
-        timezone=user.timezone,
-        sound_enabled=user.sound_enabled,
-    )
-
-
-def record_xp_and_streak(
-    db: Session,
-    user: User,
-    session_id: str,
-    base_xp: int,
-    perfect_bonus: int,
-    accuracy_percent: int,
-    count_lesson_for_streak: bool = True,
-) -> tuple[bool, int, bool]:
-    """Atomically record XP transactions, daily activity, and streak state."""
-    today = get_learner_local_date(user)
-
-    existing_tx = db.scalar(
-        select(XpTransaction).where(
-            XpTransaction.session_id == session_id,
-            XpTransaction.source == "lesson_complete",
+    def get_summary(self, user: User, commit_if_changed: bool = True) -> UserSummary:
+        next_heart_at = self._hearts.regenerate_if_due(user)
+        today = self._clock.today_for_tz(user.timezone)
+        daily = self._gamification_repo.get_daily_activity(user.id, today)
+        daily_xp = daily.xp_earned if daily else 0
+        if commit_if_changed:
+            self._db.commit()
+        return self._to_summary(
+            user,
+            daily_xp,
+            daily.lessons_completed if daily else 0,
+            daily.best_accuracy if daily else 0,
+            next_heart_at,
         )
-    )
-    if existing_tx:
-        daily = db.scalar(
-            select(DailyActivity).where(DailyActivity.user_id == user.id, DailyActivity.activity_date == today)
+
+    def _to_summary(
+        self,
+        user: User,
+        daily_xp: int,
+        daily_lessons: int,
+        daily_best_accuracy: int,
+        next_heart_at: datetime | None,
+    ) -> UserSummary:
+        return UserSummary(
+            id=user.id,
+            username=user.username,
+            display_name=user.display_name,
+            avatar_color=user.avatar_color,
+            total_xp=user.total_xp,
+            weekly_xp=user.weekly_xp,
+            daily_xp_goal=user.daily_xp_goal,
+            daily_xp_earned=daily_xp,
+            daily_goal_met=daily_xp >= user.daily_xp_goal,
+            daily_lessons_completed=daily_lessons,
+            daily_best_accuracy=daily_best_accuracy,
+            current_streak=user.current_streak,
+            longest_streak=user.longest_streak,
+            last_activity_date=user.last_activity_date,
+            hearts=user.hearts,
+            max_hearts=user.max_hearts,
+            next_heart_at=next_heart_at,
+            gems=user.gems,
+            league_name=user.league_name,
+            timezone=user.timezone,
+            sound_enabled=user.sound_enabled,
         )
-        return False, daily.xp_earned if daily else 0, bool(daily and daily.goal_met)
 
-    total_award = base_xp + perfect_bonus
-    db.add(XpTransaction(user_id=user.id, session_id=session_id, amount=base_xp, source="lesson_complete"))
-    if perfect_bonus > 0:
-        db.add(XpTransaction(user_id=user.id, session_id=session_id, amount=perfect_bonus, source="perfect_bonus"))
+    def update_settings(self, user: User, payload: UserSettingsUpdate) -> UserSummary:
+        if payload.daily_xp_goal is not None:
+            user.daily_xp_goal = payload.daily_xp_goal
+        if payload.sound_enabled is not None:
+            user.sound_enabled = payload.sound_enabled
+        if payload.timezone is not None:
+            user.timezone = payload.timezone
 
-    user.total_xp += total_award
-    user.weekly_xp += total_award
+        today = self._clock.today_for_tz(user.timezone)
+        daily = self._gamification_repo.get_daily_activity(user.id, today)
+        if daily:
+            daily.goal_met = daily.xp_earned >= user.daily_xp_goal
 
-    daily = db.scalar(
-        select(DailyActivity).where(DailyActivity.user_id == user.id, DailyActivity.activity_date == today)
-    )
-    if not daily:
-        daily = DailyActivity(
-            user_id=user.id,
-            activity_date=today,
-            xp_earned=0,
-            lessons_completed=0,
-            best_accuracy=0,
-            goal_met=False,
+        self._db.commit()
+        self._user_repo.refresh(user)
+        return self.get_summary(user, commit_if_changed=False)
+
+    def record_completion_rewards(
+        self,
+        user: User,
+        session_id: str,
+        base_xp: int,
+        perfect_bonus: int,
+        accuracy_percent: int,
+    ) -> tuple[bool, int, bool]:
+        """Record XP ledger, daily XP rollup, and streak advancement within caller UoW."""
+        today = self._clock.today_for_tz(user.timezone)
+
+        existing_tx = self._gamification_repo.get_xp_transaction(session_id, "lesson_complete")
+        if existing_tx:
+            daily = self._gamification_repo.get_daily_activity(user.id, today)
+            return False, daily.xp_earned if daily else 0, bool(daily and daily.goal_met)
+
+        total_award = base_xp + perfect_bonus
+        self._gamification_repo.add_xp_transaction(
+            XpTransaction(user_id=user.id, session_id=session_id, amount=base_xp, source="lesson_complete")
         )
-        db.add(daily)
+        if perfect_bonus > 0:
+            self._gamification_repo.add_xp_transaction(
+                XpTransaction(
+                    user_id=user.id, session_id=session_id, amount=perfect_bonus, source="perfect_bonus"
+                )
+            )
 
-    daily.xp_earned += total_award
-    daily.lessons_completed += 1
-    daily.best_accuracy = max(daily.best_accuracy, accuracy_percent)
-    daily.goal_met = daily.xp_earned >= user.daily_xp_goal
+        user.total_xp += total_award
+        user.weekly_xp += total_award
 
-    streak_incremented = False
-    if count_lesson_for_streak:
-        if user.last_activity_date is None:
-            user.current_streak = 1
-            user.longest_streak = max(user.longest_streak, 1)
-            user.last_activity_date = today
-            streak_incremented = True
-        elif user.last_activity_date == today:
-            streak_incremented = False
-        elif (today - user.last_activity_date).days == 1:
-            user.current_streak += 1
-            user.longest_streak = max(user.longest_streak, user.current_streak)
-            user.last_activity_date = today
-            streak_incremented = True
-        else:
-            user.current_streak = 1
-            user.longest_streak = max(user.longest_streak, 1)
-            user.last_activity_date = today
-            streak_incremented = True
+        daily = self._gamification_repo.get_or_create_daily_activity(user.id, today)
+        daily.xp_earned += total_award
+        daily.lessons_completed += 1
+        daily.best_accuracy = max(daily.best_accuracy, accuracy_percent)
+        daily.goal_met = daily.xp_earned >= user.daily_xp_goal
 
-    db.flush()
-    return streak_incremented, daily.xp_earned, daily.goal_met
+        streak_incremented = self._streak.apply_completion(user, today)
+        self._user_repo.flush()
+        return streak_incremented, daily.xp_earned, daily.goal_met
 
+    def get_profile(self, user: User) -> ProfileResponse:
+        next_heart_at = self._hearts.regenerate_if_due(user)
+        today = self._clock.today_for_tz(user.timezone)
+        daily = self._gamification_repo.get_daily_activity(user.id, today)
+        summary = self._to_summary(
+            user,
+            daily.xp_earned if daily else 0,
+            daily.lessons_completed if daily else 0,
+            daily.best_accuracy if daily else 0,
+            next_heart_at,
+        )
 
-def refill_hearts_with_gems(db: Session, user: User, gem_cost: int = 50) -> User:
-    regenerate_hearts_if_due(db, user)
-    if user.hearts >= user.max_hearts:
-        raise HTTPException(status_code=400, detail="Hearts are already full")
-    if user.gems < gem_cost:
-        raise HTTPException(status_code=409, detail="Not enough gems to refill hearts")
-    user.gems -= gem_cost
-    user.hearts = user.max_hearts
-    user.last_heart_lost_at = None
-    db.commit()
-    db.refresh(user)
-    return user
+        lessons_completed = self._user_repo.count_completed_lessons(user.id)
+        total_lessons = self._course_repo.count_lessons()
 
+        start_day = today - timedelta(days=6)
+        rows = self._gamification_repo.list_daily_history(user.id, start_day)
+        by_date = {r.activity_date: r for r in rows}
 
-def simulate_next_day(db: Session, user: User, offset_days: int = 1) -> User:
-    """Shift historical activity dates backwards so evaluators can verify daily streak transitions."""
-    delta = timedelta(days=offset_days)
-    if user.last_activity_date is not None:
-        user.last_activity_date = user.last_activity_date - delta
+        history: list[DailyHistoryPoint] = []
+        for offset in range(6, -1, -1):
+            day = today - timedelta(days=offset)
+            row = by_date.get(day)
+            history.append(
+                DailyHistoryPoint(
+                    activity_date=day,
+                    xp_earned=row.xp_earned if row else 0,
+                    lessons_completed=row.lessons_completed if row else 0,
+                    goal_met=bool(row and row.goal_met),
+                )
+            )
 
-    rows = db.scalars(select(DailyActivity).where(DailyActivity.user_id == user.id)).all()
-    for row in rows:
-        row.activity_date = row.activity_date - delta
+        achievements = self._achievements.list_user_achievements(user)
+        self._db.commit()
+        return ProfileResponse(
+            user=summary,
+            lessons_completed=lessons_completed,
+            total_lessons=total_lessons,
+            weekly_history=history,
+            achievements=achievements,
+        )
 
-    db.commit()
-    db.refresh(user)
-    return user
+    def shift_dev_clock(self, user: User, offset_days: int, reset: bool = False) -> UserSummary:
+        if self._environment.lower() == "production":
+            raise DevOnlyDisabledError()
+
+        new_offset = self._gamification_repo.shift_clock_offset(offset_days=offset_days, reset=reset)
+        self._db.commit()
+
+        # Recompute summary directly under the updated offset clock
+        shifted_clock = OffsetClock(delta=timedelta(days=new_offset))
+        today = shifted_clock.today_for_tz(user.timezone)
+        daily = self._gamification_repo.get_daily_activity(user.id, today)
+        next_heart_at = self._hearts.regenerate_if_due(user)
+        return self._to_summary(
+            user,
+            daily.xp_earned if daily else 0,
+            daily.lessons_completed if daily else 0,
+            daily.best_accuracy if daily else 0,
+            next_heart_at,
+        )

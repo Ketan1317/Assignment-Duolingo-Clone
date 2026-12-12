@@ -1,0 +1,268 @@
+import type { AnswerPayload, AnswerResponse, CompleteLessonResponse, Exercise } from "./types";
+
+export type LessonPhase =
+  | "idle"
+  | "loading"
+  | "answering"
+  | "checking"
+  | "feedback"
+  | "out_of_hearts"
+  | "completing"
+  | "finished";
+
+export interface ReviewItem {
+  prompt: string;
+  solution: string;
+  correct: boolean;
+}
+
+export interface LessonState {
+  phase: LessonPhase;
+  sessionId: string | null;
+  lessonTitle: string;
+  exerciseStep: number;
+  queue: Exercise[];
+  totalUnique: number;
+  completedUniqueIds: number[];
+  hearts: number;
+  comboCount: number;
+  secondsLeft: number | null;
+  initError: string | null;
+  currentAnswer: AnswerPayload | null;
+  feedback: AnswerResponse | null;
+  completion: CompleteLessonResponse | null;
+  quitConfirmOpen: boolean;
+  reviewOpen: boolean;
+  reviewLog: ReviewItem[];
+  timeExpired: boolean;
+}
+
+export type LessonAction =
+  | { type: "INIT_START"; timed: boolean }
+  | {
+      type: "INIT_SUCCESS";
+      payload: {
+        sessionId: string;
+        lessonTitle: string;
+        queue: Exercise[];
+        totalUnique: number;
+        completedUniqueIds: number[];
+        hearts: number;
+        timeLimitSeconds?: number | null;
+      };
+    }
+  | { type: "INIT_OUT_OF_HEARTS" }
+  | { type: "INIT_ERROR"; message: string }
+  | { type: "SET_ANSWER"; answer: AnswerPayload | null }
+  | { type: "SUBMIT_START" }
+  | { type: "SUBMIT_SUCCESS"; response: AnswerResponse; currentExercise: Exercise }
+  | { type: "SUBMIT_ERROR" }
+  | { type: "CONTINUE_NEXT" }
+  | { type: "SKIP_EXERCISE" }
+  | { type: "COMPLETE_START" }
+  | { type: "COMPLETE_SUCCESS"; completion: CompleteLessonResponse; lessonTitle?: string }
+  | { type: "COMPLETE_ERROR"; isOutOfHearts?: boolean }
+  | { type: "EXPIRED" }
+  | { type: "TICK_TIMER" }
+  | { type: "SET_QUIT_CONFIRM"; open: boolean }
+  | { type: "SET_REVIEW_OPEN"; open: boolean }
+  | { type: "CLOSE_OUT_OF_HEARTS_MODAL" };
+
+export function createInitialLessonState(timed: boolean): LessonState {
+  return {
+    phase: "loading",
+    sessionId: null,
+    lessonTitle: "Lesson",
+    exerciseStep: 0,
+    queue: [],
+    totalUnique: 5,
+    completedUniqueIds: [],
+    hearts: 5,
+    comboCount: 0,
+    secondsLeft: timed ? 60 : null,
+    initError: null,
+    currentAnswer: null,
+    feedback: null,
+    completion: null,
+    quitConfirmOpen: false,
+    reviewOpen: false,
+    reviewLog: [],
+    timeExpired: false,
+  };
+}
+
+export function lessonReducer(state: LessonState, action: LessonAction): LessonState {
+  switch (action.type) {
+    case "INIT_START":
+      return createInitialLessonState(action.timed);
+
+    case "INIT_SUCCESS":
+      return {
+        ...state,
+        phase: "answering",
+        sessionId: action.payload.sessionId,
+        lessonTitle: action.payload.lessonTitle,
+        exerciseStep: 0,
+        queue: action.payload.queue,
+        totalUnique: action.payload.totalUnique,
+        completedUniqueIds: action.payload.completedUniqueIds,
+        hearts: action.payload.hearts,
+        secondsLeft:
+          action.payload.timeLimitSeconds !== undefined
+            ? action.payload.timeLimitSeconds
+            : state.secondsLeft,
+        initError: null,
+        currentAnswer: null,
+        feedback: null,
+        timeExpired: false,
+      };
+
+    case "INIT_OUT_OF_HEARTS":
+      return {
+        ...state,
+        phase: "out_of_hearts",
+        initError: null,
+      };
+
+    case "INIT_ERROR":
+      return {
+        ...state,
+        phase: "idle",
+        initError: action.message,
+      };
+
+    case "SET_ANSWER":
+      return {
+        ...state,
+        currentAnswer: action.answer,
+      };
+
+    case "SUBMIT_START":
+      if (state.phase !== "answering") return state;
+      return {
+        ...state,
+        phase: "checking",
+      };
+
+    case "SUBMIT_SUCCESS": {
+      const { response, currentExercise } = action;
+      const nextCompleted = response.is_correct
+        ? Array.from(new Set([...state.completedUniqueIds, currentExercise.id]))
+        : state.completedUniqueIds;
+
+      const nextReview: ReviewItem = {
+        prompt: currentExercise.prompt_text,
+        solution: response.correct_display || response.feedback_message,
+        correct: response.is_correct,
+      };
+
+      return {
+        ...state,
+        phase: "feedback",
+        hearts: response.hearts_remaining,
+        feedback: response,
+        comboCount: response.is_correct ? state.comboCount + 1 : 0,
+        completedUniqueIds: nextCompleted,
+        reviewLog: [...state.reviewLog, nextReview],
+      };
+    }
+
+    case "SUBMIT_ERROR":
+      return {
+        ...state,
+        phase: "answering",
+      };
+
+    case "CONTINUE_NEXT": {
+      if (state.phase !== "feedback" || !state.feedback) return state;
+      if (state.feedback.session_status === "failed") {
+        return {
+          ...state,
+          phase: "out_of_hearts",
+          feedback: null,
+          currentAnswer: null,
+        };
+      }
+      const [head, ...rest] = state.queue;
+      if (!head) return state;
+      const nextQueue = state.feedback?.is_correct ? rest : [...rest, head];
+      return {
+        ...state,
+        phase: "answering",
+        exerciseStep: state.exerciseStep + 1,
+        queue: nextQueue,
+        currentAnswer: null,
+        feedback: null,
+      };
+    }
+
+    case "SKIP_EXERCISE": {
+      if (state.phase !== "answering") return state;
+      const [head, ...rest] = state.queue;
+      if (!head) return state;
+      return {
+        ...state,
+        exerciseStep: state.exerciseStep + 1,
+        queue: [...rest, head],
+        currentAnswer: null,
+      };
+    }
+
+    case "COMPLETE_START":
+      return {
+        ...state,
+        phase: "completing",
+      };
+
+    case "COMPLETE_SUCCESS":
+      return {
+        ...state,
+        phase: "finished",
+        completion: action.completion,
+        lessonTitle: action.lessonTitle ?? state.lessonTitle,
+        feedback: null,
+      };
+
+    case "COMPLETE_ERROR":
+      return {
+        ...state,
+        phase: action.isOutOfHearts ? "out_of_hearts" : "feedback",
+      };
+
+    case "EXPIRED":
+      return { ...state, phase: "answering", secondsLeft: 0, timeExpired: true };
+
+    case "TICK_TIMER": {
+      if (state.secondsLeft === null || state.secondsLeft <= 0) return state;
+      const nextSec = state.secondsLeft - 1;
+      return {
+        ...state,
+        secondsLeft: nextSec,
+        timeExpired: nextSec === 0,
+      };
+    }
+
+    case "SET_QUIT_CONFIRM":
+      return {
+        ...state,
+        quitConfirmOpen: action.open,
+      };
+
+    case "SET_REVIEW_OPEN":
+      return {
+        ...state,
+        reviewOpen: action.open,
+      };
+
+    case "CLOSE_OUT_OF_HEARTS_MODAL":
+      return {
+        ...state,
+        phase: "idle",
+      };
+
+    default: {
+      const exhaustiveCheck: never = action;
+      return exhaustiveCheck;
+    }
+  }
+}

@@ -1,7 +1,9 @@
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.core.constants import DAILY_GOAL_OPTIONS
 
 
 class UserSummary(BaseModel):
@@ -38,3 +40,10 @@ class UserSettingsUpdate(BaseModel):
     daily_xp_goal: Literal[10, 20, 30, 50] | None = None
     sound_enabled: bool | None = None
     timezone: str | None = Field(default=None, min_length=1, max_length=64)
+
+    @field_validator("daily_xp_goal")
+    @classmethod
+    def check_goal_option(cls, value: int | None) -> int | None:
+        if value is not None and value not in DAILY_GOAL_OPTIONS:
+            raise ValueError(f"Daily goal must be one of {DAILY_GOAL_OPTIONS}")
+        return value

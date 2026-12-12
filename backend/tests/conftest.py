@@ -28,7 +28,10 @@ def db_session():
 
 
 @pytest.fixture()
-def client(db_session):
+def client(db_session, monkeypatch):
+    monkeypatch.setattr("app.main.engine", db_session.get_bind())
+    monkeypatch.setattr("app.main.settings.auto_seed", False)
+
     def override_get_db():
         try:
             yield db_session

@@ -7,7 +7,7 @@ import React from "react";
 
 import { CrownIcon, TreasureChestIcon } from "@/components/icons/DuoIcons";
 import { useUiStore } from "@/stores/uiStore";
-import type { LessonNode as LessonNodeType } from "@/types/api";
+import type { LessonNode as LessonNodeType } from "@/features/path/types";
 
 export function LessonNode({
   lesson,
@@ -41,16 +41,16 @@ export function LessonNode({
   const isLocked = lesson.status === "locked";
 
   const bg = isCompleted ? "#FFC700" : isAvailable ? themeColor : "rgb(var(--color-swan))";
-  const lip = isCompleted ? "#E59800" : isAvailable ? shadowColor : "rgb(var(--color-hare))";
+  const lip = isCompleted ? "#E59800" : isAvailable ? shadowColor : "rgb(var(--color-locked-lip))";
   const iconColor = isLocked ? "rgb(var(--color-hare))" : "#FFFFFF";
 
   const Icon = isCompleted
     ? Check
     : lesson.lesson_type === "legendary"
-    ? Trophy
-    : isLocked
-    ? Lock
-    : Star;
+      ? Trophy
+      : isLocked
+        ? Lock
+        : Star;
 
   const radius = 44;
   const circumference = 2 * Math.PI * radius;
@@ -71,26 +71,35 @@ export function LessonNode({
 
   return (
     <div
-      className="relative flex flex-col items-center my-2"
+      className="relative flex flex-col items-center"
       style={{ transform: `translateX(${offsetX}px)`, zIndex: isOpen ? 40 : 1 }}
       data-active-node={isAvailable ? "true" : undefined}
     >
       {/* Floating START tooltip above active node with crisp SVG caret */}
-      {isAvailable && (
+      {isAvailable && !isOpen && (
         <motion.div
           animate={{ y: [0, -6, 0] }}
           transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-          className="mb-1 z-10 flex flex-col items-center"
+          className="mb-1.5 z-10 flex flex-col items-center"
         >
           <div
-            className="px-3.5 py-1.5 rounded-xl bg-[rgb(var(--color-polar))] border-2 border-[rgb(var(--color-swan))] shadow-xs font-black text-[13px] uppercase tracking-wider"
+            className="px-3.5 py-2 rounded-xl bg-[rgb(var(--color-snow))] dark:bg-[rgb(var(--color-polar))] border-2 border-[rgb(var(--color-swan))] shadow-sm font-black text-[13px] uppercase tracking-wider"
             style={{ color: themeColor }}
           >
             START
           </div>
           <svg width="16" height="9" viewBox="0 0 16 9" className="-mt-[2px]">
-            <path d="M1 0 L8 8 L15 0" fill="rgb(var(--color-polar))" stroke="rgb(var(--color-swan))" strokeWidth="2" />
-            <path d="M2 0 L14 0" stroke="rgb(var(--color-polar))" strokeWidth="2.5" />
+            <path
+              d="M1 0 L8 8 L15 0"
+              className="fill-[rgb(var(--color-snow))] dark:fill-[rgb(var(--color-polar))]"
+              stroke="rgb(var(--color-swan))"
+              strokeWidth="2"
+            />
+            <path
+              d="M2 0 L14 0"
+              className="stroke-[rgb(var(--color-snow))] dark:stroke-[rgb(var(--color-polar))]"
+              strokeWidth="2.5"
+            />
           </svg>
         </motion.div>
       )}
@@ -98,8 +107,18 @@ export function LessonNode({
       {/* Concentric SVG Progress Ring + 70x65 Tactile 3D Button */}
       <div className="relative flex items-center justify-center w-[98px] h-[98px]">
         {isAvailable && (
-          <svg className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" viewBox="0 0 98 98">
-            <circle cx="49" cy="49" r={radius} fill="none" stroke="rgb(var(--color-swan))" strokeWidth="7" />
+          <svg
+            className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none"
+            viewBox="0 0 98 98"
+          >
+            <circle
+              cx="49"
+              cy="49"
+              r={radius}
+              fill="none"
+              stroke="rgb(var(--color-swan))"
+              strokeWidth="7"
+            />
             <motion.circle
               initial={{ strokeDashoffset: circumference }}
               animate={{ strokeDashoffset }}
@@ -118,6 +137,7 @@ export function LessonNode({
 
         <motion.button
           type="button"
+          data-lesson-node-interactive="true"
           whileHover={!isLocked ? { scale: 1.04 } : undefined}
           whileTap={{ y: 4 }}
           onClick={onToggle}
@@ -125,7 +145,7 @@ export function LessonNode({
           className="relative w-[70px] h-[65px] rounded-full flex items-center justify-center cursor-pointer focus:outline-none focus:ring-4 focus:ring-[#84D8FF] overflow-visible"
           style={{
             backgroundColor: bg,
-            boxShadow: `0 6px 0 ${lip}`,
+            boxShadow: `0 7px 0 ${lip}`,
           }}
         >
           {/* Glossy crescent shine on active/completed nodes */}
@@ -136,7 +156,12 @@ export function LessonNode({
           {lesson.lesson_type === "chest" && !isCompleted ? (
             <TreasureChestIcon unlocked={!isLocked} className="w-9 h-9" />
           ) : (
-            <Icon className="w-8 h-8" style={{ color: iconColor }} strokeWidth={2.8} />
+            <Icon
+              fill={Icon === Star ? "currentColor" : "none"}
+              className="w-8 h-8"
+              style={{ color: iconColor }}
+              strokeWidth={2.8}
+            />
           )}
 
           {isCompleted && lesson.crown_level > 0 && (
@@ -151,18 +176,27 @@ export function LessonNode({
       <AnimatePresence>
         {isOpen && (
           <motion.div
+            data-lesson-node-interactive="true"
             initial={{ opacity: 0, y: -6, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.96 }}
             transition={{ duration: 0.14 }}
-            className="absolute top-[108px] z-30 w-[290px] rounded-2xl p-4 text-white shadow-xl"
-            style={{ backgroundColor: isLocked ? "#52656D" : isCompleted ? "#E59800" : themeColor }}
+            className="absolute top-full mt-2 z-30 w-[290px] max-w-[calc(100vw-2rem)] rounded-2xl p-4 text-white shadow-xl"
+            style={{
+              marginLeft: -2 * offsetX,
+              backgroundColor: isLocked ? "#52656D" : isCompleted ? "#E59800" : themeColor,
+            }}
           >
             <div
               className="absolute -top-2 left-1/2 -translate-x-1/2 w-4 h-4 rotate-45"
-              style={{ backgroundColor: isLocked ? "#52656D" : isCompleted ? "#E59800" : themeColor }}
+              style={{
+                marginLeft: offsetX,
+                backgroundColor: isLocked ? "#52656D" : isCompleted ? "#E59800" : themeColor,
+              }}
             />
-            <p className="text-xs font-extrabold uppercase tracking-wider opacity-85 mb-0.5">{skillTitle}</p>
+            <p className="text-xs font-extrabold uppercase tracking-wider opacity-85 mb-0.5">
+              {skillTitle}
+            </p>
             <h4 className="font-black text-lg leading-snug mb-1">{lesson.title}</h4>
             <p className="text-xs font-bold opacity-90 mb-4">
               {isLocked
@@ -180,7 +214,11 @@ export function LessonNode({
               }`}
               style={!isLocked ? { color: isCompleted ? "#D97706" : themeColor } : undefined}
             >
-              {isLocked ? "LOCKED" : isCompleted ? "PRACTICE +10 XP" : `START +${lesson.xp_reward} XP`}
+              {isLocked
+                ? "LOCKED"
+                : isCompleted
+                  ? "PRACTICE +10 XP"
+                  : `START +${lesson.xp_reward} XP`}
             </button>
           </motion.div>
         )}

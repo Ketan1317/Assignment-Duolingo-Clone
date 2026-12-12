@@ -1,17 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
 import { Dumbbell, Mic, Timer, Zap } from "lucide-react";
 import React from "react";
 
 import { DuoMascot, HeartIcon } from "@/components/icons/DuoIcons";
 import { DuoButton } from "@/components/ui/DuoButton";
-import { api } from "@/lib/api";
+import { useMeQuery } from "@/features/gamification/hooks";
 
 export default function PracticeHubPage() {
   const router = useRouter();
-  const { data: me } = useQuery({ queryKey: ["me"], queryFn: api.getMe });
+  const { data: me } = useMeQuery();
 
   return (
     <div className="space-y-6">
@@ -35,13 +34,20 @@ export default function PracticeHubPage() {
             <HeartIcon filled className="w-8 h-8" />
           </div>
           <div>
-            <h2 className="font-black text-lg text-[rgb(var(--color-black-text))]">Hearts Practice Review</h2>
+            <h2 className="font-black text-lg text-[rgb(var(--color-black-text))]">
+              Hearts Practice Review
+            </h2>
             <p className="text-sm font-semibold text-[rgb(var(--color-wolf))]">
-              5 mixed exercises from your unlocked lessons. Restores +1 heart ({me?.hearts ?? 5}/5) and awards +10 XP.
+              5 mixed exercises from your unlocked lessons. Restores +1 heart ({me?.hearts ?? 5}/5)
+              and awards +10 XP.
             </p>
           </div>
         </div>
-        <DuoButton variant="blue" onClick={() => router.push("/lesson/practice")} className="shrink-0">
+        <DuoButton
+          variant="blue"
+          onClick={() => router.push("/lesson/practice")}
+          className="shrink-0"
+        >
           Start Review
         </DuoButton>
       </div>
@@ -54,7 +60,9 @@ export default function PracticeHubPage() {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="font-black text-lg text-[rgb(var(--color-black-text))]">Timed XP Blitz</h2>
+              <h2 className="font-black text-lg text-[rgb(var(--color-black-text))]">
+                Timed XP Blitz
+              </h2>
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FFC700]/25 text-[#B45309] text-[11px] font-black uppercase">
                 <Zap className="w-3 h-3" /> +25 XP Max
               </span>
@@ -64,7 +72,11 @@ export default function PracticeHubPage() {
             </p>
           </div>
         </div>
-        <DuoButton variant="green" onClick={() => router.push("/lesson/practice?mode=timed")} className="shrink-0">
+        <DuoButton
+          variant="green"
+          onClick={() => router.push("/lesson/practice?mode=timed")}
+          className="shrink-0"
+        >
           Start Blitz
         </DuoButton>
       </div>
@@ -79,7 +91,9 @@ export default function PracticeHubPage() {
             </div>
           </div>
           <div>
-            <h2 className="font-extrabold text-[rgb(var(--color-black-text))]">Speaking & Pronunciation Studio</h2>
+            <h2 className="font-extrabold text-[rgb(var(--color-black-text))]">
+              Speaking & Pronunciation Studio
+            </h2>
             <p className="text-sm font-semibold text-[rgb(var(--color-wolf))]">
               Real-time speech recognition drills are planned for a future release.
             </p>

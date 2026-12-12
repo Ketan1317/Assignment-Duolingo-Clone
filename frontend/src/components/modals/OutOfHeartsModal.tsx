@@ -1,12 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 
 import { DuoMascot, GemIcon, HeartIcon } from "@/components/icons/DuoIcons";
 import { DuoButton } from "@/components/ui/DuoButton";
-import { api } from "@/lib/api";
+import { useMeQuery, useRefillHeartsMutation } from "@/features/gamification/hooks";
 import { useUiStore } from "@/stores/uiStore";
 
 export function OutOfHeartsModal({
@@ -17,7 +16,6 @@ export function OutOfHeartsModal({
   onClose?: () => void;
 }) {
   const router = useRouter();
-  const queryClient = useQueryClient();
   const storeOpen = useUiStore((s) => s.outOfHeartsOpen);
   const setStoreOpen = useUiStore((s) => s.setOutOfHeartsOpen);
   const pushToast = useUiStore((s) => s.pushToast);
@@ -25,18 +23,11 @@ export function OutOfHeartsModal({
   const open = forcedOpen ?? storeOpen;
   const close = forcedClose ?? (() => setStoreOpen(false));
 
-  const { data: me } = useQuery({ queryKey: ["me"], queryFn: api.getMe });
+  const { data: me } = useMeQuery();
 
-  const gemRefill = useMutation({
-    mutationFn: () => api.refillHearts("gems"),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["me"] });
-      pushToast("Hearts refilled to 5!", "green");
-      close();
-    },
-    onError: (err: Error) => {
-      pushToast(err.message, "red");
-    },
+  const gemRefill = useRefillHeartsMutation(() => {
+    pushToast("Hearts refilled to 5!", "green");
+    close();
   });
 
   return (
@@ -66,7 +57,8 @@ export function OutOfHeartsModal({
               You ran out of hearts!
             </h2>
             <p className="text-sm font-semibold text-[rgb(var(--color-wolf))] mb-6">
-              Practice a short review session to earn a heart back, or refill all 5 hearts with 50 gems.
+              Practice a short review session to earn a heart back, or refill all 5 hearts with 50
+              gems.
             </p>
 
             <div className="flex flex-col gap-3">
@@ -85,7 +77,7 @@ export function OutOfHeartsModal({
                 variant="green"
                 fullWidth
                 disabled={gemRefill.isPending || (me?.gems ?? 0) < 50}
-                onClick={() => gemRefill.mutate()}
+                onClick={() => gemRefill.mutate("gems")}
                 className="gap-2"
               >
                 <GemIcon className="w-5 h-5" />

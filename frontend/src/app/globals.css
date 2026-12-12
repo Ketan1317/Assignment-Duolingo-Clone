@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@config "../../tailwind.config.ts";
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
@@ -9,6 +10,7 @@
   --color-wolf: 119, 119, 119;
   --color-eel: 75, 75, 75;
   --color-black-text: 60, 60, 60;
+  --color-locked-lip: 175, 175, 175;
 
   --color-owl: 88, 204, 2;
   --color-tree-frog: 88, 167, 0;
@@ -38,14 +40,15 @@
   --color-wolf: 220, 230, 236;
   --color-eel: 241, 247, 251;
   --color-black-text: 241, 247, 251;
+  --color-locked-lip: 38, 51, 59;
 
   --color-owl: 147, 211, 51;
   --color-tree-frog: 121, 185, 51;
   --color-sea-sponge: 28, 49, 39;
 
   --color-macaw: 73, 192, 248;
-  --color-iguana: 32, 47, 54;
-  --color-sky-border: 73, 192, 248;
+  --color-iguana: 25, 47, 59;
+  --color-sky-border: 63, 133, 167;
 
   --color-cardinal: 238, 85, 85;
   --color-fire-ant: 216, 72, 72;
@@ -88,4 +91,11 @@ body {
   border-bottom-width: 4px;
   border-radius: 16px;
   transition: transform 0.08s ease, background-color 0.12s ease, border-color 0.12s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .duo-btn-3d,
+  .duo-card-tactile {
+    transition: none;
+  }
 }
