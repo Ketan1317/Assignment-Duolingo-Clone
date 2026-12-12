@@ -1,14 +1,22 @@
 "use client";
 
-import { LoadError } from "@/components/ui/LoadError";
-
-import { Award, BookCheck, Shield, Zap } from "lucide-react";
+import Link from "next/link";
+import { Award, BookCheck, Pencil } from "lucide-react";
 import React from "react";
 
-import { SpanishFlagIcon, StreakFlameIcon } from "@/components/icons/DuoIcons";
+import {
+  LeagueShieldIcon,
+  LightningBoltIcon,
+  ProfileAvatarSilhouette,
+  SpanishFlagIcon,
+  StreakFlameIcon,
+} from "@/components/icons/DuoIcons";
+import { LoadError } from "@/components/ui/LoadError";
 import { useProfileQuery } from "@/features/profile/hooks";
+import { useUiStore } from "@/stores/uiStore";
 
 export default function ProfilePage() {
+  const pushToast = useUiStore((s) => s.pushToast);
   const { data, isLoading, isError, refetch } = useProfileQuery();
 
   if (isError) return <LoadError label="your profile" retry={() => void refetch()} />;
@@ -22,39 +30,57 @@ export default function ProfilePage() {
 
   return (
     <div className="space-y-8">
-      {/* Header Banner */}
-      <div className="rounded-3xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-6 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div
-            className="w-20 h-20 rounded-full flex items-center justify-center text-white font-black text-2xl shrink-0"
-            style={{ backgroundColor: user.avatar_color }}
+      {/* Top Banner matching duolingo.com/profile */}
+      <div>
+        <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-polar))] h-44 relative flex items-end justify-center overflow-hidden">
+          <ProfileAvatarSilhouette className="w-36 h-36 -mb-1" />
+          <Link
+            href="/settings"
+            aria-label="Edit profile settings"
+            className="absolute top-3.5 right-3.5 w-10 h-10 rounded-xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] hover:bg-[rgb(var(--color-polar))] flex items-center justify-center text-[rgb(var(--color-wolf))]"
           >
-            {user.display_name
-              .split(" ")
-              .map((p) => p[0])
-              .join("")
-              .slice(0, 2)}
-          </div>
+            <Pencil className="w-4 h-4" />
+          </Link>
+        </div>
+
+        <div className="flex items-start justify-between gap-4 pt-5 pb-6 border-b-2 border-[rgb(var(--color-swan))]">
           <div>
             <h1 className="text-2xl font-black text-[rgb(var(--color-black-text))]">
               {user.display_name}
             </h1>
             <p className="text-sm font-bold text-[rgb(var(--color-wolf))]">@{user.username}</p>
-            <div className="mt-2 inline-flex items-center gap-2 px-2.5 py-1 rounded-xl bg-[rgb(var(--color-polar))] border border-[rgb(var(--color-swan))]">
-              <SpanishFlagIcon className="w-5 h-4" />
-              <span className="text-xs font-extrabold text-[rgb(var(--color-eel))]">
-                Learning Spanish
-              </span>
+            <p className="text-xs font-bold text-[rgb(var(--color-hare))] mt-1">
+              Learning Spanish • Daily goal {user.daily_xp_goal} XP
+            </p>
+            <div className="flex items-center gap-4 mt-2.5 text-sm font-extrabold text-[rgb(var(--color-macaw))]">
+              <button
+                type="button"
+                onClick={() => pushToast("Friends & Following coming soon!", "blue")}
+                className="hover:underline cursor-pointer"
+              >
+                0 Following
+              </button>
+              <button
+                type="button"
+                onClick={() => pushToast("Friends & Followers coming soon!", "blue")}
+                className="hover:underline cursor-pointer"
+              >
+                0 Followers
+              </button>
             </div>
           </div>
+
+          <SpanishFlagIcon className="w-9 h-7 mt-1 shrink-0" />
         </div>
       </div>
 
-      {/* Statistics Grid */}
+      {/* Statistics 2x2 Grid */}
       <div>
-        <h2 className="text-xl font-black text-[rgb(var(--color-black-text))] mb-3">Statistics</h2>
+        <h2 className="text-xl font-black text-[rgb(var(--color-black-text))] mb-3.5">
+          Statistics
+        </h2>
         <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] p-4 flex items-center gap-3">
+          <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] p-4 flex items-center gap-3.5">
             <StreakFlameIcon active={user.current_streak > 0} className="w-8 h-8 shrink-0" />
             <div>
               <p className="font-black text-xl text-[rgb(var(--color-black-text))]">
@@ -64,8 +90,8 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] p-4 flex items-center gap-3">
-            <Zap className="w-8 h-8 text-[#FFC700] fill-[#FFC700] shrink-0" />
+          <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] p-4 flex items-center gap-3.5">
+            <LightningBoltIcon className="w-8 h-8 shrink-0" />
             <div>
               <p className="font-black text-xl text-[rgb(var(--color-black-text))]">
                 {user.total_xp}
@@ -74,8 +100,8 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] p-4 flex items-center gap-3">
-            <Shield className="w-8 h-8 text-[#94A3B8] fill-[#CBD5E1] shrink-0" />
+          <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] p-4 flex items-center gap-3.5">
+            <LeagueShieldIcon color="#94A3B8" accent="#CBD5E1" className="w-8 h-9 shrink-0" />
             <div>
               <p className="font-black text-xl text-[rgb(var(--color-black-text))]">
                 {user.league_name}
@@ -84,8 +110,8 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] p-4 flex items-center gap-3">
-            <BookCheck className="w-8 h-8 text-[#58CC02] shrink-0" />
+          <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] p-4 flex items-center gap-3.5">
+            <BookCheck className="w-8 h-8 text-[rgb(var(--color-owl))] shrink-0" />
             <div>
               <p className="font-black text-xl text-[rgb(var(--color-black-text))]">
                 {lessons_completed} / {total_lessons}
@@ -119,9 +145,9 @@ export default function ProfilePage() {
                   <div
                     className={`w-full rounded-t-lg transition-all ${
                       day.goal_met
-                        ? "bg-[#58CC02]"
+                        ? "bg-[rgb(var(--color-owl))]"
                         : day.xp_earned > 0
-                          ? "bg-[#FFC700]"
+                          ? "bg-[rgb(var(--color-bee))]"
                           : "bg-[rgb(var(--color-swan))]"
                     }`}
                     style={{ height: `${heightPct}%` }}
@@ -134,46 +160,52 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {/* Achievements */}
+      {/* Achievements matching duolingo.com/profile vertical badge cards */}
       <div>
-        <h2 className="text-xl font-black text-[rgb(var(--color-black-text))] mb-3">
-          Achievements
-        </h2>
+        <div className="flex items-center justify-between mb-3.5">
+          <h2 className="text-xl font-black text-[rgb(var(--color-black-text))]">Achievements</h2>
+          <span className="text-xs font-black uppercase tracking-wider text-[rgb(var(--color-macaw))]">
+            {achievements.filter((a) => a.unlocked).length} Unlocked
+          </span>
+        </div>
         <div className="space-y-3">
           {achievements.map((ach) => {
             const pct = Math.min(100, Math.round((ach.progress_value / ach.target_value) * 100));
             return (
               <div
                 key={ach.code}
-                className="rounded-2xl border-2 border-[rgb(var(--color-swan))] p-4 flex items-center gap-4"
+                className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-4 flex items-center gap-4"
               >
                 <div
-                  className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 ${
-                    ach.unlocked ? "" : "opacity-40 grayscale"
+                  className={`w-20 h-24 rounded-2xl flex flex-col items-center justify-between py-2.5 px-2 text-white shrink-0 ${
+                    ach.unlocked ? "" : "opacity-45 grayscale"
                   }`}
                   style={{ backgroundColor: ach.badge_color }}
                 >
-                  <Award className="w-7 h-7 text-white" />
+                  <Award className="w-9 h-9 mt-2" />
+                  <span className="text-[10px] font-black uppercase tracking-wider bg-black/20 px-2 py-0.5 rounded-md">
+                    {ach.unlocked ? "Level 1" : "Locked"}
+                  </span>
                 </div>
 
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between mb-1">
-                    <h3 className="font-extrabold text-[rgb(var(--color-black-text))]">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <h3 className="font-black text-base text-[rgb(var(--color-black-text))]">
                       {ach.title}
                     </h3>
                     <span className="text-xs font-extrabold text-[rgb(var(--color-wolf))]">
-                      {ach.progress_value} / {ach.target_value}
+                      {ach.progress_value}/{ach.target_value}
                     </span>
                   </div>
-                  <p className="text-xs font-semibold text-[rgb(var(--color-wolf))] mb-2">
-                    {ach.description}
-                  </p>
-                  <div className="h-3 rounded-full bg-[rgb(var(--color-swan))] overflow-hidden">
+                  <div className="h-3.5 rounded-full bg-[rgb(var(--color-swan))] overflow-hidden mb-2">
                     <div
                       className="h-full rounded-full transition-all"
                       style={{ width: `${pct}%`, backgroundColor: ach.badge_color }}
                     />
                   </div>
+                  <p className="text-sm font-semibold text-[rgb(var(--color-wolf))]">
+                    {ach.description}
+                  </p>
                 </div>
               </div>
             );
