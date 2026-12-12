@@ -1,0 +1,31 @@
+flowchart TD
+    Start["Select Available Lesson on Path"] --> Guard{"Hearts > 0 or Practice Mode?"}
+    Guard -- "No (0 Hearts)" --> OutModal["Show Out-of-Hearts Modal"]
+    OutModal -->|"Practice Refill"| StartPractice["Start Practice Session (is_practice_mode=true)"]
+    OutModal -->|"Quit"| Path["Return to Learning Path"]
+
+    Guard -- "Yes" --> InitSession["POST /api/lessons/{id}/start -> Create Session & Load Queue"]
+    StartPractice --> InitSession
+
+    InitSession --> RenderEx["Render Current Exercise (MC / WB / MP / FITB / TA)"]
+    RenderEx --> UserInput["Learner Selects or Types Answer"]
+    UserInput --> CheckBtn["Click CHECK / Press Enter"]
+    CheckBtn --> Validate["POST /api/sessions/{id}/answer (idempotency_key)"]
+
+    Validate --> IsCorrect{"Answer Correct?"}
+    IsCorrect -- "Yes" --> GreenBar["Show Green Feedback Bar + Increment Progress"]
+    GreenBar --> MoreEx{"More Exercises in Queue?"}
+
+    IsCorrect -- "No" --> RedBar["Show Red Feedback Bar + Correct Solution"]
+    RedBar --> PracticeCheck{"Practice Mode?"}
+    PracticeCheck -- "Yes" --> Requeue["Requeue Exercise to End of Lesson"]
+    PracticeCheck -- "No" --> DeductHeart["Decrement Hearts (-1)"]
+    DeductHeart --> HeartsZero{"Hearts == 0?"}
+    HeartsZero -- "Yes" --> FailSession["Session Status = failed -> Out-of-Hearts Modal"]
+    HeartsZero -- "No" --> Requeue
+    Requeue --> MoreEx
+
+    MoreEx -- "Yes" --> RenderEx
+    MoreEx -- "No" --> Complete["POST /api/sessions/{id}/complete"]
+    Complete --> Celebration["Show Lesson Complete Modal (XP, Streak, Daily Goal, Unlocked Node)"]
+    Celebration --> Path

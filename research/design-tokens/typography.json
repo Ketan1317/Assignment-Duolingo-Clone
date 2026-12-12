@@ -1,0 +1,19 @@
+{
+  "meta": {
+    "observedFaces": ["duolingo-sans (VF 100..900)", "Feather (bold)", "DIN Next Rounded (legacy/official)"],
+    "proposedWebFallbacks": {
+      "display": "'Fredoka', 'Feather', 'Nunito', sans-serif",
+      "body": "'Nunito', 'DIN Round', system-ui, -apple-system, sans-serif"
+    }
+  },
+  "scale": {
+    "heroHeading": { "fontSize": "32px", "lineHeight": "44px", "fontWeight": 700, "status": "VERIFIED (480x88 2-line h1 on landing)" },
+    "exercisePrompt": { "fontSize": "28px", "lineHeight": "40px", "fontWeight": 700, "status": "VERIFIED (600x40 h1[data-test='challenge-header'])" },
+    "unitTitle": { "fontSize": "22px", "lineHeight": "28px", "fontWeight": 700, "status": "INFERRED" },
+    "feedbackHeading": { "fontSize": "24px", "lineHeight": "30px", "fontWeight": 700, "status": "INFERRED" },
+    "cardOption": { "fontSize": "17px", "lineHeight": "24px", "fontWeight": 600, "status": "VERIFIED (17px option label)" },
+    "buttonLabel": { "fontSize": "15px", "lineHeight": "18px", "fontWeight": 700, "letterSpacing": "0.05em", "textTransform": "uppercase", "status": "INFERRED" },
+    "navItem": { "fontSize": "15px", "lineHeight": "20px", "fontWeight": 700, "letterSpacing": "0.05em", "textTransform": "uppercase", "status": "INFERRED" },
+    "microLabel": { "fontSize": "13px", "lineHeight": "18px", "fontWeight": 700, "letterSpacing": "0.04em", "textTransform": "uppercase", "status": "INFERRED" }
+  }
+}

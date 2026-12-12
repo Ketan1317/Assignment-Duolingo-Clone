@@ -1,0 +1,44 @@
+{
+  "meta": {
+    "source": "Verified RGB custom properties from duolingo.com <html> inline style + official brand hex codes",
+    "observedDate": "2026-12-12"
+  },
+  "light": {
+    "snow": { "hex": "#FFFFFF", "rgb": "255, 255, 255", "status": "VERIFIED", "usage": "Primary page background" },
+    "polar": { "hex": "#F7F7F7", "rgb": "247, 247, 247", "status": "INFERRED", "usage": "Subtle hover surface / input background" },
+    "swan": { "hex": "#E5E5E5", "rgb": "229, 229, 229", "status": "VERIFIED", "usage": "Card borders, dividers, disabled buttons" },
+    "hare": { "hex": "#AFAFAF", "rgb": "175, 175, 175", "status": "DOCUMENTED", "usage": "Muted text, disabled labels, keyboard badges" },
+    "wolf": { "hex": "#777777", "rgb": "119, 119, 119", "status": "INFERRED", "usage": "Secondary body text" },
+    "eel": { "hex": "#4B4B4B", "rgb": "75, 75, 75", "status": "DOCUMENTED", "usage": "Primary body copy" },
+    "blackText": { "hex": "#3C3C3C", "rgb": "60, 60, 60", "status": "VERIFIED", "usage": "Headings & bold prompts" },
+    "owl": { "hex": "#58CC02", "rgb": "88, 204, 2", "status": "VERIFIED", "usage": "Feather Green primary CTA, progress bar, Unit 1" },
+    "treeFrog": { "hex": "#58A700", "rgb": "88, 167, 0", "status": "VERIFIED", "usage": "Primary 3D button lip shadow & correct feedback text" },
+    "maskGreen": { "hex": "#89E219", "rgb": "137, 226, 25", "status": "DOCUMENTED", "usage": "Progress bar inner shine & bright highlights" },
+    "seaSponge": { "hex": "#D7FFB8", "rgb": "215, 255, 184", "status": "PROPOSED", "usage": "Light-mode correct feedback banner background" },
+    "macaw": { "hex": "#1CB0F6", "rgb": "28, 176, 246", "status": "VERIFIED", "usage": "Secondary CTA, active nav tint, gems, links" },
+    "whale": { "hex": "#1899D6", "rgb": "24, 153, 214", "status": "VERIFIED", "usage": "Secondary 3D button lip shadow & selected text" },
+    "iguana": { "hex": "#DDF4FF", "rgb": "221, 244, 255", "status": "PROPOSED", "usage": "Selected option card & active sidebar background" },
+    "skyBorder": { "hex": "#84D8FF", "rgb": "132, 216, 255", "status": "PROPOSED", "usage": "Selected option card border" },
+    "cardinal": { "hex": "#FF4B4B", "rgb": "255, 75, 75", "status": "VERIFIED", "usage": "Hearts, errors, incorrect feedback" },
+    "fireAnt": { "hex": "#EA2B2B", "rgb": "234, 43, 43", "status": "VERIFIED", "usage": "Error 3D button lip shadow & incorrect heading" },
+    "walkingFish": { "hex": "#FFDFE0", "rgb": "255, 223, 224", "status": "PROPOSED", "usage": "Light-mode incorrect feedback banner background" },
+    "bee": { "hex": "#FFC700", "rgb": "255, 199, 0", "status": "VERIFIED", "usage": "XP, crowns, completed gold nodes, combo progress" },
+    "fox": { "hex": "#FF9600", "rgb": "255, 150, 0", "status": "DOCUMENTED", "usage": "Streak flame & Unit 3 warm accents" },
+    "beetle": { "hex": "#CE82FF", "rgb": "206, 130, 255", "status": "VERIFIED", "usage": "NEW WORD badge, Unit 2 banner, Super accents" },
+    "unitTeal": { "hex": "#00CD9C", "rgb": "0, 205, 156", "status": "PROPOSED", "usage": "Unit 3 banner primary color" }
+  },
+  "dark": {
+    "snow": { "hex": "#131F24", "rgb": "19, 31, 36", "status": "VERIFIED", "usage": "Dark mode primary background" },
+    "polar": { "hex": "#202F36", "rgb": "32, 47, 54", "status": "VERIFIED", "usage": "Dark mode feedback banner & card surface" },
+    "swan": { "hex": "#37464F", "rgb": "55, 70, 79", "status": "VERIFIED", "usage": "Dark mode borders & disabled surfaces" },
+    "hare": { "hex": "#52656D", "rgb": "82, 101, 109", "status": "VERIFIED", "usage": "Dark mode muted borders/icons" },
+    "eel": { "hex": "#F1F7FB", "rgb": "241, 247, 251", "status": "VERIFIED", "usage": "Dark mode primary text" },
+    "wolf": { "hex": "#DCE6EC", "rgb": "220, 230, 236", "status": "VERIFIED", "usage": "Dark mode secondary text" },
+    "owl": { "hex": "#93D333", "rgb": "147, 211, 51", "status": "VERIFIED", "usage": "Dark mode primary green" },
+    "treeFrog": { "hex": "#79B933", "rgb": "121, 185, 51", "status": "VERIFIED", "usage": "Dark mode primary shadow lip" },
+    "macaw": { "hex": "#49C0F8", "rgb": "73, 192, 248", "status": "VERIFIED", "usage": "Dark mode secondary blue" },
+    "cardinal": { "hex": "#EE5555", "rgb": "238, 85, 85", "status": "VERIFIED", "usage": "Dark mode hearts & error" },
+    "fireAnt": { "hex": "#D84848", "rgb": "216, 72, 72", "status": "VERIFIED", "usage": "Dark mode error lip shadow" },
+    "fox": { "hex": "#FFAB33", "rgb": "255, 171, 51", "status": "VERIFIED", "usage": "Dark mode streak orange" }
+  }
+}

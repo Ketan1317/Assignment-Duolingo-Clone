@@ -1,0 +1,33 @@
+{
+  "layout": {
+    "leftSidebarWidth": "256px",
+    "leftSidebarTabletWidth": "80px",
+    "rightSidebarWidth": "368px",
+    "mainContentMaxWidth": "1056px",
+    "pathColumnMaxWidth": "600px",
+    "lessonContainerMaxWidth": "1000px",
+    "exerciseColumnWidth": "600px",
+    "mobileBottomNavHeight": "64px",
+    "breakpoints": {
+      "mobile": "< 768px",
+      "tablet": "768px .. 1053px",
+      "desktop": ">= 1054px"
+    }
+  },
+  "spacingScale": {
+    "1": "4px",
+    "2": "8px",
+    "3": "12px",
+    "4": "16px",
+    "5": "20px",
+    "6": "24px",
+    "8": "32px",
+    "10": "40px"
+  },
+  "radii": {
+    "chip": "12px",
+    "card": "16px",
+    "button": "16px",
+    "pill": "9999px"
+  }
+}

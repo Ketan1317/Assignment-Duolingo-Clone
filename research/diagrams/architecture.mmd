@@ -1,0 +1,12 @@
+flowchart LR
+    User["Learner Browser"] -->|"HTTPS / Next.js App Router"| FE["Frontend (Vercel)<br/>Next.js 15 + TypeScript + Tailwind + Motion"]
+    FE -->|"TanStack Query + Zustand"| API["REST Client (fetch JSON)"]
+    API -->|"HTTPS JSON (CORS)"| BE["Backend (Railway / Render)<br/>FastAPI Modular Monolith"]
+
+    subgraph BackendModules["FastAPI Service Layers"]
+        Routes["API Routes (Controllers)"] --> Services["Domain Services<br/>(Path, Lesson, Validator, Gamification, Leaderboard)"]
+        Services --> Repos["SQLAlchemy 2.0 Repositories"]
+    end
+
+    BE --> Routes
+    Repos -->|"WAL Mode + Foreign Keys"| DB[("SQLite DB<br/>Persistent Volume /data/duolingo.db")]

@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+:root {
+  --color-snow: 255, 255, 255;
+  --color-polar: 247, 247, 247;
+  --color-swan: 229, 229, 229;
+  --color-hare: 175, 175, 175;
+  --color-wolf: 119, 119, 119;
+  --color-eel: 75, 75, 75;
+  --color-black-text: 60, 60, 60;
+
+  --color-owl: 88, 204, 2;
+  --color-tree-frog: 88, 167, 0;
+  --color-mask-green: 137, 226, 25;
+  --color-sea-sponge: 215, 255, 184;
+
+  --color-macaw: 28, 176, 246;
+  --color-whale: 24, 153, 214;
+  --color-iguana: 221, 244, 255;
+  --color-sky-border: 132, 216, 255;
+
+  --color-cardinal: 255, 75, 75;
+  --color-fire-ant: 234, 43, 43;
+  --color-walking-fish: 255, 223, 224;
+
+  --color-bee: 255, 199, 0;
+  --color-fox: 255, 150, 0;
+  --color-beetle: 206, 130, 255;
+  --color-unit-teal: 0, 205, 156;
+}
+
+.dark {
+  --color-snow: 19, 31, 36;
+  --color-polar: 32, 47, 54;
+  --color-swan: 55, 70, 79;
+  --color-hare: 82, 101, 109;
+  --color-wolf: 220, 230, 236;
+  --color-eel: 241, 247, 251;
+  --color-black-text: 241, 247, 251;
+
+  --color-owl: 147, 211, 51;
+  --color-tree-frog: 121, 185, 51;
+  --color-sea-sponge: 28, 49, 39;
+
+  --color-macaw: 73, 192, 248;
+  --color-iguana: 32, 47, 54;
+  --color-sky-border: 73, 192, 248;
+
+  --color-cardinal: 238, 85, 85;
+  --color-fire-ant: 216, 72, 72;
+  --color-walking-fish: 56, 28, 34;
+  --color-fox: 255, 171, 51;
+}
+
+@theme inline {
+  --font-sans: var(--font-nunito), system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-fredoka), var(--font-nunito), sans-serif;
+}
+
+body {
+  background-color: rgb(var(--color-snow));
+  color: rgb(var(--color-black-text));
+  font-family: var(--font-nunito), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.duo-btn-3d {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+  cursor: pointer;
+}
+
+.duo-btn-3d:active:not(:disabled) {
+  transform: translateY(4px);
+}
+
+.duo-card-tactile {
+  background-color: rgb(var(--color-snow));
+  border: 2px solid rgb(var(--color-swan));
+  border-bottom-width: 4px;
+  border-radius: 16px;
+  transition: transform 0.08s ease, background-color 0.12s ease, border-color 0.12s ease;
+}
