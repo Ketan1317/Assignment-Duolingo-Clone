@@ -87,7 +87,7 @@ def _serialize_exercise(exercise: Exercise, hide_hints: bool = False) -> Exercis
         exercise_type=exercise.exercise_type,
         prompt_instruction=exercise.prompt_instruction,
         prompt_text=exercise.prompt_text,
-        prompt_audio_text=exercise.prompt_audio_text,
+        prompt_audio_text=None if hide_hints else exercise.prompt_audio_text,
         hint_text=None if hide_hints else exercise.hint_text,
         options=[
             ExerciseOptionOut(

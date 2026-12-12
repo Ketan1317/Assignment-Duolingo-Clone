@@ -382,6 +382,7 @@ def test_legendary_skill_requires_completion_and_awards_once(client, db_session)
         path = f"/api/attempts/{attempt['session_id']}"
         for exercise in attempt["exercises"]:
             assert exercise["hint_text"] is None
+            assert exercise["prompt_audio_text"] is None
             response = client.post(
                 path + "/answers",
                 json={
