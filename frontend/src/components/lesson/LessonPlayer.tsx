@@ -97,7 +97,7 @@ export function LessonPlayer({
               const remaining = resumed.exercises.filter((ex) => !doneSet.has(ex.id));
               if (remaining.length === 0 && resumed.exercises.length > 0) {
                 // Refresh after the last answer must finish the existing attempt.
-                const completion = await finishAttempt({ attemptId: existingId, timed });
+                const completion = await finishAttempt({ attemptId: existingId });
                 sessionStorage.removeItem(storageKey);
                 sessionStorage.removeItem(queueStorageKey);
                 dispatch({
@@ -134,6 +134,7 @@ export function LessonPlayer({
                     totalUnique: resumed.exercises.length,
                     completedUniqueIds: resumed.completed_exercise_ids,
                     hearts: resumed.hearts,
+                    timeLimitSeconds: resumed.time_limit_seconds,
                   },
                 });
                 return;
@@ -171,6 +172,10 @@ export function LessonPlayer({
           },
         });
       } catch (err) {
+        if (timed && err instanceof ApiError && err.code === "ATTEMPT_NOT_ACTIVE") {
+          dispatch({ type: "EXPIRED" });
+          return;
+        }
         if (err instanceof ApiError && err.code === "OUT_OF_HEARTS") {
           dispatch({ type: "INIT_OUT_OF_HEARTS" });
         } else {
@@ -200,6 +205,13 @@ export function LessonPlayer({
     }, 1000);
     return () => clearInterval(id);
   }, [state.phase, state.timeExpired, timed]);
+
+  useEffect(() => {
+    if (state.timeExpired) {
+      sessionStorage.removeItem(storageKey);
+      sessionStorage.removeItem(queueStorageKey);
+    }
+  }, [state.timeExpired, storageKey, queueStorageKey]);
 
   const currentExercise = state.queue[0] ?? null;
   const progressPct =
@@ -234,6 +246,10 @@ export function LessonPlayer({
       }
       dispatch({ type: "SUBMIT_SUCCESS", response: res, currentExercise });
     } catch (err) {
+      if (timed && err instanceof ApiError && err.code === "ATTEMPT_NOT_ACTIVE") {
+        dispatch({ type: "EXPIRED" });
+        return;
+      }
       dispatch({ type: "SUBMIT_ERROR" });
       pushToast(err instanceof Error ? err.message : "Network error checking answer", "red");
     }
@@ -245,6 +261,7 @@ export function LessonPlayer({
     state.phase,
     state.sessionId,
     submitAnswer,
+    timed,
   ]);
 
   const handleContinue = useCallback(async () => {
@@ -268,13 +285,16 @@ export function LessonPlayer({
       try {
         const result = await completeAttempt.mutateAsync({
           attemptId: state.sessionId,
-          timed,
         });
         sessionStorage.removeItem(storageKey);
         sessionStorage.removeItem(queueStorageKey);
         playCelebrationFanfare(soundEnabled);
         dispatch({ type: "COMPLETE_SUCCESS", completion: result });
       } catch (err) {
+        if (timed && err instanceof ApiError && err.code === "ATTEMPT_NOT_ACTIVE") {
+          dispatch({ type: "EXPIRED" });
+          return;
+        }
         const isOut = err instanceof ApiError && err.code === "OUT_OF_HEARTS";
         dispatch({ type: "COMPLETE_ERROR", isOutOfHearts: isOut });
         pushToast(err instanceof Error ? err.message : "Could not complete lesson", "red");

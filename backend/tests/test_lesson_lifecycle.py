@@ -1,5 +1,5 @@
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from app.core.clock import OffsetClock
 from app.core.dependencies import get_clock
@@ -191,7 +191,8 @@ def test_duplicate_wrong_answer_idempotency_and_out_of_hearts(client, db_session
                 "idempotency_key": f"prac-key-{ex['id']}",
             },
         )
-    pcomp = client.post(f"/api/attempts/{pdata['session_id']}/complete").json()
+    pcomp = client.post(f"/api/attempts/{pdata['session_id']}/complete?timed=true").json()
+    assert pcomp["xp_earned"] == 15
     assert pcomp["hearts"] == 1
     assert pcomp["hearts_restored"] == 1
 
@@ -231,3 +232,49 @@ def test_clock_di_override_drives_lazy_heart_regen(client):
         assert me_later["next_heart_at"] is None
     finally:
         app.dependency_overrides.pop(get_clock, None)
+
+
+def test_timed_practice_deadline(client, db_session):
+    start = datetime(2026, 12, 12, 12)
+
+    def advance(seconds: int) -> None:
+        app.dependency_overrides[get_clock] = lambda: OffsetClock(
+            base_utc=start, delta=timedelta(seconds=seconds)
+        )
+
+    advance(0)
+    before = client.get("/api/me").json()["total_xp"]
+    practice = client.post("/api/practice/attempts?timed=true").json()
+    path = f"/api/attempts/{practice['session_id']}"
+    exercise = practice["exercises"][0]
+    payload = {
+        "exercise_id": exercise["id"],
+        "answer": _solve_payload(db_session, exercise),
+        "idempotency_key": "deadline-check",
+    }
+    advance(59)
+    assert client.get(path).json()["time_limit_seconds"] == 1
+    advance(60)
+    assert client.post(path + "/answers", json=payload).status_code == 409
+    assert client.get(path).status_code == 409
+    assert client.post(path + "/complete").status_code == 409
+    assert client.get("/api/me").json()["total_xp"] == before
+
+
+def test_timed_bonus_and_replay(client, db_session):
+    practice = client.post("/api/practice/attempts?timed=true").json()
+    path = f"/api/attempts/{practice['session_id']}"
+    for exercise in practice["exercises"]:
+        answer = client.post(
+            path + "/answers",
+            json={
+                "exercise_id": exercise["id"],
+                "answer": _solve_payload(db_session, exercise),
+                "idempotency_key": f"timed-answer-{exercise['id']}",
+            },
+        )
+        assert answer.json()["is_correct"]
+    result = client.post(path + "/complete?timed=false").json()
+    assert result["xp_earned"] == 25
+    app.dependency_overrides[get_clock] = lambda: OffsetClock(delta=timedelta(minutes=2))
+    assert client.post(path + "/complete").json()["total_xp"] == result["total_xp"]

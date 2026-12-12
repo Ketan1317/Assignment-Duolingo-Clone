@@ -44,6 +44,7 @@ export const LessonStartResponseSchema = z.object({
 });
 
 export const SessionResumeResponseSchema = z.object({
+  time_limit_seconds: z.number().int().positive().nullable(),
   session_id: AttemptIdSchema,
   lesson_id: z.number().int(),
   lesson_title: z.string(),

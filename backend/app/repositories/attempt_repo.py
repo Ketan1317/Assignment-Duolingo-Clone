@@ -44,6 +44,13 @@ class AttemptRepository:
         self._db.add(attempt)
         self._db.flush()
 
+    def fail_if_active(self, session_id: str) -> None:
+        self._db.execute(
+            update(LessonSession)
+            .where(LessonSession.id == session_id, LessonSession.status == "in_progress")
+            .values(status="failed")
+        )
+
     def mark_completed_if_active(
         self,
         session_id: str,

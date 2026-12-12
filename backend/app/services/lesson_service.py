@@ -3,6 +3,8 @@
 import json
 import random
 import uuid
+from datetime import timedelta
+from math import ceil
 
 from sqlalchemy.orm import Session
 
@@ -170,6 +172,7 @@ class LessonService:
             lesson_id=first_lesson.id,
             status="in_progress",
             is_practice_mode=True,
+            deadline_at=self._clock.now_utc() + timedelta(seconds=TIMED_PRACTICE_SECONDS) if timed else None,
             exercise_ids_json=json.dumps([ex.id for ex in selected]),
         )
         self._attempt_repo.add_session(session)
@@ -186,6 +189,17 @@ class LessonService:
             exercises=[_serialize_exercise(ex) for ex in selected],
         )
 
+    def _remaining_seconds(self, session: LessonSession) -> int | None:
+        if session.deadline_at is None or session.status == "completed":
+            return None
+        seconds = ceil((session.deadline_at - self._clock.now_utc()).total_seconds())
+        if seconds <= 0 or session.status == "failed":
+            if session.status == "in_progress":
+                self._attempt_repo.fail_if_active(session.id)
+                self._db.commit()
+            raise AttemptNotActiveError("Timed practice has expired.")
+        return seconds
+
     def resume_attempt(self, user: User, session_id: str) -> SessionResumeResponse:
         self._hearts.regenerate_if_due(user)
 
@@ -194,6 +208,7 @@ class LessonService:
             raise NotFoundError("Lesson attempt not found.")
 
         lesson = self._course_repo.get_lesson_by_id(session.lesson_id)
+        remaining = self._remaining_seconds(session)
         exercise_ids: list[int] = json.loads(session.exercise_ids_json)
         exercises = self._course_repo.list_exercises_by_ids(exercise_ids)
         ex_map = {ex.id: ex for ex in exercises}
@@ -204,7 +219,10 @@ class LessonService:
         return SessionResumeResponse(
             session_id=session.id,
             lesson_id=session.lesson_id,
-            lesson_title="Hearts Practice Review"
+            time_limit_seconds=remaining,
+            lesson_title="Timed XP Blitz (60s)"
+            if remaining is not None
+            else "Hearts Practice Review"
             if session.is_practice_mode
             else (lesson.title if lesson else "Lesson"),
             status=session.status,
@@ -224,6 +242,7 @@ class LessonService:
         if not session:
             raise NotFoundError("Lesson attempt not found.")
 
+        self._remaining_seconds(session)
         existing = self._attempt_repo.get_answer_by_idempotency(session.id, req.idempotency_key)
         if existing:
             return AnswerResponse(
@@ -282,11 +301,12 @@ class LessonService:
             session_status=session.status,
         )
 
-    def complete_lesson(self, user: User, session_id: str, timed: bool = False) -> CompleteLessonResponse:
+    def complete_lesson(self, user: User, session_id: str) -> CompleteLessonResponse:
         session = self._attempt_repo.get_session_for_user(session_id, user.id, with_attempts=True)
         if not session:
             raise NotFoundError("Lesson attempt not found.")
 
+        self._remaining_seconds(session)
         total_answers = session.correct_count + session.incorrect_count
         accuracy = round((session.correct_count / total_answers) * 100) if total_answers > 0 else 100
         today = self._clock.today_for_tz(user.timezone)
@@ -329,7 +349,7 @@ class LessonService:
         base_xp, perfect_bonus = xp_for_attempt(
             lesson_xp_reward=lesson.xp_reward,
             is_practice_mode=session.is_practice_mode,
-            timed=timed,
+            timed=session.deadline_at is not None,
             incorrect_count=session.incorrect_count,
         )
 

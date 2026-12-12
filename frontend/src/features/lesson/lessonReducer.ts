@@ -62,6 +62,7 @@ export type LessonAction =
   | { type: "COMPLETE_START" }
   | { type: "COMPLETE_SUCCESS"; completion: CompleteLessonResponse; lessonTitle?: string }
   | { type: "COMPLETE_ERROR"; isOutOfHearts?: boolean }
+  | { type: "EXPIRED" }
   | { type: "TICK_TIMER" }
   | { type: "SET_QUIT_CONFIRM"; open: boolean }
   | { type: "SET_REVIEW_OPEN"; open: boolean }
@@ -227,6 +228,9 @@ export function lessonReducer(state: LessonState, action: LessonAction): LessonS
         ...state,
         phase: action.isOutOfHearts ? "out_of_hearts" : "feedback",
       };
+
+    case "EXPIRED":
+      return { ...state, phase: "answering", secondsLeft: 0, timeExpired: true };
 
     case "TICK_TIMER": {
       if (state.secondsLeft === null || state.secondsLeft <= 0) return state;

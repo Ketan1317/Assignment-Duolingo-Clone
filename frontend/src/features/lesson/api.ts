@@ -56,9 +56,9 @@ export const lessonApi = {
       outputSchema: AnswerResponseSchema,
     }),
 
-  completeAttempt: async (attemptId: string, timed = false): Promise<CompleteLessonResponse> =>
+  completeAttempt: async (attemptId: string): Promise<CompleteLessonResponse> =>
     apiRequest({
-      path: `/api/attempts/${validateInput(AttemptIdSchema, attemptId)}/complete?timed=${validateInput(TimedSchema, timed)}`,
+      path: `/api/attempts/${validateInput(AttemptIdSchema, attemptId)}/complete`,
       method: "POST",
       body: {},
       outputSchema: CompleteLessonResponseSchema,

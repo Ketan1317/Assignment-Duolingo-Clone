@@ -131,6 +131,7 @@ class LessonStartResponse(BaseModel):
 
 
 class SessionResumeResponse(BaseModel):
+    time_limit_seconds: int | None = None
     session_id: str
     lesson_id: int
     lesson_title: str

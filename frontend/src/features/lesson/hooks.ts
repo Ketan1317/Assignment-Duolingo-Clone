@@ -24,8 +24,7 @@ export function useLessonMutations() {
   });
 
   const completeAttempt = useMutation({
-    mutationFn: ({ attemptId, timed }: { attemptId: string; timed: boolean }) =>
-      lessonApi.completeAttempt(attemptId, timed),
+    mutationFn: ({ attemptId }: { attemptId: string }) => lessonApi.completeAttempt(attemptId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["me"] });
       void queryClient.invalidateQueries({ queryKey: ["path"] });

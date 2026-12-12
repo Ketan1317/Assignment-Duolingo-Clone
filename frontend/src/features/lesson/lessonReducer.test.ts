@@ -83,3 +83,14 @@ it("shows the saved result and title when recovering after the final answer", ()
   });
   expect(state).toMatchObject({ phase: "finished", lessonTitle: "Animals", completion });
 });
+
+it("shows server expiry even while resuming a session", () => {
+  const loading = lessonReducer(createInitialLessonState(true), {
+    type: "INIT_START",
+    timed: true,
+  });
+  const expired = lessonReducer(loading, { type: "EXPIRED" });
+  expect(expired.timeExpired).toBe(true);
+  expect(expired.secondsLeft).toBe(0);
+  expect(expired.phase).not.toBe("loading");
+});
