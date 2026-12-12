@@ -105,6 +105,14 @@ export function MultipleChoiceExercise({
   return (
     <div className="space-y-6">
       <div>
+        {exercise.order_index === 1 && (
+          <div className="inline-flex items-center gap-1.5 mb-2">
+            <span className="w-6 h-6 rounded-full bg-[#CE82FF] text-white flex items-center justify-center">
+              <Sparkles className="w-3.5 h-3.5" />
+            </span>
+            <span className="text-xs font-black uppercase tracking-wider text-[#CE82FF]">New Word</span>
+          </div>
+        )}
         <h1 className="text-2xl sm:text-[28px] font-black text-[rgb(var(--color-black-text))] leading-tight mb-4">
           {exercise.prompt_instruction}
         </h1>
