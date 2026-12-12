@@ -20,6 +20,8 @@ export interface ExerciseRendererProps {
   onSubmitShortcut: () => void;
   disabled: boolean;
   soundEnabled: boolean;
+  feedbackStatus?: "correct" | "incorrect" | null;
+  isPreviousMistake?: boolean;
 }
 
 export function ExerciseRegistry({
@@ -29,6 +31,8 @@ export function ExerciseRegistry({
   onSubmitShortcut,
   disabled,
   soundEnabled,
+  feedbackStatus = null,
+  isPreviousMistake = false,
 }: ExerciseRendererProps) {
   switch (exercise.exercise_type) {
     case "multiple_choice":
@@ -39,6 +43,8 @@ export function ExerciseRegistry({
           onChange={onChange}
           disabled={disabled}
           soundEnabled={soundEnabled}
+          feedbackStatus={feedbackStatus}
+          isPreviousMistake={isPreviousMistake}
         />
       );
     case "word_bank":
@@ -70,6 +76,7 @@ export function ExerciseRegistry({
           onChange={onChange}
           disabled={disabled}
           soundEnabled={soundEnabled}
+          feedbackStatus={feedbackStatus}
         />
       );
     case "type_answer":

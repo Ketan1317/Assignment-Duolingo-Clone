@@ -83,7 +83,7 @@ export function LessonNode({
           className="mb-1.5 z-10 flex flex-col items-center"
         >
           <div
-            className="px-4 py-2 rounded-xl bg-[rgb(var(--color-snow))] dark:bg-[rgb(var(--color-polar))] border-2 border-[rgb(var(--color-swan))] shadow-sm font-black text-[15px] uppercase tracking-wider"
+            className="px-3.5 py-1.5 rounded-xl bg-[rgb(var(--color-snow))] dark:bg-[rgb(var(--color-polar))] border-2 border-[rgb(var(--color-swan))] shadow-sm font-black text-[13px] uppercase tracking-wider"
             style={{ color: themeColor }}
           >
             START
