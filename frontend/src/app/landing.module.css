@@ -1,0 +1,343 @@
+.landing {
+  color-scheme: light;
+  --color-snow: 255, 255, 255;
+  --color-polar: 247, 247, 247;
+  --color-swan: 229, 229, 229;
+  --color-wolf: 102, 115, 103;
+  --color-eel: 67, 82, 70;
+  --color-black-text: 33, 54, 43;
+  --color-owl: 69, 156, 47;
+  --color-tree-frog: 38, 111, 35;
+  --color-mask-green: 137, 226, 25;
+  --color-sea-sponge: 215, 255, 184;
+  --color-macaw: 28, 176, 246;
+  --color-whale: 24, 153, 214;
+  --color-iguana: 221, 244, 255;
+  --color-cardinal: 255, 75, 75;
+  --color-fire-ant: 234, 43, 43;
+  --color-walking-fish: 255, 223, 224;
+  --color-bee: 255, 199, 0;
+  --color-fox: 255, 150, 0;
+  --landing-width: 72rem;
+  --landing-gutter: clamp(1rem, 4vw, 3rem);
+  background: rgb(var(--color-snow));
+  color: rgb(var(--color-black-text));
+  overflow-x: clip;
+}
+
+.landing :is(section, footer, #about-demo) {
+  scroll-margin-top: 5rem;
+}
+
+.landing :is(h1, h2) {
+  font-family: var(--font-display), sans-serif;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+}
+
+.landing p {
+  line-height: 1.6;
+}
+
+.hero,
+.feature {
+  width: min(var(--landing-width), 100% - 2 * var(--landing-gutter));
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: clamp(1.5rem, 5vw, 5rem);
+}
+
+.hero {
+  min-height: min(52rem, calc(100svh - 9.25rem));
+  padding-block: 3rem;
+}
+
+.heroCopy {
+  text-align: center;
+}
+
+.hero h1 {
+  font-size: clamp(2.5rem, 4.5vw, 4.25rem);
+  font-weight: 900;
+  text-wrap: balance;
+}
+
+.heroCopy > p,
+.featureCopy > p,
+.centered > p {
+  margin-top: 1rem;
+  font-size: clamp(1rem, 1.8vw, 1.2rem);
+  color: rgb(var(--color-eel));
+}
+
+.actions {
+  display: grid;
+  gap: 0.8rem;
+  width: min(100%, 20rem);
+  margin: 1.8rem auto 0;
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  gap: 0.65rem;
+  padding: 0.65rem 1.25rem;
+  border: 2px solid transparent;
+  border-bottom-width: 4px;
+  border-radius: 0.9rem;
+  font-size: 0.875rem;
+  font-weight: 900;
+  text-align: center;
+  transition:
+    filter 160ms,
+    transform 160ms;
+}
+
+.primary {
+  background: rgb(var(--color-tree-frog));
+  border-bottom-color: rgb(var(--color-black-text));
+  color: white;
+}
+
+.secondary {
+  background: rgb(var(--color-snow));
+  border-color: rgb(var(--color-swan));
+  color: rgb(var(--color-tree-frog));
+}
+
+.primary:hover,
+.secondary:hover {
+  filter: brightness(0.94);
+}
+
+.primary:active,
+.secondary:active {
+  transform: translateY(2px);
+}
+
+.features {
+  padding-block: clamp(2rem, 5vw, 5rem);
+}
+
+.feature {
+  min-height: 29rem;
+  padding-block: clamp(2rem, 5vw, 4rem);
+}
+
+.feature[data-reverse="true"] .featureArt {
+  order: -1;
+}
+
+.feature h2,
+.centered h2,
+.final h2 {
+  font-size: clamp(2.15rem, 4.4vw, 4rem);
+  font-weight: 900;
+  text-wrap: balance;
+}
+
+.feature h2,
+.final h2 {
+  color: rgb(var(--color-tree-frog));
+}
+
+.anywhere {
+  padding: clamp(3rem, 8vw, 7rem) var(--landing-gutter) 3rem;
+  background: rgb(var(--color-iguana));
+}
+
+.centered,
+.final {
+  text-align: center;
+}
+
+.centered a,
+.featureCopy a {
+  margin-top: 1.5rem;
+}
+
+.centered .note {
+  font-size: 0.875rem;
+}
+
+.super {
+  background: #24233f;
+  color: white;
+}
+
+.super .feature {
+  min-height: clamp(32rem, 66svh, 45rem);
+}
+
+.super h2,
+.super .featureCopy > p {
+  color: inherit;
+}
+
+.label {
+  display: inline-block;
+  margin-bottom: 0.8rem;
+  font-size: 0.8rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.superArt,
+.testArt {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 16rem;
+}
+
+.superArt svg {
+  width: clamp(10rem, 21vw, 19rem);
+  height: auto;
+  padding: 18%;
+  border-radius: 38% 62% 54% 46%;
+  background: linear-gradient(145deg, #9df8bc, #91a3ff 60%, #e7a3ff);
+  color: #24233f;
+  transform: rotate(-12deg);
+}
+
+.certificate {
+  display: grid;
+  place-items: center;
+  gap: 0.8rem;
+  width: min(80%, 16rem);
+  padding: 2rem 1rem;
+  border: 3px solid rgb(var(--color-tree-frog));
+  border-bottom-width: 9px;
+  border-radius: 1.5rem;
+  background: rgb(var(--color-sea-sponge));
+  color: rgb(var(--color-tree-frog));
+  transform: rotate(9deg);
+}
+
+.certificate svg {
+  width: 5rem;
+  height: 5rem;
+}
+
+.certificate span {
+  width: 60%;
+  height: 0.45rem;
+  border-radius: 1rem;
+  background: currentColor;
+  opacity: 0.4;
+}
+
+.certificate span:last-child {
+  width: 38%;
+}
+
+.testSparkle {
+  position: absolute;
+  left: 8%;
+  top: 8%;
+  width: 3rem;
+  height: 3rem;
+  color: rgb(var(--color-fox));
+}
+
+.final {
+  padding: clamp(3rem, 8vw, 6rem) var(--landing-gutter) 0;
+  background:
+    radial-gradient(ellipse 55% 22% at center 78%, rgb(var(--color-snow)) 98%, transparent 100%),
+    linear-gradient(rgb(var(--color-snow)) 74%, rgb(var(--color-tree-frog)) 74%);
+}
+
+.final h2 {
+  max-width: 46rem;
+  margin: 0 auto 1.5rem;
+}
+
+.footer {
+  padding: 3.5rem var(--landing-gutter);
+  background: rgb(var(--color-tree-frog));
+  color: white;
+}
+
+.footerGrid,
+.footerEnd {
+  max-width: var(--landing-width);
+  margin-inline: auto;
+}
+
+.footerGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2rem 1rem;
+}
+
+.footer h2 {
+  margin-bottom: 1rem;
+  font-size: 1.2rem;
+  font-weight: 900;
+}
+
+.footer ul {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.footer a:hover {
+  text-decoration: underline;
+}
+
+.footerEnd {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgb(255 255 255 / 45%);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 767px) {
+  .hero,
+  .feature {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.4rem;
+    min-height: auto;
+  }
+
+  .hero {
+    padding-block: 1rem 2.5rem;
+  }
+
+  .heroCopy,
+  .featureCopy {
+    text-align: center;
+    max-width: 32rem;
+    margin-inline: auto;
+  }
+
+  .feature[data-reverse="true"] .featureArt {
+    order: 0;
+  }
+
+  .super .feature {
+    min-height: auto;
+    padding-block: 3.5rem;
+  }
+
+  .footerGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primary,
+  .secondary {
+    transition: none;
+  }
+}

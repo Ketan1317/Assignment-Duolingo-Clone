@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Languages } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Languages } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -8,7 +8,7 @@ type Course = {
   code: string;
   name: string;
   available: boolean;
-  color: string;
+  flag: string;
 };
 
 const COURSES: Course[] = [
@@ -16,49 +16,49 @@ const COURSES: Course[] = [
     code: "ES",
     name: "Spanish",
     available: true,
-    color: "bg-[rgb(var(--color-sea-sponge))] text-[rgb(var(--color-tree-frog))]",
+    flag: "linear-gradient(#c82f40 25%, #ffcb4f 25% 75%, #c82f40 75%)",
   },
   {
     code: "FR",
     name: "French",
     available: false,
-    color: "bg-[rgb(var(--color-iguana))] text-[rgb(var(--color-whale))]",
+    flag: "linear-gradient(90deg, #2357a9 33%, white 33% 67%, #dc3e4e 67%)",
   },
   {
     code: "DE",
     name: "German",
     available: false,
-    color: "bg-[rgb(var(--color-walking-fish))] text-[rgb(var(--color-cardinal))]",
+    flag: "linear-gradient(#222 33%, #db3344 33% 67%, #ffca43 67%)",
   },
   {
     code: "IT",
     name: "Italian",
     available: false,
-    color: "bg-[rgb(var(--color-bee))] text-[rgb(var(--color-black-text))]",
+    flag: "linear-gradient(90deg, #329665 33%, white 33% 67%, #d63f4a 67%)",
   },
   {
-    code: "PT",
-    name: "Portuguese",
+    code: "NL",
+    name: "Dutch",
     available: false,
-    color: "bg-[rgb(var(--color-sea-sponge))] text-[rgb(var(--color-tree-frog))]",
+    flag: "linear-gradient(#bd2b42 33%, white 33% 67%, #2453a3 67%)",
   },
   {
     code: "JA",
     name: "Japanese",
     available: false,
-    color: "bg-[rgb(var(--color-iguana))] text-[rgb(var(--color-whale))]",
+    flag: "radial-gradient(circle, #b51d3f 0 28%, white 30%)",
   },
   {
-    code: "KO",
-    name: "Korean",
+    code: "PL",
+    name: "Polish",
     available: false,
-    color: "bg-[rgb(var(--color-walking-fish))] text-[rgb(var(--color-cardinal))]",
+    flag: "linear-gradient(white 50%, #d82d54 50%)",
   },
   {
-    code: "AR",
-    name: "Arabic",
+    code: "UA",
+    name: "Ukrainian",
     available: false,
-    color: "bg-[rgb(var(--color-bee))] text-[rgb(var(--color-black-text))]",
+    flag: "linear-gradient(#2872cb 50%, #ffcf42 50%)",
   },
 ];
 
@@ -70,7 +70,7 @@ export function LandingHeader({ primaryButtonClass }: { primaryButtonClass: stri
     if (!heroActions) return;
 
     const observer = new IntersectionObserver(
-      ([entry]) => setShowStartButton(!entry.isIntersecting),
+      ([entry]) => setShowStartButton(entry.boundingClientRect.bottom <= 76),
       { rootMargin: "-76px 0px 0px 0px" },
     );
 
@@ -82,7 +82,7 @@ export function LandingHeader({ primaryButtonClass }: { primaryButtonClass: stri
     <header className="sticky top-0 z-30 border-b border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))/0.95] backdrop-blur">
       <div className="mx-auto flex h-[76px] max-w-6xl items-center justify-between gap-3 px-5 sm:gap-4 sm:px-8">
         <Link href="/" aria-label="Learn Spanish home" className="flex items-center gap-2.5">
-          <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-[rgb(var(--color-owl))] text-white shadow-[0_4px_0_rgb(var(--color-tree-frog))]">
+          <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-[rgb(var(--color-tree-frog))] text-white">
             <Languages aria-hidden="true" className="size-6" strokeWidth={2.8} />
           </span>
           <span className="font-display text-xl leading-none font-bold tracking-tight text-[rgb(var(--color-tree-frog))] sm:text-[25px]">
@@ -91,14 +91,18 @@ export function LandingHeader({ primaryButtonClass }: { primaryButtonClass: stri
         </Link>
 
         <div className="relative h-11 min-w-[116px] sm:min-w-[220px]">
-          <span
-            aria-hidden={showStartButton}
-            className="absolute inset-0 flex items-center justify-end text-right text-[10px] font-black uppercase tracking-wider text-[rgb(var(--color-wolf))] transition-opacity duration-200 sm:text-xs"
-            style={{ opacity: showStartButton ? 0 : 1 }}
-          >
-            <span className="hidden sm:inline">Site language · </span>
-            English
-          </span>
+          {!showStartButton && (
+            <details className="absolute right-0 top-0">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-end gap-1.5 rounded-md px-2 text-sm font-extrabold text-[rgb(var(--color-eel))]">
+                <span className="sr-only sm:not-sr-only">Site language</span>
+                English
+                <ChevronDown aria-hidden="true" className="size-4" />
+              </summary>
+              <p className="absolute right-0 top-full mt-2 w-52 rounded-xl border-2 border-[rgb(var(--color-swan))] bg-white p-4 text-sm text-[rgb(var(--color-eel))] shadow-md">
+                English is the site language for this demo.
+              </p>
+            </details>
+          )}
           <Link
             href="/learn"
             aria-hidden={!showStartButton}
@@ -156,7 +160,7 @@ export function CourseCarousel() {
 
   return (
     <section
-      aria-label="Available language courses"
+      aria-label="Language courses"
       className="border-y-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))]"
     >
       <div className="mx-auto flex max-w-6xl items-center gap-2 px-3 py-4 sm:gap-3 sm:px-8">
@@ -172,17 +176,18 @@ export function CourseCarousel() {
 
         <div
           ref={trackRef}
-          className="flex min-w-0 flex-1 gap-3 overflow-x-auto scroll-smooth py-1 sm:gap-4"
+          tabIndex={0}
+          aria-label="Browse courses"
+          className="flex min-w-0 flex-1 gap-3 overflow-x-auto py-1 [scrollbar-width:none] sm:gap-4"
         >
           {COURSES.map((course) => {
             const content = (
               <>
                 <span
                   aria-hidden="true"
-                  className={`grid size-9 shrink-0 place-items-center rounded-xl text-xs font-black ${course.color}`}
-                >
-                  {course.code}
-                </span>
+                  className="h-6 w-9 shrink-0 rounded border border-[rgb(var(--color-swan))]"
+                  style={{ background: course.flag }}
+                />
                 <span className="min-w-0">
                   <span className="block whitespace-nowrap text-sm font-black text-[rgb(var(--color-black-text))]">
                     {course.name}
@@ -203,7 +208,7 @@ export function CourseCarousel() {
             return (
               <div
                 key={course.code}
-                className={`flex h-[58px] min-w-[144px] shrink-0 items-center gap-3 rounded-2xl border-2 px-3 ${
+                className={`flex h-[58px] min-w-[159px] shrink-0 items-center gap-3 rounded-2xl border-2 px-3 ${
                   course.available
                     ? "border-[rgb(var(--color-owl))] bg-[rgb(var(--color-snow))]"
                     : "border-[rgb(var(--color-swan))] bg-[rgb(var(--color-polar))]"
