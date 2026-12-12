@@ -205,7 +205,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </main>
 
             {/* Right Rail (Desktop >= 1054px) */}
-            <RightRail user={me} leaderboard={leaderboard} />
+            {pathname !== "/sounds" && <RightRail user={me} leaderboard={leaderboard} />}
           </div>
         </div>
       </div>
