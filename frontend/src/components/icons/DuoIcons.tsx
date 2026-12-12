@@ -501,3 +501,61 @@ export function NavIcon({
     </svg>
   );
 }
+
+export function TimedBlitzBadgeIcon({ className = "w-8 h-8" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 36 36" className={className} fill="none" aria-hidden="true">
+      <circle cx="18" cy="18" r="15" fill="#58CC02" />
+      <circle cx="18" cy="18" r="11" fill="#89E219" />
+      <path d="M19.5 8L11.5 19H17.5L16 28L24.5 17H18.5L19.5 8Z" fill="#FFFFFF" />
+    </svg>
+  );
+}
+
+export function StreakFreezeIcon({ className = "w-14 h-14" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 56 56" className={className} fill="none" aria-hidden="true">
+      <path d="M28 6L46 20L40 48H16L10 20L28 6Z" fill="#38BDF8" />
+      <path d="M28 6L46 20L28 28L10 20L28 6Z" fill="#BAE6FD" />
+      <path d="M28 28V48H40L46 20L28 28Z" fill="#0284C7" />
+      <circle cx="28" cy="28" r="4" fill="#FFFFFF" />
+    </svg>
+  );
+}
+
+export function ChallengeCoinIcon({ className = "w-16 h-16" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+      <circle cx="40" cy="24" r="15" fill="#58CC02" />
+      <circle cx="30" cy="34" r="22" fill="#FFAA00" />
+      <circle cx="30" cy="34" r="18" fill="#FFC700" />
+      <path d="M32 21L21 35H29L27 47L39 32H31L32 21Z" fill="#FFE885" />
+    </svg>
+  );
+}
+
+export function ProfileAvatarSilhouette({ className = "w-32 h-32" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 120 120" className={className} fill="none" aria-hidden="true">
+      <circle
+        cx="60"
+        cy="40"
+        r="20"
+        fill="#1CB0F6"
+        fillOpacity="0.24"
+        stroke="#49C0F8"
+        strokeWidth="3"
+        strokeDasharray="7 5"
+      />
+      <path
+        d="M28 106C28 84 42 70 60 70C78 70 92 84 92 106"
+        fill="#1CB0F6"
+        fillOpacity="0.24"
+        stroke="#49C0F8"
+        strokeWidth="3"
+        strokeDasharray="7 5"
+      />
+      <path d="M60 33V47M53 40H67" stroke="#49C0F8" strokeWidth="3.5" strokeLinecap="round" />
+    </svg>
+  );
+}
