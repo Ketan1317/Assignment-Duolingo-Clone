@@ -1,34 +1,53 @@
-# Python / Backend
-backend/.venv/
-backend/__pycache__/
-backend/**/__pycache__/
-backend/*.db
-backend/*.db-shm
-backend/*.db-wal
-backend/.pytest_cache/
-backend/.env
 
-# Node / Frontend
-frontend/node_modules/
-frontend/.next*/
-frontend/out/
-frontend/.env*.local
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Local configuration and generated reports
+# ==========================================
+# ENVIRONMENT VARIABLES & SECRETS
+# ==========================================
 .env
 .env.*
 !.env.example
+!**/.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials/
+
+# ==========================================
+# PYTHON / BACKEND
+# ==========================================
 .venv/
+venv/
+env/
+ENV/
 __pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.egg
+*.egg-info/
+.eggs/
+wheels/
+pip-wheel-metadata/
+.python-version
+.pytest_cache/
+.pytest_cache*/
+.pytest_*_tmp/
+.mypy_cache/
+.ruff_cache/
+.pytype/
+.hypothesis/
+.tox/
+.nox/
 .coverage
-coverage/
+.coverage.*
 htmlcov/
-build/
-dist/
+coverage.xml
+pytestdebug.log
+
+# ==========================================
+# DATABASES & LOCAL DATA
+# ==========================================
 *.db
 *.db-shm
 *.db-wal
@@ -42,15 +61,86 @@ dist/
 *.sqlite3-shm
 *.sqlite3-journal
 
-# Tool caches and local output
-*.py[cod]
-.pytest_cache*/
-.pytest_*_tmp/
-.mypy_cache*/
-.ruff_cache/
+# ==========================================
+# NODE.JS / NEXT.JS / FRONTEND
+# ==========================================
+node_modules/
+frontend/node_modules/
+.next/
+.next*/
+out/
+dist/
+build/
+.turbo/
+.vercel/
+.parcel-cache/
+.npm/
+.pnpm-store/
 *.tsbuildinfo
-*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# ==========================================
+# TESTING / AUTOMATION
+# ==========================================
 test-results/
 playwright-report/
+playwright/.cache/
+blob-report/
+.nyc_output/
+vitest-report/
 
+# ==========================================
+# DOCKER / DEPLOYMENT
+# ==========================================
+.docker/
+docker-data/
+*.tar
+*.tar.gz
+*.log.*
+
+# ==========================================
+# LOGS & TEMPORARY FILES
+# ==========================================
+*.log
+logs/
+tmp/
+temp/
+.temp/
+.cache/
+*.tmp
+*.bak
+*.swp
+*.swo
+*~
+
+# ==========================================
+# IDE / EDITORS
+# ==========================================
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/tasks.json
+*.sublime-workspace
+
+# ==========================================
+# OPERATING SYSTEM
+# ==========================================
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+._*
+
+# ==========================================
+# GENERATED REPORTS / LOCAL ARTIFACTS
+# ==========================================
 /reports.md
+performance-audit.db
