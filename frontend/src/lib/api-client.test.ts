@@ -84,7 +84,7 @@ it("carries a validated lesson from start through feedback to earned XP", async 
     currentExercise: started.exercises[0],
   });
   expect(state).toMatchObject({ phase: "feedback", hearts: 4, feedback: { is_correct: true } });
-  state = lessonReducer(state, { type: "CONTINUE_NEXT" });
+  state = lessonReducer(state, { type: "COMPLETE_START" });
   expect(state.phase).toBe("completing");
 
   const completion = await lessonApi.completeAttempt(sessionId);
