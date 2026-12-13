@@ -62,7 +62,7 @@ def _metadata_duration(audio_bytes: bytes) -> float | None:
             metadata = extractMetadata(parser, quality=1.0)
             duration = metadata.get("duration", default=0) if metadata is not None else None
         seconds = duration.total_seconds() if isinstance(duration, timedelta) else duration
-        if isinstance(seconds, (int, float)) and math.isfinite(seconds) and seconds > 0:
+        if isinstance(seconds, int | float) and math.isfinite(seconds) and seconds > 0:
             return float(seconds)
     except (ArithmeticError, EOFError, FieldError, LookupError, OSError, StreamError, TypeError, ValueError):
         return None

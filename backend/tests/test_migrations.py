@@ -3,12 +3,12 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from alembic.config import Config
 from sqlalchemy import create_engine, func, inspect, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from alembic import command
+from alembic.config import Config
 from app.models.course import Exercise, Lesson, Skill, Unit
 from app.models.gamification import LearnerSpeechDailyUsage, SpeechDailyUsage
 from app.models.user import User, UserLessonProgress
