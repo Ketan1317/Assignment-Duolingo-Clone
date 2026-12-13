@@ -1,6 +1,6 @@
 import json
 import logging
-from datetime import timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from pydantic import TypeAdapter
@@ -1116,30 +1116,11 @@ def _ensure_chapters(db: Session, course_id: int) -> None:
                 )
 
 
-def seed_database(db: Session) -> bool:
-    """Idempotently seed Spanish curriculum, default learner, rivals, and achievements."""
-    existing_course = db.scalar(select(Course).where(Course.code == "es-en"))
-    if existing_course is not None:
-        _ensure_chapters(db, existing_course.id)
-        db.commit()
-        _ensure_speaking_exercises(db)
-        _ensure_listening_exercises(db)
-        return False
-
-    course = Course(
-        code="es-en",
-        title="Spanish",
-        source_language="English",
-        target_language="Spanish",
-        flag_code="es",
-    )
-    db.add(course)
-    db.flush()
-
+def _seed_course_content(db: Session, course_id: int) -> list[Lesson]:
     all_lessons: list[Lesson] = []
     for unit_spec in CURRICULUM_SPEC:
         unit = Unit(
-            course_id=course.id,
+            course_id=course_id,
             order_index=unit_spec["order"],
             title=unit_spec["title"],
             subtitle=unit_spec["subtitle"],
@@ -1176,6 +1157,97 @@ def seed_database(db: Session) -> bool:
                 _add_exercises(db, lesson.id, lesson_spec["exercises"])
 
     db.flush()
+    return all_lessons
+
+
+def _seed_leaderboard_rivals(db: Session, course_id: int, today: date) -> None:
+    # Seed leaderboard rivals + weekly daily_activity entries so weekly aggregation matches
+    for uname, dname, color, wxp, txp, streak in LEADERBOARD_RIVALS:
+        rival = User(
+            username=uname,
+            display_name=dname,
+            avatar_color=color,
+            is_default_learner=False,
+            active_course_id=course_id,
+            total_xp=txp,
+            weekly_xp=wxp,
+            daily_xp_goal=30,
+            current_streak=streak,
+            longest_streak=streak + 2,
+            last_activity_date=today,
+            hearts=5,
+            gems=120,
+            league_name="Silver League",
+        )
+        db.add(rival)
+        db.flush()
+        db.add(
+            DailyActivity(
+                user_id=rival.id,
+                activity_date=today,
+                xp_earned=wxp,
+                lessons_completed=1,
+                best_accuracy=90,
+                goal_met=wxp >= 30,
+            )
+        )
+
+
+def _seed_achievements(db: Session, user_id: int, now: datetime, chapter_one_lesson_count: int) -> None:
+    # Seed achievements + Alex's initial progress
+    for code, title, desc, cat, target, color in ACHIEVEMENTS_SPEC:
+        ach = Achievement(
+            code=code,
+            title=title,
+            description=desc,
+            category=cat,
+            target_value=target,
+            badge_color=color,
+        )
+        db.add(ach)
+        db.flush()
+
+        prog_val = 0
+        unlocked_at = None
+        if code == "xp_100":
+            prog_val, unlocked_at = 100, now - timedelta(days=3)
+        elif code == "streak_7":
+            prog_val, unlocked_at = 7, now - timedelta(days=10)
+        elif code == "unit_1_master":
+            prog_val = chapter_one_lesson_count
+            unlocked_at = now - timedelta(days=1)
+
+        db.add(
+            UserAchievement(
+                user_id=user_id,
+                achievement_id=ach.id,
+                progress_value=prog_val,
+                unlocked_at=unlocked_at,
+            )
+        )
+
+
+def seed_database(db: Session) -> bool:
+    """Idempotently seed Spanish curriculum, default learner, rivals, and achievements."""
+    existing_course = db.scalar(select(Course).where(Course.code == "es-en"))
+    if existing_course is not None:
+        _ensure_chapters(db, existing_course.id)
+        db.commit()
+        _ensure_speaking_exercises(db)
+        _ensure_listening_exercises(db)
+        return False
+
+    course = Course(
+        code="es-en",
+        title="Spanish",
+        source_language="English",
+        target_language="Spanish",
+        flag_code="es",
+    )
+    db.add(course)
+    db.flush()
+
+    all_lessons = _seed_course_content(db, course.id)
 
     clock = SystemClock()
     now = clock.now_utc()
@@ -1260,68 +1332,9 @@ def seed_database(db: Session) -> bool:
         )
     )
 
-    # Seed leaderboard rivals + weekly daily_activity entries so weekly aggregation matches
-    for uname, dname, color, wxp, txp, streak in LEADERBOARD_RIVALS:
-        rival = User(
-            username=uname,
-            display_name=dname,
-            avatar_color=color,
-            is_default_learner=False,
-            active_course_id=course.id,
-            total_xp=txp,
-            weekly_xp=wxp,
-            daily_xp_goal=30,
-            current_streak=streak,
-            longest_streak=streak + 2,
-            last_activity_date=today,
-            hearts=5,
-            gems=120,
-            league_name="Silver League",
-        )
-        db.add(rival)
-        db.flush()
-        db.add(
-            DailyActivity(
-                user_id=rival.id,
-                activity_date=today,
-                xp_earned=wxp,
-                lessons_completed=1,
-                best_accuracy=90,
-                goal_met=wxp >= 30,
-            )
-        )
+    _seed_leaderboard_rivals(db, course.id, today)
 
-    # Seed achievements + Alex's initial progress
-    for code, title, desc, cat, target, color in ACHIEVEMENTS_SPEC:
-        ach = Achievement(
-            code=code,
-            title=title,
-            description=desc,
-            category=cat,
-            target_value=target,
-            badge_color=color,
-        )
-        db.add(ach)
-        db.flush()
-
-        prog_val = 0
-        unlocked_at = None
-        if code == "xp_100":
-            prog_val, unlocked_at = 100, now - timedelta(days=3)
-        elif code == "streak_7":
-            prog_val, unlocked_at = 7, now - timedelta(days=10)
-        elif code == "unit_1_master":
-            prog_val = chapter_one_lesson_count
-            unlocked_at = now - timedelta(days=1)
-
-        db.add(
-            UserAchievement(
-                user_id=alex.id,
-                achievement_id=ach.id,
-                progress_value=prog_val,
-                unlocked_at=unlocked_at,
-            )
-        )
+    _seed_achievements(db, alex.id, now, chapter_one_lesson_count)
 
     _ensure_chapters(db, course.id)
     db.commit()

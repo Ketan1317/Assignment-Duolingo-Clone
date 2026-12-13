@@ -3,7 +3,7 @@
 import json
 import random
 import uuid
-from datetime import timedelta
+from datetime import date, datetime, timedelta
 from math import ceil
 from typing import cast
 
@@ -26,7 +26,7 @@ from app.core.errors import (
     OutOfHeartsError,
     ValidationDomainError,
 )
-from app.models.course import Exercise
+from app.models.course import Exercise, Lesson
 from app.models.session import ExerciseAttempt, LessonSession
 from app.models.user import User, UserLessonProgress
 from app.repositories.attempt_repo import AttemptRepository
@@ -464,24 +464,7 @@ class LessonService:
         today = self._clock.today_for_tz(user.timezone)
 
         if session.status == "completed":
-            daily = self._gamification_repo.get_daily_activity(user.id, today)
-            return CompleteLessonResponse(
-                session_id=session.id,
-                xp_earned=session.xp_awarded,
-                perfect_bonus=PERFECT_LESSON_BONUS_XP if session.perfect_bonus_awarded else 0,
-                total_xp=user.total_xp,
-                weekly_xp=self._gamification.weekly_xp(user),
-                daily_xp_earned=daily.xp_earned if daily else 0,
-                daily_xp_goal=user.daily_xp_goal,
-                daily_goal_met=bool(daily and daily.goal_met),
-                accuracy_percent=accuracy,
-                streak_incremented=False,
-                new_streak=user.current_streak,
-                hearts_restored=0,
-                hearts=user.hearts,
-                unlocked_lesson_id=None,
-                newly_unlocked_achievements=[],
-            )
+            return self._completed_attempt_response(user, session, today, accuracy)
 
         if session.is_legendary and session.status == "failed":
             raise AttemptNotActiveError("A Legendary challenge requires a perfect run.")
@@ -520,24 +503,7 @@ class LessonService:
         )
         if not transitioned:
             self._db.refresh(session)
-            daily = self._gamification_repo.get_daily_activity(user.id, today)
-            return CompleteLessonResponse(
-                session_id=session.id,
-                xp_earned=session.xp_awarded,
-                perfect_bonus=PERFECT_LESSON_BONUS_XP if session.perfect_bonus_awarded else 0,
-                total_xp=user.total_xp,
-                weekly_xp=self._gamification.weekly_xp(user),
-                daily_xp_earned=daily.xp_earned if daily else 0,
-                daily_xp_goal=user.daily_xp_goal,
-                daily_goal_met=bool(daily and daily.goal_met),
-                accuracy_percent=accuracy,
-                streak_incremented=False,
-                new_streak=user.current_streak,
-                hearts_restored=0,
-                hearts=user.hearts,
-                unlocked_lesson_id=None,
-                newly_unlocked_achievements=[],
-            )
+            return self._completed_attempt_response(user, session, today, accuracy)
 
         hearts_restored = 0
         unlocked_lesson_id: int | None = None
@@ -550,36 +516,7 @@ class LessonService:
             if not session.is_listening_practice:
                 hearts_restored = int(self._hearts.restore_after_completed_practice(user))
         else:
-            prog = self._user_repo.get_lesson_progress(user.id, lesson.id)
-            if not prog:
-                prog = UserLessonProgress(
-                    user_id=user.id,
-                    lesson_id=lesson.id,
-                    status="completed",
-                    attempts_count=1,
-                    best_accuracy=accuracy,
-                    crown_level=1,
-                    completed_at=now,
-                )
-                self._user_repo.add_lesson_progress(prog)
-            else:
-                prog.status = "completed"
-                prog.attempts_count += 1
-                prog.best_accuracy = max(prog.best_accuracy, accuracy)
-                prog.crown_level = max(prog.crown_level, 1)
-                prog.completed_at = now
-
-            next_lesson = self._course_repo.get_next_lesson(lesson.global_order)
-            if next_lesson:
-                next_prog = self._user_repo.get_lesson_progress(user.id, next_lesson.id)
-                if not next_prog:
-                    self._user_repo.add_lesson_progress(
-                        UserLessonProgress(user_id=user.id, lesson_id=next_lesson.id, status="available")
-                    )
-                    unlocked_lesson_id = next_lesson.id
-                elif next_prog.status == "locked":
-                    next_prog.status = "available"
-                    unlocked_lesson_id = next_lesson.id
+            unlocked_lesson_id = self._record_course_progress(user.id, lesson, accuracy, now)
 
         streak_incremented, daily_xp_earned, daily_goal_met = self._gamification.record_completion_rewards(
             user=user,
@@ -614,3 +551,60 @@ class LessonService:
             unlocked_lesson_id=unlocked_lesson_id,
             newly_unlocked_achievements=newly_unlocked,
         )
+
+    def _completed_attempt_response(
+        self, user: User, session: LessonSession, today: date, accuracy: int
+    ) -> CompleteLessonResponse:
+        daily = self._gamification_repo.get_daily_activity(user.id, today)
+        return CompleteLessonResponse(
+            session_id=session.id,
+            xp_earned=session.xp_awarded,
+            perfect_bonus=PERFECT_LESSON_BONUS_XP if session.perfect_bonus_awarded else 0,
+            total_xp=user.total_xp,
+            weekly_xp=self._gamification.weekly_xp(user),
+            daily_xp_earned=daily.xp_earned if daily else 0,
+            daily_xp_goal=user.daily_xp_goal,
+            daily_goal_met=bool(daily and daily.goal_met),
+            accuracy_percent=accuracy,
+            streak_incremented=False,
+            new_streak=user.current_streak,
+            hearts_restored=0,
+            hearts=user.hearts,
+            unlocked_lesson_id=None,
+            newly_unlocked_achievements=[],
+        )
+
+    def _record_course_progress(
+        self, user_id: int, lesson: Lesson, accuracy: int, now: datetime
+    ) -> int | None:
+        prog = self._user_repo.get_lesson_progress(user_id, lesson.id)
+        if not prog:
+            prog = UserLessonProgress(
+                user_id=user_id,
+                lesson_id=lesson.id,
+                status="completed",
+                attempts_count=1,
+                best_accuracy=accuracy,
+                crown_level=1,
+                completed_at=now,
+            )
+            self._user_repo.add_lesson_progress(prog)
+        else:
+            prog.status = "completed"
+            prog.attempts_count += 1
+            prog.best_accuracy = max(prog.best_accuracy, accuracy)
+            prog.crown_level = max(prog.crown_level, 1)
+            prog.completed_at = now
+
+        next_lesson = self._course_repo.get_next_lesson(lesson.global_order)
+        if next_lesson:
+            next_prog = self._user_repo.get_lesson_progress(user_id, next_lesson.id)
+            if not next_prog:
+                self._user_repo.add_lesson_progress(
+                    UserLessonProgress(user_id=user_id, lesson_id=next_lesson.id, status="available")
+                )
+                return next_lesson.id
+            elif next_prog.status == "locked":
+                next_prog.status = "available"
+                return next_lesson.id
+        return None

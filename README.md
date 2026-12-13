@@ -1,6 +1,6 @@
 # Duolingo Web App Clone (SDE Fullstack Assignment)
 
-[Source repository](https://github.com/Ketan1317/Assignment-Duolingo-Clone) ? Live demo pending deployment authorization.
+[Source repository](https://github.com/Ketan1317/Assignment-Duolingo-Clone). See the deployment runbook for the hosted configuration.
 
 A full-stack functional clone of the **Duolingo** web application built with **Next.js (TypeScript)**, **Tailwind CSS**, **Motion**, **TanStack Query**, **Zod**, **Zustand**, **FastAPI**, **SQLAlchemy**, **Alembic**, and **SQLite**.
 
@@ -59,7 +59,8 @@ The landing page introduces the learning demo, links to `/learn`, and marks Span
 │   │   └── seed.py              # Idempotent Spanish curriculum and demo learner seeder
 │   ├── tests/                   # Automated pytest suites
 │   ├── Dockerfile               # Single-worker container configuration
-│   └── requirements.txt
+│   ├── requirements.txt         # Runtime dependencies
+│   └── requirements-dev.txt     # Test and static analysis tools
 ├── frontend/
 │   ├── src/
 │   │   ├── app/                 # App Router pages ((main)/learn, practice, leaderboard, quests, shop, profile, settings, lesson/)
@@ -68,7 +69,8 @@ The landing page introduces the learning demo, links to `/learn`, and marks Span
 │   │   ├── stores/              # Zustand client UI store (theme, modals, toasts)
 │   │   └── features/            # Zod contracts, inferred types, API operations and hooks
 │   └── package.json
-├── research/                    # Product audit, UI/UX analysis, design tokens, diagrams & acceptance audit
+├── .github/                     # CI workflows and backend deployment scripts
+├── docs/                        # Architecture and production operations
 ├── .env.example                 # Root environment variable template
 └── .gitignore
 ```
@@ -80,7 +82,7 @@ The landing page introduces the learning demo, links to `/learn`, and marks Span
 ```text
 +-------------------+        HTTPS / JSON        +-------------------------------+
 |   Next.js 16 UI   |  <---------------------->  |   FastAPI Modular Monolith    |
-|  (Vercel / :3000) |    Feature hooks + Zod  |     (Railway / :8000)         |
+|  (Vercel / :3000) |    Feature hooks + Zod     |     (EC2 / :8000)              |
 +-------------------+                            +---------------+---------------+
         |                                                        |
         +--> Zustand (Theme, Toasts, Modals)                     v
@@ -192,7 +194,8 @@ cd backend
 python -m venv .venv
 # Windows: .\.venv\Scripts\Activate.ps1  |  macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt
-copy .env.example .env   # or cp .env.example .env
+# PowerShell: Copy-Item .env.example .env
+# Bash: cp .env.example .env
 alembic upgrade head
 python -m app.seed
 uvicorn app.main:app --reload --port 8000 --no-proxy-headers
@@ -201,12 +204,14 @@ Run Alembic before starting the API on a new database. Existing versioned databa
 
 Install FFmpeg and put `ffprobe` on the backend's PATH for speaking exercises. The Docker image installs it through Debian's package manager, and the speech regression tests also use `ffmpeg` to create short recordings.
 
-Run the isolated migration tests and backend suite:
+Run lint, formatting, type checks, and all tests, including isolated migration tests.
 ```bash
 cd backend
 python -m pip check
-python -m pytest -v tests/test_migrations.py
-python -m pytest -v --ignore=tests/test_migrations.py
+ruff check app tests
+ruff format --check app tests
+mypy app
+python -m pytest
 ```
 
 The development requirements pin AnyIO 4.14.2 for FastAPI 0.115.6 and its allowed Starlette range. Starlette 0.41.3's TestClient imports a compatibility alias deprecated in AnyIO 4.15. The application does not filter that warning.
@@ -215,7 +220,8 @@ The development requirements pin AnyIO 4.14.2 for FastAPI 0.115.6 and its allowe
 ```bash
 cd frontend
 npm ci
-copy .env.example .env.local   # or cp .env.example .env.local
+# PowerShell: Copy-Item .env.example .env.local
+# Bash: cp .env.example .env.local
 npm run dev
 ```
 Open `http://localhost:3000/learn`. A chapter uses the existing `units` row. The API returns its level and chapter numbers from the 1-based course order in groups of seven. Global lesson order and existing guidebook links stay stable.
@@ -251,11 +257,14 @@ Vercel continues to deploy the frontend from `frontend`. Set its production `NEX
 
 ## 10. Assumptions & Limitations
 
-Hosted deployment remains unverified.
-
-Local Chromium checks on 13 December 2026 covered the learning path, Guidebook, Start, Jump, and lesson completion at 1440×900 and 390×844 in both light and dark mode. The checks used a temporary SQLite database and verified that skipping a final speaking prompt completes the lesson and that retrying completion awards XP once. The browser run used fallback fonts, and a separate production build fetched the configured fonts. Live microphone transcription was outside this run.
-
 - **Seeded standings.** The leaderboard shows Alex Rivera alongside seeded rivals.
 - **Mocked / Placeholder Features:** Streak Freeze, Super Duolingo purchases, Friends Quests, and non-Spanish courses are intentionally presented as `"Coming Soon"` / mocked placeholders. Speaking exercises require `DEEPGRAM_API_KEY` configured in `backend/.env` (kept strictly server-side; learners without mic access can use `"Can't speak now"` to skip cleanly).
 - **Speech and celebrations.** The backend accepts 256 bytes through 2 MiB of audio and limits recordings to 10 seconds. Multipart bodies are capped at 2 MiB plus 64 KiB. A bounded `ffprobe` call measures decoded audio for WebM, Ogg, and files with missing duration metadata before any quota reservation or Deepgram call. Unverifiable audio is rejected. Deepgram calls have a 12-second timeout. Confetti respects reduced motion, scales down on mobile, and uses session storage to avoid replaying a celebration on refresh.
 - **Audio:** Sound effects are synthesized cleanly via Web Audio API, and Spanish pronunciation uses the browser's `window.speechSynthesis` (`es-ES`) where available with silent fallback.
+
+## Supporting documentation
+
+- [Architecture](docs/ARCHITECTURE.md) and [implementation reference](docs/LLD.md)
+- [Production deployment and recovery](docs/DEPLOYMENT.md)
+- [Lesson walkthrough](CODE_WALKTHROUGH.md)
+- [Assignment brief](Assignment%20Duolingo%20Clone.docx)
