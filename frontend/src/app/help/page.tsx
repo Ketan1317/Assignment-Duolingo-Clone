@@ -15,9 +15,9 @@ interface FaqItem {
 const USING_DUOLINGO_FAQS: FaqItem[] = [
   {
     id: "course",
-    question: "How do lessons, units, and the learning path work?",
+    question: "How do levels, chapters, and lessons work?",
     answer:
-      "Your Spanish course is organized into sequential units with skills and interactive lessons. Complete all lessons in the current skill to unlock the next node along the zigzag path, and click Guidebook at the top of any unit to review key phrases.",
+      "The Spanish course has five levels with seven chapters each. Each tile represents a chapter and gives you access to its lessons. Complete a lesson to unlock the next one. Select Guidebook in the path header to read tips for the chapter shown.",
   },
   {
     id: "streak",

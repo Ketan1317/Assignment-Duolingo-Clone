@@ -258,6 +258,8 @@ npm run typecheck && npm test && npm run format:check && npm run lint && npm run
 
 Hosted deployment remains unverified.
 
+Local Chromium checks on 13 December 2026 covered the learning path, Guidebook, Start, Jump, and lesson completion at 1440×900 and 390×844 in both light and dark mode. The checks used a temporary SQLite database and verified that skipping a final speaking prompt completes the lesson and that retrying completion awards XP once. The browser run used fallback fonts, and a separate production build fetched the configured fonts. Live microphone transcription was outside this run.
+
 - **Seeded standings.** The leaderboard shows Alex Rivera alongside seeded rivals.
 - **Mocked / Placeholder Features:** Streak Freeze, Super Duolingo purchases, Friends Quests, and non-Spanish courses are intentionally presented as `"Coming Soon"` / mocked placeholders. Speaking exercises require `DEEPGRAM_API_KEY` configured in `backend/.env` (kept strictly server-side; learners without mic access can use `"Can't speak now"` to skip cleanly).
 - **Speech and celebrations.** The backend accepts 256 bytes through 2 MiB of audio and checks the format and actual media duration (up to 10 seconds). Multipart bodies are capped at 2 MiB plus 64 KiB. Deepgram calls have a 12-second timeout. Confetti respects reduced motion, scales down on mobile, and uses session storage to avoid replaying a celebration on refresh.

@@ -95,7 +95,7 @@ export function LessonNode({
         <motion.div
           animate={{ y: [0, -6, 0] }}
           transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute bottom-full z-10 -mb-3 flex flex-col items-center"
+          className="absolute bottom-full z-10 -mb-6 flex flex-col items-center"
         >
           <div
             className="px-3.5 py-1.5 rounded-xl bg-[rgb(var(--color-snow))] dark:bg-[rgb(var(--color-polar))] border-2 border-[rgb(var(--color-swan))] shadow-sm font-black text-[13px] uppercase tracking-wider"
