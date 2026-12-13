@@ -63,8 +63,10 @@ export function UnitSection({
   if (!chapterNode) return null;
 
   const { lesson, skill } = chapterNode;
+  // The first course tile only owns Start while it represents the current lesson.
+  const showCourseStart = unit.level === 1 && lesson.id === activeLessonId;
   const levelJump =
-    unit.chapter === 1 && firstNode
+    unit.chapter === 1 && firstNode && (unit.level > 1 || showCourseStart)
       ? {
           level: unit.level,
           lesson: firstNode.lesson,
