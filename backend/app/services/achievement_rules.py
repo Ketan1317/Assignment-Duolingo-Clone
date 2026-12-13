@@ -13,7 +13,7 @@ class LearnerMetrics:
 
 
 class AchievementRule(Protocol):
-    """Strategy interface computing metric progress toward an achievement badge."""
+    """Strategy interface computing metric progress toward an achievement badge"""
 
     def progress(self, metrics: LearnerMetrics) -> int: ...
 
