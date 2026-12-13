@@ -8,7 +8,7 @@ import React from "react";
 import { CompanionCharacter, MascotWithConfetti } from "@/components/icons/DuoIcons";
 import { MascotLoader } from "@/components/ui/MascotLoader";
 import { LoadError } from "@/components/ui/LoadError";
-import { useMeQuery } from "@/features/gamification/hooks";
+import { useUiStore } from "@/stores/uiStore";
 import { useLearningPathQuery } from "@/features/path/hooks";
 import { speakSpanish } from "@/lib/sound";
 
@@ -37,8 +37,8 @@ export default function GuidebookPage() {
   const params = useParams<{ unitId: string }>();
   const unitOrder = Number(params.unitId);
   const { data: path, isLoading, isError, refetch } = useLearningPathQuery();
-  const { data: me } = useMeQuery();
-  const soundEnabled = me?.sound_enabled ?? true;
+  const pronunciationAudio = useUiStore((state) => state.pronunciationAudio);
+  const pushToast = useUiStore((state) => state.pushToast);
 
   if (isError) return <LoadError label="the guidebook" retry={() => void refetch()} />;
 
@@ -101,7 +101,12 @@ export default function GuidebookPage() {
               <button
                 key={phrase.es}
                 type="button"
-                onClick={() => speakSpanish(phrase.es, soundEnabled)}
+                disabled={!pronunciationAudio}
+                onClick={() =>
+                  speakSpanish(phrase.es, pronunciationAudio, false, () =>
+                    pushToast("Pronunciation audio is unavailable on this device.", "blue"),
+                  )
+                }
                 className="w-full text-left rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] hover:bg-[rgb(var(--color-polar))] px-5 py-4 flex items-center gap-4 transition-colors cursor-pointer"
               >
                 <span className="w-9 h-9 rounded-xl bg-[rgb(var(--color-macaw))] text-white flex items-center justify-center shrink-0">

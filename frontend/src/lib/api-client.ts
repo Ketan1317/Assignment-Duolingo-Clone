@@ -104,7 +104,7 @@ export async function apiRequest<TOut>({
   let res: Response;
   try {
     const requestHeaders = new Headers(headers);
-    if (!isFormData && !requestHeaders.has("Content-Type")) {
+    if (method !== "GET" && !isFormData && !requestHeaders.has("Content-Type")) {
       requestHeaders.set("Content-Type", "application/json");
     }
     res = await fetch(`${apiBase}${path}`, {

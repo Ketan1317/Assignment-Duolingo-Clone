@@ -51,7 +51,7 @@ export function FillInBlankExercise({
         <div className="flex-1 rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-4 sm:p-5 space-y-2">
           <div className="flex items-center gap-3 flex-wrap text-lg sm:text-xl font-bold text-[rgb(var(--color-black-text))]">
             {exercise.prompt_audio_text && (
-              <PronunciationButtons text={exercise.prompt_audio_text} enabled={soundEnabled} />
+              <PronunciationButtons text={exercise.prompt_audio_text} />
             )}
             <span>{parts[0]}</span>
             <span

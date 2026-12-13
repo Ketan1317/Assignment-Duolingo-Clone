@@ -10,7 +10,6 @@ import { DuolingoWordmark, NavIcon, TimedBlitzBadgeIcon } from "@/components/ico
 import { RightRail } from "@/components/layout/RightRail";
 import { TopStatsBar } from "@/components/layout/TopStatsBar";
 import { useMeQuery } from "@/features/gamification/hooks";
-import { useLeaderboardQuery } from "@/features/leaderboard/hooks";
 import { useUiStore } from "@/stores/uiStore";
 
 const moreButtonHighlight =
@@ -34,7 +33,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const darkMode = useUiStore((s) => s.darkMode);
   const toggleDarkMode = useUiStore((s) => s.toggleDarkMode);
   const { data: me } = useMeQuery();
-  const { data: leaderboard } = useLeaderboardQuery();
   const [moreOpen, setMoreOpen] = useState(false);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
 
@@ -231,7 +229,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </main>
 
             {/* Right Rail (Desktop >= 1054px) */}
-            <RightRail user={me} leaderboard={leaderboard} />
+            <RightRail user={me} />
           </div>
         </div>
       </div>

@@ -9,6 +9,15 @@ export interface ToastMessage {
 }
 
 export type ThemePreference = "light" | "dark" | "system";
+export const PRONUNCIATION_STORAGE_KEY = "duo_pronunciation_audio";
+
+export function readPronunciationAudio(): boolean {
+  try {
+    return localStorage.getItem(PRONUNCIATION_STORAGE_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
 
 export function readTheme(): ThemePreference {
   try {
@@ -22,6 +31,8 @@ export function readTheme(): ThemePreference {
 }
 
 interface UiState {
+  pronunciationAudio: boolean;
+  setPronunciationAudio: (enabled: boolean) => void;
   theme: ThemePreference;
   setTheme: (theme: ThemePreference) => void;
   syncTheme: (theme: ThemePreference) => void;
@@ -36,6 +47,15 @@ interface UiState {
 }
 
 export const useUiStore = create<UiState>((set, get) => ({
+  pronunciationAudio: true,
+  setPronunciationAudio: (enabled) => {
+    set({ pronunciationAudio: enabled });
+    try {
+      localStorage.setItem(PRONUNCIATION_STORAGE_KEY, enabled ? "on" : "off");
+    } catch {
+      // The setting still applies to the current page.
+    }
+  },
   theme: "light",
   darkMode: false,
   syncTheme: (theme) => {

@@ -76,12 +76,19 @@ export function LessonNode({
   const ringPct = isAvailable ? Math.max(20, skillProgressPct || 25) : 0;
   const strokeDashoffset = circumference - (ringPct / 100) * circumference;
 
+  const lessonUrl = (lessonId: number, mode?: "legendary" | "jump") =>
+    `/lesson/${lessonId}${mode ? `?mode=${mode}` : ""}`;
+
   const startLesson = (lessonId: number, mode?: "legendary" | "jump") => {
     if (userHearts <= 0) {
       setOutOfHeartsOpen(true);
       return;
     }
-    router.push(`/lesson/${lessonId}${mode ? `?mode=${mode}` : ""}`);
+    router.push(lessonUrl(lessonId, mode));
+  };
+
+  const prefetchAvailableLesson = () => {
+    if (isActive && isAvailable && userHearts > 0) router.prefetch(lessonUrl(lesson.id));
   };
 
   return (
@@ -156,6 +163,8 @@ export function LessonNode({
               type="button"
               aria-label={`Start Level ${levelJump.level}: ${openingLesson.title}${levelJump.chapterCompleted ? ", chapter completed" : ""}`}
               onClick={() => startLesson(openingLesson.id, isCourseStart ? undefined : "jump")}
+              onPointerEnter={prefetchAvailableLesson}
+              onFocus={prefetchAvailableLesson}
               className="relative grid h-[65px] w-[70px] cursor-pointer place-items-center rounded-full text-white focus-visible:outline-2 focus-visible:outline-offset-4 motion-safe:transition-transform motion-safe:active:translate-y-1"
               style={{ backgroundColor: themeColor, boxShadow: `0 7px 0 ${shadowColor}` }}
             >
@@ -194,6 +203,8 @@ export function LessonNode({
             whileHover={!isLocked ? { scale: 1.04 } : undefined}
             whileTap={{ y: 4 }}
             onClick={onToggle}
+            onPointerEnter={prefetchAvailableLesson}
+            onFocus={prefetchAvailableLesson}
             aria-expanded={isOpen}
             aria-label={`${lesson.title} (${lesson.status})`}
             className="relative w-[70px] h-[65px] rounded-full flex items-center justify-center cursor-pointer focus:outline-none focus:ring-4 focus:ring-[#84D8FF] overflow-visible"

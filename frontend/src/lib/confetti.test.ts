@@ -33,16 +33,16 @@ describe("triggerCelebration", () => {
     vi.unstubAllGlobals();
   });
 
-  it("fires confetti and blocks duplicate runs with the same dedupeKey", () => {
-    expect(triggerCelebration("lessonComplete", "session-1")).toBe(true);
+  it("fires confetti and blocks duplicate runs with the same dedupeKey", async () => {
+    expect(await triggerCelebration("lessonComplete", "session-1")).toBe(true);
     expect(confetti).toHaveBeenCalledTimes(1);
 
     // Duplicate re-render or refresh with same session key must not fire again
-    expect(triggerCelebration("lessonComplete", "session-1")).toBe(false);
+    expect(await triggerCelebration("lessonComplete", "session-1")).toBe(false);
     expect(confetti).toHaveBeenCalledTimes(1);
   });
 
-  it("respects prefers-reduced-motion preferences", () => {
+  it("respects prefers-reduced-motion preferences", async () => {
     vi.stubGlobal("window", {
       ...window,
       matchMedia: vi.fn().mockImplementation(() => ({
@@ -53,17 +53,17 @@ describe("triggerCelebration", () => {
       })),
     });
 
-    expect(triggerCelebration("perfectScore", "session-2")).toBe(false);
+    expect(await triggerCelebration("perfectScore", "session-2")).toBe(false);
     expect(confetti).not.toHaveBeenCalled();
   });
 
-  it("scales down particles on narrow mobile viewports", () => {
+  it("scales down particles on narrow mobile viewports", async () => {
     vi.stubGlobal("window", {
       ...window,
       innerWidth: 375,
     });
 
-    expect(triggerCelebration("dailyGoalComplete", "daily-1")).toBe(true);
+    expect(await triggerCelebration("dailyGoalComplete", "daily-1")).toBe(true);
     expect(confetti).toHaveBeenCalledWith(
       expect.objectContaining({
         particleCount: 27,

@@ -319,6 +319,7 @@ export function lessonReducer(state: LessonState, action: LessonAction): LessonS
     case "TICK_TIMER": {
       if (state.secondsLeft === null || state.secondsLeft <= 0) return state;
       const nextSec = Math.min(state.secondsLeft, action.seconds);
+      if (nextSec === state.secondsLeft) return state;
       return {
         ...state,
         secondsLeft: nextSec,

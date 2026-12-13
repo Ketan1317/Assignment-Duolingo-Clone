@@ -84,9 +84,33 @@ fi
 STATUS
 ```
 
+## CI routing and branch protection
+
+CI runs on pull requests targeting `main` or `develop`, merge-queue checks, pushes to `main`, and manual dispatch. Direct pushes to `develop` do not start a separate CI run. Pull requests compare the base against GitHub's test merge commit. Pushes compare the before and after SHAs, including multi-commit pushes.
+
+| Changed files | Frontend CI | Backend CI | AWS release on main | Vercel build |
+| --- | --- | --- | --- | --- |
+| Frontend code and configuration | Yes | No | No | Yes |
+| Backend runtime, migrations, Docker, or runtime dependencies | No | Yes | After backend CI passes | Skip |
+| Backend tests, dev requirements, and check configuration | No | Yes | No | Skip |
+| AWS deployment scripts or release workflow | No | Yes | After backend CI passes | Skip |
+| Shared CI workflow, scripts, or composite actions | Yes | Yes | No | Skip |
+| Other shared root configuration | Yes | Yes | No | Yes |
+| Documentation, license, ignore rules, or root environment template | No | No | No | Skip |
+
+Mixed changes select the union of the relevant checks. A documentation-only pull request still gets the lightweight diff and aggregate check. A push to `main` with no release changes also has a lightweight deployment eligibility check. It stops before requesting AWS credentials.
+
+In GitHub branch protection or rulesets, require **CI required** from GitHub Actions on `main` and `develop`. Once it appears on a PR, replace old per-job required checks with it. Keep any unrelated required checks. Avoid requiring the deploy workflow or Vercel preview checks, since those are intentionally skipped for some changes. The aggregate check rejects failures and cancellations from selected CI jobs. Protect `main` from direct pushes if production releases must come exclusively from merged PRs. [GitHub required status checks](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
+
+Use **Actions → CI → Run workflow** to run both suites on demand. **Actions → Deploy backend → Run workflow** from `main` runs backend CI and requests a release. Push-triggered deploys reuse the backend job result and never repeat its tests. If the push baseline is unavailable, investigate the Git history or use manual deployment from verified `main`.
+
+## Vercel build filtering
+
+Keep the Vercel project Root Directory set to `frontend` and the production branch set to `main`. The checked-in `frontend/vercel.json` sets the Ignored Build Step. Enable access to System Environment Variables in the Vercel project so the script can compare the incoming commit with the last successful deployment for the same branch. If there is no prior successful build, or the old commit is outside the shallow checkout, the script allows a build. This prevents skipping frontend changes after a failed or missed deployment. For a manual redeploy, clear **Use project's Ignore Build Step** if you want to force a build. [Vercel Ignored Build Step](https://vercel.com/docs/project-configuration/project-settings) · [Vercel system variables](https://vercel.com/docs/environment-variables/system-environment-variables#vercel_git_previous_sha)
+
 ## Release sequence
 
-1. A push to `main` touching the backend or deployment configuration waits for the existing CI run on that exact commit. Manual dispatch on `main` calls the same workflow's backend checks. Pull requests run CI without requesting deployment credentials.
+1. A push to `main` with backend runtime or deployment changes waits for the backend job in the existing CI run for that exact commit. Manual dispatch on `main` calls the same backend checks. Pull requests run CI without requesting deployment credentials.
 2. The deploy job uses GitHub OIDC to assume the existing AWS role. It reads the EC2 architecture and builds a matching Linux image. The image is pushed to ECR with the full commit SHA as its tag. A retry reuses that immutable tag. The instance pulls by digest and checks the image's architecture and commit label.
 3. SSM runs the versioned deployment script. GitHub serializes deploy jobs, and a host lock also protects against an SSM process outliving its runner. The host rejects run numbers older than the last admitted run. Only the backend is stopped and recreated.
 4. With the backend stopped, the script saves and checks a SQLite snapshot using the SQLite backup API. The candidate then boots without networking or published ports, runs its normal Alembic startup migrations, and passes its in-container health check before it can receive public traffic.

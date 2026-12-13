@@ -6,6 +6,7 @@ import React, { useState } from "react";
 
 import { HeartIcon } from "@/components/icons/DuoIcons";
 import { Button } from "@/components/ui/Button";
+import { useUiStore } from "@/stores/uiStore";
 import { useMeQuery } from "@/features/gamification/hooks";
 import { speakSpanish } from "@/lib/sound";
 
@@ -23,12 +24,15 @@ const SPANISH_SOUNDS = [
 
 export default function PracticeHubPage() {
   const router = useRouter();
+  const pronunciationAudio = useUiStore((state) => state.pronunciationAudio);
+  const pushToast = useUiStore((state) => state.pushToast);
   const { data: me } = useMeQuery();
-  const soundEnabled = me?.sound_enabled ?? true;
   const [heardSet, setHeardSet] = useState<string[]>([]);
 
   const handlePlaySound = (item: (typeof SPANISH_SOUNDS)[number]) => {
-    speakSpanish(item.audio, soundEnabled);
+    speakSpanish(item.audio, pronunciationAudio, false, () =>
+      pushToast("Pronunciation audio is unavailable on this device.", "blue"),
+    );
     setHeardSet((prev) => (prev.includes(item.char) ? prev : [...prev, item.char]));
   };
 
@@ -69,6 +73,7 @@ export default function PracticeHubPage() {
               <button
                 key={item.char}
                 type="button"
+                disabled={!pronunciationAudio}
                 onClick={() => handlePlaySound(item)}
                 className="rounded-2xl border-2 border-b-4 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] hover:bg-[rgb(var(--color-polar))] active:translate-y-0.5 p-3.5 text-center transition-all cursor-pointer"
               >

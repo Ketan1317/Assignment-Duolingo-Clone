@@ -24,13 +24,23 @@ import type { UserSummary } from "@/features/gamification/types";
 
 type PopoverKey = "course" | "streak" | "gems" | "hearts" | null;
 
-function formatCountdown(isoTarget: string | null, nowMs: number): string | null {
-  if (!isoTarget) return null;
+function formatCountdown(isoTarget: string, nowMs: number): string {
   const targetMs = new Date(isoTarget.endsWith("Z") ? isoTarget : `${isoTarget}Z`).getTime();
   const diffSec = Math.max(0, Math.floor((targetMs - nowMs) / 1000));
   const m = Math.floor(diffSec / 60);
   const s = diffSec % 60;
   return `${m}:${s.toString().padStart(2, "0")}`;
+}
+
+function HeartRegenCountdown({ target }: { target: string }) {
+  const [nowMs, setNowMs] = useState(Date.now);
+
+  useEffect(() => {
+    const id = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  return <>Next heart in {formatCountdown(target, nowMs)}</>;
 }
 
 export function TopStatsBar({
@@ -45,22 +55,14 @@ export function TopStatsBar({
   const toggleDarkMode = useUiStore((s) => s.toggleDarkMode);
   const pushToast = useUiStore((s) => s.pushToast);
 
-  const { data: profile } = useProfileQuery();
-
-  const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [activePopover, setActivePopover] = useState<PopoverKey>(null);
+  const { data: profile, isFetching: isFetchingProfile } = useProfileQuery(
+    activePopover === "streak",
+  );
   const [addCoursesExpanded, setAddCoursesExpanded] = useState(false);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const needsRegen = Boolean(user?.next_heart_at && user.hearts < user.max_hearts);
-
-  useEffect(() => {
-    if (!needsRegen) return;
-    const id = setInterval(() => setNowMs(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [needsRegen]);
-
-  const countdown = needsRegen ? formatCountdown(user?.next_heart_at ?? null, nowMs) : null;
+  const regenTarget = user && user.hearts < user.max_hearts ? user.next_heart_at : null;
 
   const openPopover = (key: PopoverKey) => {
     if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
@@ -233,7 +235,10 @@ export function TopStatsBar({
               </div>
 
               {/* 7-day S M T W T F S tracker */}
-              <div className="rounded-xl bg-[rgb(var(--color-polar))] border border-[rgb(var(--color-swan))] px-3 py-2.5 grid grid-cols-7 gap-1.5 text-center">
+              <div
+                aria-busy={!profile && isFetchingProfile}
+                className="rounded-xl bg-[rgb(var(--color-polar))] border border-[rgb(var(--color-swan))] px-3 py-2.5 grid grid-cols-7 gap-1.5 text-center"
+              >
                 {weekLabels.map((lbl, idx) => {
                   const activeDay = activeWeekdaySet.has(idx);
                   const isToday = idx === todayDayIdx;
@@ -409,7 +414,7 @@ export function TopStatsBar({
                   : `You have ${hearts} of ${maxHearts} hearts`}
               </p>
               <p className="text-sm font-semibold text-[rgb(var(--color-wolf))] mt-0.5 mb-4">
-                {countdown ? `Next heart in ${countdown}` : "Keep on learning"}
+                {regenTarget ? <HeartRegenCountdown target={regenTarget} /> : "Keep on learning"}
               </p>
 
               <div className="space-y-2.5">

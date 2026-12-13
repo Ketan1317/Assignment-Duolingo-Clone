@@ -183,13 +183,13 @@ const SOUND_GROUPS = [
 
 export default function SoundsPage() {
   const { data: me } = useMeQuery();
-  const soundEnabled = me?.sound_enabled ?? true;
   const listeningEnabled = me?.listening_exercises_enabled ?? true;
+  const pronunciationAudio = useUiStore((state) => state.pronunciationAudio);
   const pushToast = useUiStore((state) => state.pushToast);
   const [slowMode, setSlowMode] = useState(false);
 
   function playSound(sound: SpanishSound) {
-    speakSpanish(sound.spokenSample, soundEnabled, slowMode, () =>
+    speakSpanish(sound.spokenSample, pronunciationAudio, slowMode, () =>
       pushToast("Pronunciation audio is unavailable on this device.", "blue"),
     );
   }
@@ -221,24 +221,15 @@ export default function SoundsPage() {
             Enable listening exercises in Settings
           </Link>
         )}
-        {soundEnabled ? (
-          <button
-            type="button"
-            aria-pressed={slowMode}
-            onClick={() => setSlowMode((slow) => !slow)}
-            className="mx-auto mt-2 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-bold text-[rgb(var(--color-wolf))] hover:bg-[rgb(var(--color-polar))] aria-pressed:bg-[rgb(var(--color-iguana))] aria-pressed:text-[rgb(var(--color-macaw))]"
-          >
-            <Turtle aria-hidden="true" className="size-4" />
-            Slow audio
-          </button>
-        ) : (
-          <Link
-            href="/settings"
-            className="mt-3 inline-flex min-h-10 items-center text-sm font-bold text-[rgb(var(--color-macaw))] underline"
-          >
-            Enable sound in Settings
-          </Link>
-        )}
+        <button
+          type="button"
+          aria-pressed={slowMode}
+          onClick={() => setSlowMode((slow) => !slow)}
+          className="mx-auto mt-2 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-bold text-[rgb(var(--color-wolf))] hover:bg-[rgb(var(--color-polar))] aria-pressed:bg-[rgb(var(--color-iguana))] aria-pressed:text-[rgb(var(--color-macaw))]"
+        >
+          <Turtle aria-hidden="true" className="size-4" />
+          Slow audio
+        </button>
       </header>
 
       {SOUND_GROUPS.map(({ title, sounds }) => (
@@ -251,7 +242,7 @@ export default function SoundsPage() {
               <button
                 key={sound.id}
                 type="button"
-                disabled={!soundEnabled}
+                disabled={!pronunciationAudio}
                 onClick={() => playSound(sound)}
                 aria-label={`Play Spanish sound ${sound.symbol}, example ${sound.exampleWord}`}
                 className="flex min-h-16 min-w-0 flex-col items-center justify-center rounded-xl border-2 border-b-4 border-[rgb(var(--color-swan))] px-1 py-2 text-center enabled:cursor-pointer enabled:hover:bg-[rgb(var(--color-polar))] enabled:active:translate-y-px enabled:active:bg-[rgb(var(--color-iguana))] sm:min-h-20"

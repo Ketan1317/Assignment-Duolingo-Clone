@@ -35,18 +35,18 @@ class AchievementService:
             longest_streak=user.longest_streak,
         )
 
-        achievements = self._gamification_repo.list_achievements(ACTIVE_ACHIEVEMENT_CODES)
-        existing_map = self._gamification_repo.get_user_achievements_map(user.id)
+        achievements = self._gamification_repo.list_achievements_with_progress(
+            user.id, ACTIVE_ACHIEVEMENT_CODES
+        )
 
         newly_unlocked: list[str] = []
         now = self._clock.now_utc()
-        for ach in achievements:
+        for ach, ua in achievements:
             rule = ACHIEVEMENT_RULES[ach.code]
             raw_progress = rule.progress(metrics)
             progress_val = min(raw_progress, ach.target_value)
             earned = rule.is_earned(metrics, ach.target_value)
 
-            ua = existing_map.get(ach.id)
             if not ua:
                 ua = UserAchievement(user_id=user.id, achievement_id=ach.id, progress_value=progress_val)
                 self._gamification_repo.add_user_achievement(ua)

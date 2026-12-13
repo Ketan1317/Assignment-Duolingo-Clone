@@ -2,9 +2,12 @@ name: CI
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
   pull_request:
     branches: [main, develop]
+  merge_group:
+    types: [checks_requested]
+  workflow_dispatch:
   workflow_call:
     inputs:
       backend_only:
@@ -15,7 +18,32 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    if: ${{ !inputs.backend_only }}
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.paths.outputs.backend }}
+      frontend: ${{ steps.paths.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Classify changed paths
+        id: paths
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch || "$BASE_SHA" == 0000000000000000000000000000000000000000 ]]; then
+            printf 'backend=true\nfrontend=true\n' >> "$GITHUB_OUTPUT"
+          else
+            bash .github/scripts/changed-paths.sh "$BASE_SHA" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          fi
+
   backend:
+    needs: changes
+    if: ${{ !cancelled() && (inputs.backend_only || (needs.changes.result == 'success' && needs.changes.outputs.backend == 'true')) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -49,7 +77,8 @@ jobs:
         run: pytest -v --ignore=tests/test_migrations.py
 
   frontend:
-    if: ${{ !inputs.backend_only }}
+    needs: changes
+    if: ${{ needs.changes.outputs.frontend == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -71,3 +100,23 @@ jobs:
           npm run format:check
           npm run test
           npm run build
+
+  required:
+    name: CI required
+    if: ${{ always() && !inputs.backend_only }}
+    needs: [changes, backend, frontend]
+    runs-on: ubuntu-latest
+    permissions: {}
+    env:
+      CHANGES: ${{ needs.changes.result }}
+      BACKEND_EXPECTED: ${{ needs.changes.outputs.backend }}
+      BACKEND: ${{ needs.backend.result }}
+      FRONTEND_EXPECTED: ${{ needs.changes.outputs.frontend }}
+      FRONTEND: ${{ needs.frontend.result }}
+    steps:
+      - name: Verify selected checks
+        shell: bash
+        run: |
+          [[ "$CHANGES" == success ]]
+          [[ "$BACKEND_EXPECTED:$BACKEND" == true:success || "$BACKEND_EXPECTED:$BACKEND" == false:skipped ]]
+          [[ "$FRONTEND_EXPECTED:$FRONTEND" == true:success || "$FRONTEND_EXPECTED:$FRONTEND" == false:skipped ]]

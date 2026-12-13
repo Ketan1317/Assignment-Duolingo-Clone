@@ -141,15 +141,6 @@ class GamificationRepository:
         self._db.add(tx)
         self._db.flush()
 
-    def list_achievements(self, codes: tuple[str, ...]) -> list[Achievement]:
-        return list(
-            self._db.scalars(select(Achievement).where(Achievement.code.in_(codes)).order_by(Achievement.id))
-        )
-
-    def get_user_achievements_map(self, user_id: int) -> dict[int, UserAchievement]:
-        rows = self._db.scalars(select(UserAchievement).where(UserAchievement.user_id == user_id)).all()
-        return {ua.achievement_id: ua for ua in rows}
-
     def add_user_achievement(self, ua: UserAchievement) -> None:
         self._db.add(ua)
         self._db.flush()

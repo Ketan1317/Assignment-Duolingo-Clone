@@ -51,6 +51,8 @@ function SkySwitch({
 export function SettingsPreferences({ goals }: { goals: DailyGoalOption[] }) {
   const theme = useUiStore((state) => state.theme);
   const setTheme = useUiStore((state) => state.setTheme);
+  const pronunciationAudio = useUiStore((state) => state.pronunciationAudio);
+  const setPronunciationAudio = useUiStore((state) => state.setPronunciationAudio);
   const pushToast = useUiStore((state) => state.pushToast);
   const { data: me } = useMeQuery();
   const [darkSelectOpen, setDarkSelectOpen] = useState(false);
@@ -91,6 +93,16 @@ export function SettingsPreferences({ goals }: { goals: DailyGoalOption[] }) {
               onToggle={() =>
                 updateMutation.mutate({ sound_enabled: !(me?.sound_enabled ?? true) })
               }
+            />
+          </div>
+          <div className="py-4 flex items-center justify-between gap-4">
+            <span className="text-[15px] font-extrabold text-[rgb(var(--color-black-text))]">
+              Pronunciation audio
+            </span>
+            <SkySwitch
+              checked={pronunciationAudio}
+              label="Pronunciation audio"
+              onToggle={() => setPronunciationAudio(!pronunciationAudio)}
             />
           </div>
           <div className="py-4 flex items-center justify-between gap-4">
