@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+from starlette.types import ASGIApp
 
 from app.core.config import settings
 from app.core.constants import SPEECH_MAX_REQUEST_BYTES
@@ -31,7 +32,22 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(
+class CorsFastAPI(FastAPI):
+    def build_middleware_stack(self) -> ASGIApp:
+        # Wrap the built-in server error handler so even unexpected errors keep CORS headers.
+        return CORSMiddleware(
+            super().build_middleware_stack(),
+            allow_origins=settings.cors_origins_list,
+            allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$"
+            if settings.environment.lower() != "production"
+            else None,
+            allow_credentials=False,
+            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+            allow_headers=["Content-Type", "X-Request-Id"],
+        )
+
+
+app = CorsFastAPI(
     title=settings.app_name,
     version="1.1.0",
     lifespan=lifespan,
@@ -40,16 +56,6 @@ app = FastAPI(
 app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(SpeechUploadLimitMiddleware, max_body_bytes=SPEECH_MAX_REQUEST_BYTES)
 app.add_middleware(LearnerRateLimitMiddleware)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.cors_origins_list,
-    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$"
-    if settings.environment.lower() != "production"
-    else None,
-    allow_credentials=False,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "X-Request-Id"],
-)
 
 
 @app.middleware("http")
