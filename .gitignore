@@ -52,3 +52,5 @@ dist/
 *.log
 test-results/
 playwright-report/
+
+/reports.md
