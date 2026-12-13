@@ -80,7 +80,7 @@ const FOOTER_COLUMNS: FooterGroup[][] = [
     {
       title: "Products",
       items: [
-        ["Duolingo", "/learn"],
+        ["Duolingo", "/welcome"],
         ["Duolingo for Schools"],
         ["Duolingo English Test", "#english-test"],
         ["Podcast"],
@@ -164,7 +164,7 @@ export default function HomePage() {
           <div className={styles.heroCopy}>
             <h1 id="hero-title">The most fun way to learn languages, chess, and more!</h1>
             <div id="landing-hero-actions" className={styles.actions}>
-              <Link href="/learn" className={styles.primary}>
+              <Link href="/welcome" className={styles.primary}>
                 Get started
               </Link>
             </div>
@@ -200,7 +200,7 @@ export default function HomePage() {
               <br />
               anywhere
             </h2>
-            <Link href="/learn" className={`${styles.secondary} ${styles.webButton}`}>
+            <Link href="/welcome" className={`${styles.secondary} ${styles.webButton}`}>
               <Globe2 aria-hidden="true" size={20} />
               <span>Learn on the web</span>
               <ArrowRight aria-hidden="true" size={17} />
@@ -256,7 +256,7 @@ export default function HomePage() {
             your next language
             <br /> starts here
           </h2>
-          <Link href="/learn" className={styles.primary}>
+          <Link href="/welcome" className={styles.primary}>
             Get started
           </Link>
           <svg

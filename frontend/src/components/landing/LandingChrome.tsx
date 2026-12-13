@@ -153,7 +153,7 @@ export function LandingHeader({ primaryButtonClass }: { primaryButtonClass: stri
             </details>
           )}
           <Link
-            href="/learn"
+            href="/welcome"
             aria-hidden={!showStartButton}
             tabIndex={showStartButton ? 0 : -1}
             className={`${primaryButtonClass} absolute right-0 top-0 h-11 px-4 text-[10px] transition-[opacity,transform] duration-200 sm:px-5 sm:text-xs ${
@@ -261,7 +261,7 @@ export function CourseCarousel() {
               <div key={course.code} className="flex min-w-[125px] shrink-0 items-center px-2">
                 {course.available ? (
                   <Link
-                    href="/learn"
+                    href="/welcome"
                     aria-label={`${course.name} course, available now`}
                     className="flex w-full items-center gap-3"
                   >
