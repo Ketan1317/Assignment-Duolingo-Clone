@@ -275,6 +275,28 @@ export function LessonPlayer({
     timed,
   ]);
 
+  const finishCurrentAttempt = useCallback(
+    async (attemptId: string) => {
+      dispatch({ type: "COMPLETE_START" });
+      try {
+        const result = await finishAttempt({ attemptId });
+        sessionStorage.removeItem(storageKey);
+        sessionStorage.removeItem(queueStorageKey);
+        playCelebrationFanfare(soundEnabled);
+        dispatch({ type: "COMPLETE_SUCCESS", completion: result });
+      } catch (err) {
+        if (timed && err instanceof ApiError && err.code === "ATTEMPT_NOT_ACTIVE") {
+          dispatch({ type: "EXPIRED" });
+          return;
+        }
+        const isOut = err instanceof ApiError && err.code === "OUT_OF_HEARTS";
+        dispatch({ type: "COMPLETE_ERROR", isOutOfHearts: isOut });
+        pushToast(err instanceof Error ? err.message : "Could not complete lesson", "red");
+      }
+    },
+    [finishAttempt, pushToast, queueStorageKey, soundEnabled, storageKey, timed],
+  );
+
   const handleContinue = useCallback(async () => {
     if (state.phase !== "feedback" || !state.feedback || !currentExercise || !state.sessionId) {
       return;
@@ -292,40 +314,20 @@ export function LessonPlayer({
     attemptKeyRef.current = null;
 
     if (nextQueue.length === 0) {
-      dispatch({ type: "COMPLETE_START" });
-      try {
-        const result = await completeAttempt.mutateAsync({
-          attemptId: state.sessionId,
-        });
-        sessionStorage.removeItem(storageKey);
-        sessionStorage.removeItem(queueStorageKey);
-        playCelebrationFanfare(soundEnabled);
-        dispatch({ type: "COMPLETE_SUCCESS", completion: result });
-      } catch (err) {
-        if (timed && err instanceof ApiError && err.code === "ATTEMPT_NOT_ACTIVE") {
-          dispatch({ type: "EXPIRED" });
-          return;
-        }
-        const isOut = err instanceof ApiError && err.code === "OUT_OF_HEARTS";
-        dispatch({ type: "COMPLETE_ERROR", isOutOfHearts: isOut });
-        pushToast(err instanceof Error ? err.message : "Could not complete lesson", "red");
-      }
+      await finishCurrentAttempt(state.sessionId);
     } else {
       sessionStorage.setItem(queueStorageKey, JSON.stringify(nextQueue.map((e) => e.id)));
       dispatch({ type: "CONTINUE_NEXT" });
     }
   }, [
-    completeAttempt,
+    finishCurrentAttempt,
     currentExercise,
-    pushToast,
     queueStorageKey,
-    soundEnabled,
     state.feedback,
     state.phase,
     state.queue,
     state.sessionId,
     storageKey,
-    timed,
   ]);
 
   const handleSkip = useCallback(() => {
@@ -345,11 +347,23 @@ export function LessonPlayer({
       sessionStorage.setItem(queueStorageKey, JSON.stringify(nextQueue.map((e) => e.id)));
       attemptKeyRef.current = null;
       dispatch({ type: "SKIP_SPEAKING_SUCCESS", exerciseId: currentExercise.id });
-      pushToast("Speaking exercise skipped for now.", "blue");
+      if (nextQueue.length === 0) {
+        await finishCurrentAttempt(state.sessionId);
+      } else {
+        pushToast("Speaking exercise skipped for now.", "blue");
+      }
     } catch (err) {
       pushToast(err instanceof Error ? err.message : "Could not skip speaking right now", "red");
     }
-  }, [currentExercise, pushToast, queueStorageKey, state.phase, state.queue, state.sessionId]);
+  }, [
+    currentExercise,
+    finishCurrentAttempt,
+    pushToast,
+    queueStorageKey,
+    state.phase,
+    state.queue,
+    state.sessionId,
+  ]);
 
   useEffect(() => {
     if (state.phase !== "finished" || !state.completion) return;
@@ -423,6 +437,25 @@ export function LessonPlayer({
         fullScreen
         tip="After a lesson, write down a few Spanish phrases from memory."
       />
+    );
+  }
+
+  if (state.phase === "completing" && state.queue.length === 0) {
+    return <MascotLoader label="Finishing lesson…" fullScreen />;
+  }
+
+  if (state.phase === "completion_error" && state.sessionId) {
+    const attemptId = state.sessionId;
+    return (
+      <main className="grid min-h-dvh place-items-center p-6">
+        <div className="max-w-sm space-y-4 text-center">
+          <h1 className="text-2xl font-black">Could not finish the lesson</h1>
+          <p>Your answers are saved. Try again to collect your results.</p>
+          <Button variant="blue" fullWidth onClick={() => void finishCurrentAttempt(attemptId)}>
+            Try again
+          </Button>
+        </div>
+      </main>
     );
   }
 

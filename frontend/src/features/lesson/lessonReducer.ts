@@ -16,6 +16,7 @@ export type LessonPhase =
   | "out_of_hearts"
   | "legendary_failed"
   | "completing"
+  | "completion_error"
   | "finished";
 
 export interface ReviewItem {
@@ -305,7 +306,11 @@ export function lessonReducer(state: LessonState, action: LessonAction): LessonS
     case "COMPLETE_ERROR":
       return {
         ...state,
-        phase: action.isOutOfHearts ? "out_of_hearts" : "feedback",
+        phase: action.isOutOfHearts
+          ? "out_of_hearts"
+          : state.feedback
+            ? "feedback"
+            : "completion_error",
       };
 
     case "EXPIRED":

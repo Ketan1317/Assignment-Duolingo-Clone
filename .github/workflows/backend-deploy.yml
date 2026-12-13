@@ -1,0 +1,110 @@
+name: Deploy backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/app/**'
+      - 'backend/alembic/**'
+      - 'backend/alembic.ini'
+      - 'backend/Dockerfile'
+      - 'backend/.dockerignore'
+      - 'backend/requirements.txt'
+      - '.github/workflows/backend-deploy.yml'
+      - '.github/deploy/**'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  push-ci:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Wait for existing CI on this main commit
+        shell: bash
+        run: |
+          for attempt in {1..120}; do
+            run=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+              -f head_sha="$GITHUB_SHA" -f branch=main -f event=push -f per_page=1 \
+              --jq '.workflow_runs[0] | [.status, .conclusion] | join(" ")')
+            if [[ $run == "completed success" ]]; then exit 0; fi
+            if [[ $run == completed\ * ]]; then
+              echo "::error::CI did not pass for this commit."
+              exit 1
+            fi
+            sleep 10
+          done
+          echo "::error::Timed out waiting for CI on this commit."
+          exit 1
+
+  manual-ci:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+    with:
+      backend_only: true
+
+  deploy:
+    needs: [push-ci, manual-ci]
+    if: |
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      (needs.push-ci.result == 'success' || needs.manual-ci.result == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: duolingo-production-backend
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+      AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
+      ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+      EC2_INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+      DEPLOY_DIRECTORY: ${{ vars.DEPLOY_DIRECTORY }}
+      BACKEND_URL: ${{ vars.BACKEND_URL }}
+      FRONTEND_URL: ${{ vars.FRONTEND_URL }}
+      AWS_PAGER: ''
+      AWS_RETRY_MODE: standard
+      AWS_MAX_ATTEMPTS: '3'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Validate production configuration
+        run: bash .github/deploy/publish.sh validate
+      - name: Assume deployment role through GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          allowed-account-ids: ${{ env.AWS_ACCOUNT_ID }}
+          role-session-name: duolingo-deploy-${{ github.run_id }}
+          role-duration-seconds: 3600
+          mask-aws-account-id: true
+          unset-current-credentials: true
+      - name: Detect EC2 architecture
+        id: instance
+        run: bash .github/deploy/publish.sh architecture
+      - name: Enable ARM64 build emulation
+        if: steps.instance.outputs.arch == 'arm64'
+        uses: docker/setup-qemu-action@29109295f81e9208d7d86ff1c6c12d2833863392 # v3.6.0
+        with:
+          platforms: arm64
+          image: tonistiigi/binfmt@sha256:8f58e6214f4cc9dc83ce8f5acad1ece508eb6b20e696a8c1e9f274481982c541
+      - name: Publish immutable image and deploy via SSM
+        env:
+          TARGET_ARCH: ${{ steps.instance.outputs.arch }}
+        run: bash .github/deploy/publish.sh deploy
+      - name: Verify public health and frontend CORS from the runner
+        run: bash .github/deploy/health.sh "$BACKEND_URL" "$FRONTEND_URL"

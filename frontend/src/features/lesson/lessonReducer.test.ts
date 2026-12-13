@@ -58,6 +58,21 @@ it("shows the failure modal after the server ends a standard lesson", () => {
   expect(submit(false, "failed")).toMatchObject({ phase: "out_of_hearts", hearts: 0 });
 });
 
+it("can retry completion after skipping the final speaking prompt", () => {
+  const answering = {
+    ...createInitialLessonState(false),
+    phase: "answering" as const,
+    queue: [{ ...first, exercise_type: "speaking" as const }],
+    totalUnique: 2,
+    completedUniqueIds: [2],
+  };
+  const skipped = lessonReducer(answering, { type: "SKIP_SPEAKING_SUCCESS", exerciseId: first.id });
+  const completing = lessonReducer(skipped, { type: "COMPLETE_START" });
+  const failed = lessonReducer(completing, { type: "COMPLETE_ERROR" });
+  expect(failed).toMatchObject({ phase: "completion_error", queue: [], completedUniqueIds: [2] });
+  expect(lessonReducer(failed, { type: "COMPLETE_START" }).phase).toBe("completing");
+});
+
 it("keeps the selected word and replay audio for a missed listening answer", () => {
   const exercise = ExerciseSchema.parse({
     id: 10,

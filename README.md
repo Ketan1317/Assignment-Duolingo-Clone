@@ -199,6 +199,8 @@ uvicorn app.main:app --reload --port 8000 --no-proxy-headers
 ```
 Run Alembic before starting the API on a new database. Existing versioned databases upgrade with `alembic upgrade head`. For older databases created directly by SQLAlchemy, back up the SQLite file and compare its schema to the migration history before stamping anything; only stamp a revision when every table, column, index, and constraint matches that exact revision. Then upgrade to `head`.
 
+Install FFmpeg and put `ffprobe` on the backend's PATH for speaking exercises. The Docker image installs it through Debian's package manager, and the speech regression tests also use `ffmpeg` to create short recordings.
+
 Run the isolated migration tests and backend suite:
 ```bash
 cd backend
@@ -239,18 +241,11 @@ npm run typecheck && npm test && npm run format:check && npm run lint && npm run
 
 ---
 
-## 9. Deployment Instructions (Vercel + Railway)
+## 9. Production deployment
 
-1. **Backend (Railway):**
-   - Root directory: `backend`
-   - Attach a **Persistent Volume** mounted at `/data` (required so SQLite survives redeploys; avoid ephemeral free tiers such as Render Free without disk).
-   - Set `ENVIRONMENT=production`, `DATABASE_URL=sqlite:////data/duolingo.db`, `CORS_ORIGINS=https://<your-vercel-domain>`, and `AUTO_SEED=true`.
-   - Start command (from `backend/Dockerfile`): `alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1 --no-proxy-headers`.
-   - Use one replica. The API idempotently initializes or extends the seeded course at startup when `AUTO_SEED=true`. Keep the database, WAL and shared memory files together on the mounted volume. Use SQLite backup before schema changes.
-   - Configure the health check at `/health`. Verify the course count, CORS allowlist, default-learner lesson start, and database persistence across a restart and redeploy.
-2. **Frontend (Vercel):**
-   - Root directory: `frontend`
-   - Set `NEXT_PUBLIC_API_BASE_URL=https://<your-railway-domain>`. Production builds reject a missing, insecure, or loopback API URL instead of silently targeting the visitor's machine.
+The backend deploys to the existing EC2 Compose project through ECR and SSM after CI passes on `main`. The workflow checks the public API through Cloudflare Tunnel and keeps SQLite on `/opt/duolingo/data`. See the [production deployment runbook](docs/DEPLOYMENT.md) for one-time setup, the release sequence, and recovery.
+
+Vercel continues to deploy the frontend from `frontend`. Set its production `NEXT_PUBLIC_API_BASE_URL` to the public HTTPS backend origin and keep the Vercel origin in the backend's existing `CORS_ORIGINS`.
 
 ---
 
@@ -258,7 +253,9 @@ npm run typecheck && npm test && npm run format:check && npm run lint && npm run
 
 Hosted deployment remains unverified.
 
+Local Chromium checks on 13 December 2026 covered the learning path, Guidebook, Start, Jump, and lesson completion at 1440×900 and 390×844 in both light and dark mode. The checks used a temporary SQLite database and verified that skipping a final speaking prompt completes the lesson and that retrying completion awards XP once. The browser run used fallback fonts, and a separate production build fetched the configured fonts. Live microphone transcription was outside this run.
+
 - **Seeded standings.** The leaderboard shows Alex Rivera alongside seeded rivals.
 - **Mocked / Placeholder Features:** Streak Freeze, Super Duolingo purchases, Friends Quests, and non-Spanish courses are intentionally presented as `"Coming Soon"` / mocked placeholders. Speaking exercises require `DEEPGRAM_API_KEY` configured in `backend/.env` (kept strictly server-side; learners without mic access can use `"Can't speak now"` to skip cleanly).
-- **Speech and celebrations.** The backend accepts 256 bytes through 2 MiB of audio and checks the format and actual media duration (up to 10 seconds). Multipart bodies are capped at 2 MiB plus 64 KiB. Deepgram calls have a 12-second timeout. Confetti respects reduced motion, scales down on mobile, and uses session storage to avoid replaying a celebration on refresh.
+- **Speech and celebrations.** The backend accepts 256 bytes through 2 MiB of audio and limits recordings to 10 seconds. Multipart bodies are capped at 2 MiB plus 64 KiB. A bounded `ffprobe` call measures decoded audio for WebM, Ogg, and files with missing duration metadata before any quota reservation or Deepgram call. Unverifiable audio is rejected. Deepgram calls have a 12-second timeout. Confetti respects reduced motion, scales down on mobile, and uses session storage to avoid replaying a celebration on refresh.
 - **Audio:** Sound effects are synthesized cleanly via Web Audio API, and Spanish pronunciation uses the browser's `window.speechSynthesis` (`es-ES`) where available with silent fallback.
