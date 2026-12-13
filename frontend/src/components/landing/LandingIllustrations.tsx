@@ -22,7 +22,14 @@ function Learner({ outfit, skin, hair }: { outfit: string; skin: string; hair: s
         strokeLinecap="round"
       />
       <path d="M23 164H10m75 0h14" stroke="#1cb0f6" strokeWidth="12" strokeLinecap="round" />
-      <path d="M28 91L4 116m67-25 27-23" stroke={skin} strokeWidth="13" strokeLinecap="round" />
+      <path d="M28 91 4 116" stroke={skin} strokeWidth="13" strokeLinecap="round" />
+      <path
+        className="landing-wave"
+        d="m71 91 27-23"
+        stroke={skin}
+        strokeWidth="13"
+        strokeLinecap="round"
+      />
       <path d="M21 129v-24q0-27 29-27t29 27v26q-28 16-58-2" fill={outfit} />
       <rect x="17" y="15" width="66" height="72" rx="26" fill={skin} />
       <path d="M16 57Q3 9 47 8q41-5 41 33-21 10-40-12-9 21-32 28" fill={hair} />
@@ -35,8 +42,18 @@ function Learner({ outfit, skin, hair }: { outfit: string; skin: string; hair: s
   );
 }
 
-function Mascot({ x, y, size }: { x: number; y: number; size: number }) {
-  return <image href="/landing/mascot.webp" x={x} y={y} width={size} height={size} />;
+function Mascot({
+  x,
+  y,
+  size,
+  pose = "hero",
+}: {
+  x: number;
+  y: number;
+  size: number;
+  pose?: "hero" | "scarf" | "celebrate";
+}) {
+  return <image href={`/landing/duo-${pose}.webp`} x={x} y={y} width={size} height={size} />;
 }
 
 function Coin({ x, y }: { x: number; y: number }) {
@@ -131,19 +148,19 @@ export function HeroIllustration() {
       <g transform="translate(98 242) rotate(-4) scale(1.28)">
         <Platform color="#dfffab" accent="#79bf23" />
       </g>
-      <g transform="translate(58 117) rotate(-17) scale(.95)">
+      <g transform="translate(52 117) rotate(-15) scale(.89)">
         <Learner outfit="#ce82ff" skin="#aa6044" hair="#452743" />
       </g>
-      <g transform="translate(304 97) rotate(14) scale(1.15)">
+      <g transform="translate(370 116) rotate(10) scale(.92)">
         <Learner outfit="#ff4b4b" skin="#efac81" hair="#70401f" />
       </g>
       <g className="landing-float">
-        <Mascot x={145} y={81} size={235} />
+        <Mascot x={139} y={76} size={222} />
       </g>
       <g className="landing-float-delay">
         <Coin x={184} y={75} />
-        <Coin x={378} y={284} />
-        <Gem x={442} y={171} />
+        <Coin x={464} y={282} />
+        <Gem x={474} y={115} />
       </g>
       <Flame x={78} y={287} />
       <Gem x={266} y={346} />
@@ -222,7 +239,7 @@ export function MotivationIllustration() {
         <Learner outfit="#ff4b4b" skin="#ffc795" hair="#a95628" />
       </g>
       <g className="landing-float">
-        <Mascot x={306} y={65} size={148} />
+        <Mascot x={306} y={65} size={148} pose="celebrate" />
       </g>
       <g className="landing-float-delay">
         <Flame x={120} y={166} />
@@ -257,7 +274,7 @@ export function PathIllustration() {
         <Learner outfit="#ce82ff" skin="#f7b381" hair="#244060" />
       </g>
       <g className="landing-float">
-        <Mascot x={196} y={61} size={130} />
+        <Mascot x={196} y={61} size={130} pose="scarf" />
         <Gem x={416} y={127} />
       </g>
       <Coin x={108} y={323} />
@@ -318,7 +335,7 @@ export function SuperIllustration() {
         strokeWidth="7"
         strokeLinecap="round"
       />
-      <g transform="translate(212 45) rotate(16)">
+      <g transform="translate(322 65) rotate(9) scale(.88)">
         <g className="landing-float">
           <rect x="-7" y="-4" width="186" height="297" rx="35" fill="#7a65ed" />
           <rect width="168" height="284" rx="29" fill="#362675" />
@@ -342,11 +359,11 @@ export function SuperIllustration() {
         </g>
       </g>
       <g className="landing-float-delay">
-        <image href="/icons/super-mascot.svg" x="56" y="137" width="205" height="230" />
-        <Gem x={416} y={98} />
+        <image href="/landing/duo-super.webp" x="28" y="91" width="242" height="242" />
+        <Gem x={475} y={41} />
       </g>
       <path
-        d="M131 106v25m-12-12h25m282 173v26m-13-13h26"
+        d="M106 56v25m-12-12h25m355 245v26m-13-13h26"
         stroke="#cf8fff"
         strokeWidth="6"
         strokeLinecap="round"
@@ -393,7 +410,9 @@ export function RewardsIllustration() {
       <g transform="translate(394 75)">
         <Phone frame="#51b911">
           <rect x="24" y="49" width="119" height="193" rx="16" fill="#defbb5" />
-          <Mascot x={13} y={82} size={142} />
+          <g className="landing-float">
+            <Mascot x={13} y={82} size={142} pose="celebrate" />
+          </g>
         </Phone>
       </g>
       <g transform="translate(178 182) rotate(-12)">

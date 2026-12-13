@@ -9,7 +9,6 @@ type Course = {
   code: string;
   name: string;
   available: boolean;
-  flag: string;
 };
 
 const COURSES: Course[] = [
@@ -17,49 +16,41 @@ const COURSES: Course[] = [
     code: "EN",
     name: "English",
     available: false,
-    flag: "linear-gradient(#22599b,#22599b) left top / 43% 53% no-repeat, repeating-linear-gradient(#ed4857 0 8%, white 8% 16%)",
   },
   {
     code: "ES",
     name: "Spanish",
     available: true,
-    flag: "linear-gradient(#c82f40 25%, #ffcb4f 25% 75%, #c82f40 75%)",
   },
   {
     code: "FR",
     name: "French",
     available: false,
-    flag: "linear-gradient(90deg, #2357a9 33%, white 33% 67%, #dc3e4e 67%)",
   },
   {
     code: "DE",
     name: "German",
     available: false,
-    flag: "linear-gradient(#222 33%, #db3344 33% 67%, #ffca43 67%)",
   },
   {
     code: "IT",
     name: "Italian",
     available: false,
-    flag: "linear-gradient(90deg, #329665 33%, white 33% 67%, #d63f4a 67%)",
   },
   {
     code: "PT",
     name: "Portuguese",
     available: false,
-    flag: "radial-gradient(circle at 40% 50%, #f8d44e 0 18%, transparent 19%), linear-gradient(90deg,#288744 40%, #e63f42 40%)",
   },
   {
     code: "JA",
     name: "Japanese",
     available: false,
-    flag: "radial-gradient(circle, #b51d3f 0 28%, white 30%)",
   },
   {
     code: "KO",
     name: "Korean",
     available: false,
-    flag: "linear-gradient(160deg, #df4257 48%, #2258ae 50%) center / 42% 58% no-repeat, white",
   },
 ];
 
@@ -242,10 +233,12 @@ export function CourseCarousel() {
           {COURSES.map((course) => {
             const content = (
               <>
-                <span
-                  aria-hidden="true"
+                <Image
+                  src={"/landing/flag-" + course.code.toLowerCase() + ".svg"}
+                  width={36}
+                  height={24}
+                  alt=""
                   className="h-6 w-9 shrink-0 rounded border border-[rgb(var(--color-swan))]"
-                  style={{ background: course.flag }}
                 />
                 <span className="min-w-0">
                   <span className="block whitespace-nowrap text-sm font-black tracking-wide text-[rgb(var(--color-eel))] uppercase">

@@ -114,6 +114,23 @@ body {
   animation-delay: -2s;
 }
 
+@keyframes landing-wave {
+  0%, 15%, 40%, 100% {
+    transform: rotate(0);
+  }
+  23%, 34% {
+    transform: rotate(-18deg);
+  }
+  28% {
+    transform: rotate(6deg);
+  }
+}
+
+.landing-wave {
+  transform-origin: 71px 91px;
+  animation: landing-wave 5s ease-in-out infinite;
+}
+
 .duo-btn-3d {
   display: inline-flex;
   align-items: center;
@@ -147,7 +164,8 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .landing-float,
-  .landing-float-delay {
+  .landing-float-delay,
+  .landing-wave {
     animation: none;
   }
 

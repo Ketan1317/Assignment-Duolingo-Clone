@@ -15,9 +15,9 @@ export function readTheme(): ThemePreference {
     const theme = localStorage.getItem("duo_theme");
     if (theme === "light" || theme === "dark" || theme === "system") return theme;
     const legacy = localStorage.getItem("duo_dark_mode");
-    return legacy === "1" ? "dark" : legacy === "0" ? "light" : "system";
+    return legacy === "1" ? "dark" : "light";
   } catch {
-    return "system";
+    return "light";
   }
 }
 
@@ -36,7 +36,7 @@ interface UiState {
 }
 
 export const useUiStore = create<UiState>((set, get) => ({
-  theme: "system",
+  theme: "light",
   darkMode: false,
   syncTheme: (theme) => {
     const dark =

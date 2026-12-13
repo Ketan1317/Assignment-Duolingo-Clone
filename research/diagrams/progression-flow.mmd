@@ -1,8 +1,0 @@
-stateDiagram-v2
-    [*] --> Locked : Seeded Default (global_order > 3)
-    [*] --> Available : First Uncompleted Lesson (global_order == 3)
-    [*] --> Completed : Seeded Completed Lessons (global_order 1..2)
-
-    Locked --> Available : Previous Lesson Completed (global_order - 1)
-    Available --> Completed : Complete Lesson Session (POST /complete)
-    Completed --> Completed : Replay Lesson (Practice / Review XP)

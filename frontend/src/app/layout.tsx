@@ -29,11 +29,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script
           dangerouslySetInnerHTML={{
             __html: `(() => {
-          let theme = "system";
+          let theme = "light";
           try {
             const old = localStorage.getItem("duo_dark_mode");
             const saved = localStorage.getItem("duo_theme");
-            theme = saved === "light" || saved === "dark" || saved === "system" ? saved : (old === "1" ? "dark" : old === "0" ? "light" : "system");
+            theme = saved === "light" || saved === "dark" || saved === "system" ? saved : (old === "1" ? "dark" : "light");
           } catch {}
           document.documentElement.classList.toggle("dark", theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches));
         })();`,
