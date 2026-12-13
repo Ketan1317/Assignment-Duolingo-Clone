@@ -15,7 +15,7 @@ const MAX_RECORDING_SECONDS = 10;
 const MIN_AUDIO_BLOB_BYTES = 256;
 const MIN_AUDIO_PEAK_RMS = 0.004;
 
-type MicStatus = "ready" | "recording" | "transcribing" | "transcribed" | "error";
+type MicStatus = "ready" | "requesting" | "recording" | "transcribing" | "transcribed" | "error";
 
 interface SpeakingExerciseProps {
   exercise: Exercise;
@@ -55,6 +55,7 @@ export function SpeakingExercise({
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const chunksRef = useRef<BlobPart[]>([]);
   const peakRmsRef = useRef<number>(0);
+  const captureGeneration = useRef(0);
 
   const transcript = value && value.type === "speaking" ? value.transcript : null;
 
@@ -82,6 +83,7 @@ export function SpeakingExercise({
 
   useEffect(() => {
     return () => {
+      captureGeneration.current += 1;
       stopResources();
     };
   }, [stopResources]);
@@ -97,7 +99,7 @@ export function SpeakingExercise({
   }, []);
 
   const handleStartRecording = async () => {
-    if (disabled || status === "transcribing") return;
+    if (disabled || status === "requesting" || status === "transcribing") return;
 
     if (
       typeof navigator === "undefined" ||
@@ -112,6 +114,8 @@ export function SpeakingExercise({
     }
 
     setErrorMsg(null);
+    setStatus("requesting");
+    const generation = ++captureGeneration.current;
     onChange(null);
     setConfidence(null);
     chunksRef.current = [];
@@ -121,6 +125,7 @@ export function SpeakingExercise({
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch (err) {
+      if (generation !== captureGeneration.current) return;
       const domName = err instanceof DOMException ? err.name : "";
       setStatus("error");
       setErrorMsg(
@@ -131,7 +136,22 @@ export function SpeakingExercise({
       return;
     }
 
+    if (generation !== captureGeneration.current) {
+      stream.getTracks().forEach((track) => track.stop());
+      return;
+    }
+    const microphone = stream.getAudioTracks()[0];
+    const microphoneUnavailable = () =>
+      !microphone || !microphone.enabled || microphone.muted || microphone.readyState === "ended";
+    const mutedMessage = "Your microphone is muted or disconnected. Turn it on and try again.";
+    if (microphoneUnavailable()) {
+      stream.getTracks().forEach((track) => track.stop());
+      setErrorMsg(mutedMessage);
+      setStatus("error");
+      return;
+    }
     streamRef.current = stream;
+    let sampledAudio = false;
 
     // Optional lightweight RMS monitor to catch pure silence before spending API quota
     try {
@@ -147,22 +167,38 @@ export function SpeakingExercise({
         source.connect(analyser);
         const buf = new Float32Array(analyser.fftSize);
         const sampleRms = () => {
-          if (!recorderRef.current || recorderRef.current.state !== "recording") return;
-          analyser.getFloatTimeDomainData(buf);
-          let sum = 0;
-          for (let i = 0; i < buf.length; i += 1) sum += buf[i] * buf[i];
-          const rms = Math.sqrt(sum / buf.length);
-          if (rms > peakRmsRef.current) peakRmsRef.current = rms;
+          if (
+            generation !== captureGeneration.current ||
+            !recorderRef.current ||
+            recorderRef.current.state !== "recording"
+          )
+            return;
+          if (ctx.state === "running") {
+            sampledAudio = true;
+            analyser.getFloatTimeDomainData(buf);
+            let sum = 0;
+            for (let i = 0; i < buf.length; i += 1) sum += buf[i] * buf[i];
+            const rms = Math.sqrt(sum / buf.length);
+            if (rms > peakRmsRef.current) peakRmsRef.current = rms;
+          }
           requestAnimationFrame(sampleRms);
         };
         requestAnimationFrame(sampleRms);
       }
     } catch {
-      peakRmsRef.current = 1; // Fallback gracefully if Web Audio fails
+      // Server validation still runs if this browser cannot measure input levels.
     }
 
     const mimeType = pickSupportedMimeType();
-    const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+    let recorder: MediaRecorder;
+    try {
+      recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+    } catch {
+      stopResources();
+      setErrorMsg("Could not start recording. Check your microphone and retry.");
+      setStatus("error");
+      return;
+    }
     recorderRef.current = recorder;
 
     recorder.ondataavailable = (ev) => {
@@ -172,21 +208,23 @@ export function SpeakingExercise({
     };
 
     recorder.onstop = async () => {
+      if (generation !== captureGeneration.current) return;
+      const micUnavailable = microphoneUnavailable();
       const capturedMime = recorder.mimeType || mimeType || "audio/webm";
       const blob = new Blob(chunksRef.current, { type: capturedMime });
-      stream.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
-      if (audioCtxRef.current) {
-        void audioCtxRef.current.close().catch(() => undefined);
-        audioCtxRef.current = null;
-      }
+      stopResources();
 
       if (
+        micUnavailable ||
         blob.size < MIN_AUDIO_BLOB_BYTES ||
-        (peakRmsRef.current > 0 && peakRmsRef.current < MIN_AUDIO_PEAK_RMS)
+        (sampledAudio && peakRmsRef.current < MIN_AUDIO_PEAK_RMS)
       ) {
         setStatus("error");
-        setErrorMsg("No clear voice detected. Speak into your microphone and try again.");
+        setErrorMsg(
+          micUnavailable
+            ? mutedMessage
+            : "No voice detected. Check that your microphone is on, then speak and try again.",
+        );
         return;
       }
 
@@ -199,10 +237,12 @@ export function SpeakingExercise({
       setStatus("transcribing");
       try {
         const result = await lessonApi.transcribeSpeech(sessionId, exercise.id, blob);
+        if (generation !== captureGeneration.current) return;
         setConfidence(result.confidence);
         setStatus("transcribed");
         onChange({ type: "speaking", transcript: result.transcript });
       } catch (err) {
+        if (generation !== captureGeneration.current) return;
         setStatus("error");
         if (err instanceof ApiError) {
           setErrorMsg(err.message);
@@ -213,7 +253,14 @@ export function SpeakingExercise({
     };
 
     playTilePop(soundEnabled);
-    recorder.start(250);
+    try {
+      recorder.start(250);
+    } catch {
+      stopResources();
+      setErrorMsg("Could not start recording. Check your microphone and retry.");
+      setStatus("error");
+      return;
+    }
     setElapsedSec(0);
     setStatus("recording");
 
@@ -282,7 +329,7 @@ export function SpeakingExercise({
         ) : (
           <button
             type="button"
-            disabled={disabled || status === "transcribing"}
+            disabled={disabled || status === "requesting" || status === "transcribing"}
             onClick={() => void handleStartRecording()}
             aria-label={transcript ? "Record again" : "Tap to speak"}
             className={`duo-btn-3d w-full max-w-[340px] h-14 gap-3 text-sm ${
@@ -291,7 +338,9 @@ export function SpeakingExercise({
                 : "bg-[rgb(var(--color-snow))] text-[rgb(var(--color-macaw))] border-2 border-[rgb(var(--color-swan))] border-b-4 border-b-[rgb(var(--color-locked-lip))] hover:bg-[rgb(var(--color-polar))]"
             }`}
           >
-            {status === "transcribing" ? (
+            {status === "requesting" ? (
+              <span>Opening microphone...</span>
+            ) : status === "transcribing" ? (
               <span>Listening &amp; Checking...</span>
             ) : transcript ? (
               <>
