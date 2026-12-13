@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { memo } from "react";
 
 import { ArtworkIcon } from "@/components/icons/ArtworkIcon";
 import { LessonNode } from "@/components/path/LessonNode";
@@ -29,13 +30,20 @@ function PathCharacter({ level, offsetX }: { level: number; offsetX: number }) {
       {character ? (
         <ArtworkIcon name={character} className="aspect-square h-auto w-full" />
       ) : (
-        <Image src="/mascot.png" alt="" width={4656} height={3697} className="h-auto w-full" />
+        <Image
+          src="/mascot.png"
+          alt=""
+          width={4656}
+          height={3697}
+          sizes="(max-width: 639px) 128px, 256px"
+          className="h-auto w-full"
+        />
       )}
     </div>
   );
 }
 
-export function UnitSection({
+export const UnitSection = memo(function UnitSection({
   unit,
   showMascot,
   activeLessonId,
@@ -47,7 +55,7 @@ export function UnitSection({
   showMascot: boolean;
   activeLessonId?: number;
   openLessonId: number | null;
-  setOpenLessonId: (id: number | null) => void;
+  setOpenLessonId: React.Dispatch<React.SetStateAction<number | null>>;
   userHearts: number;
 }) {
   const flatNodes = unit.skills.flatMap((skill) =>
@@ -103,10 +111,10 @@ export function UnitSection({
           shadowColor={shadowColor}
           offsetX={offsetX}
           isOpen={openLessonId === lesson.id}
-          onToggle={() => setOpenLessonId(openLessonId === lesson.id ? null : lesson.id)}
+          onToggle={() => setOpenLessonId((openId) => (openId === lesson.id ? null : lesson.id))}
           userHearts={userHearts}
         />
       </div>
     </div>
   );
-}
+});

@@ -246,7 +246,7 @@ export function SpeakingExercise({
         <div className="flex-1 rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] p-4 sm:p-5 space-y-1.5">
           <div className="flex items-center gap-3 flex-wrap">
             {exercise.prompt_audio_text && (
-              <PronunciationButtons text={exercise.prompt_audio_text} enabled={soundEnabled} />
+              <PronunciationButtons text={exercise.prompt_audio_text} />
             )}
             <span className="text-xl font-extrabold text-[rgb(var(--color-black-text))]">
               {exercise.prompt_text}

@@ -14,7 +14,6 @@ export function TypeAnswerExercise({
   onChange,
   onSubmitShortcut,
   disabled,
-  soundEnabled,
 }: {
   exercise: Exercise;
   value: AnswerPayload | null;
@@ -50,9 +49,7 @@ export function TypeAnswerExercise({
       </h1>
 
       <div className="flex items-center gap-3">
-        {exercise.prompt_audio_text && (
-          <PronunciationButtons text={exercise.prompt_audio_text} enabled={soundEnabled} />
-        )}
+        {exercise.prompt_audio_text && <PronunciationButtons text={exercise.prompt_audio_text} />}
         <div>
           <p className="text-xl font-extrabold text-[rgb(var(--color-black-text))]">
             {exercise.prompt_text}

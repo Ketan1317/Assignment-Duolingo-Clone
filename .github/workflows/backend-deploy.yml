@@ -3,15 +3,6 @@ name: Deploy backend
 on:
   push:
     branches: [main]
-    paths:
-      - 'backend/app/**'
-      - 'backend/alembic/**'
-      - 'backend/alembic.ini'
-      - 'backend/Dockerfile'
-      - 'backend/.dockerignore'
-      - 'backend/requirements.txt'
-      - '.github/workflows/backend-deploy.yml'
-      - '.github/deploy/**'
   workflow_dispatch:
 
 permissions: {}
@@ -23,24 +14,42 @@ jobs:
     timeout-minutes: 25
     permissions:
       actions: read
+      contents: read
+    outputs:
+      backend_deploy: ${{ steps.paths.outputs.backend_deploy }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Wait for existing CI on this main commit
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check whether the push requires a release
+        id: paths
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.before }}
+        run: bash .github/scripts/changed-paths.sh "$BASE_SHA" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+      - name: Wait for backend CI on this main commit
+        if: steps.paths.outputs.backend_deploy == 'true'
         shell: bash
         run: |
-          for attempt in {1..120}; do
-            run=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+          for _ in {1..120}; do
+            run_id=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
               -f head_sha="$GITHUB_SHA" -f branch=main -f event=push -f per_page=1 \
-              --jq '.workflow_runs[0] | [.status, .conclusion] | join(" ")')
-            if [[ $run == "completed success" ]]; then exit 0; fi
-            if [[ $run == completed\ * ]]; then
-              echo "::error::CI did not pass for this commit."
-              exit 1
+              --jq '.workflow_runs[0].id // empty')
+            if [[ -n $run_id ]]; then
+              result=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs" \
+                --jq '.jobs[] | select(.name == "backend" and .status == "completed") | .conclusion')
+              if [[ $result == success ]]; then exit 0; fi
+              if [[ -n $result ]]; then
+                echo "::error::Backend CI did not pass for this commit ($result)."
+                exit 1
+              fi
             fi
             sleep 10
           done
-          echo "::error::Timed out waiting for CI on this commit."
+          echo "::error::Timed out waiting for backend CI on this commit."
           exit 1
 
   manual-ci:
@@ -55,7 +64,8 @@ jobs:
     needs: [push-ci, manual-ci]
     if: |
       !cancelled() && github.ref == 'refs/heads/main' &&
-      (needs.push-ci.result == 'success' || needs.manual-ci.result == 'success')
+      ((needs.push-ci.result == 'success' && needs.push-ci.outputs.backend_deploy == 'true') ||
+       needs.manual-ci.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     concurrency:

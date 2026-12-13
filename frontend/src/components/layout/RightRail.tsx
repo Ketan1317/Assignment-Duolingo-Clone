@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Award } from "lucide-react";
-import React, { Suspense } from "react";
+import React, { Suspense, useSyncExternalStore } from "react";
 
 import {
   GemIcon,
@@ -13,7 +13,7 @@ import {
 } from "@/components/icons/DuoIcons";
 import { TopStatsBar } from "@/components/layout/TopStatsBar";
 import type { UserSummary } from "@/features/gamification/types";
-import type { LeaderboardResponse } from "@/features/leaderboard/types";
+import { useLeaderboardQuery } from "@/features/leaderboard/hooks";
 import { useProfileQuery } from "@/features/profile/hooks";
 import { ProfileFamilyCard } from "@/components/profile/ProfileFamilyCard";
 import { MonthlyChallengesCard } from "@/components/quests/MonthlyChallengesCard";
@@ -162,15 +162,26 @@ function DailyQuestsCard({
   );
 }
 
-export function RightRail({
-  user,
-  leaderboard,
-}: {
-  user?: UserSummary;
-  leaderboard?: LeaderboardResponse;
-}) {
+const RAIL_MEDIA_QUERY = "(min-width: 1054px)";
+
+function subscribeToRailVisibility(onChange: () => void) {
+  const media = window.matchMedia(RAIL_MEDIA_QUERY);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+export function RightRail({ user }: { user?: UserSummary }) {
   const pathname = usePathname();
-  const { data: profile } = useProfileQuery();
+  const visible = useSyncExternalStore(
+    subscribeToRailVisibility,
+    () => window.matchMedia(RAIL_MEDIA_QUERY).matches,
+    () => false,
+  );
+  const { data: profile } = useProfileQuery(visible && pathname.startsWith("/profile"));
+  const showsLeague = !["/leaderboard", "/quests", "/settings"].some((route) =>
+    pathname.startsWith(route),
+  );
+  const { data: leaderboard } = useLeaderboardQuery(25, 0, visible && showsLeague);
 
   if (pathname === "/settings/avatar") {
     return null;

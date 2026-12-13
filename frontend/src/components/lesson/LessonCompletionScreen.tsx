@@ -37,7 +37,6 @@ export function LessonCompletionScreen({
   legendary,
   reviewLog,
   reviewOpen,
-  soundEnabled,
   onReviewOpenChange,
   onContinue,
 }: {
@@ -48,7 +47,6 @@ export function LessonCompletionScreen({
   legendary: boolean;
   reviewLog: ReviewItem[];
   reviewOpen: boolean;
-  soundEnabled: boolean;
   onReviewOpenChange: (open: boolean) => void;
   onContinue: () => void;
 }) {
@@ -164,7 +162,6 @@ export function LessonCompletionScreen({
         items={reviewLog}
         open={reviewOpen}
         onClose={() => onReviewOpenChange(false)}
-        soundEnabled={soundEnabled}
       />
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 let audioCtx: AudioContext | null = null;
+let activeUtterance: SpeechSynthesisUtterance | null = null;
 
 function getCtx(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -69,25 +70,36 @@ export function speakSpanish(
   onUnavailable?: () => void,
 ) {
   if (!enabled || !text) return;
-  if (typeof window === "undefined" || !window.speechSynthesis) {
+  const synthesis = typeof window === "undefined" ? undefined : window.speechSynthesis;
+  if (!synthesis) {
     onUnavailable?.();
     return;
   }
   try {
-    window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = "es-ES";
-    const voices = window.speechSynthesis.getVoices();
-    utter.voice =
-      voices.find((voice) => voice.lang.toLowerCase() === utter.lang.toLowerCase()) ??
-      voices.find((voice) => voice.lang.toLowerCase().split("-")[0] === "es") ??
-      null;
+    const voices = synthesis.getVoices();
+    const voice =
+      voices.find((voice) => voice.lang.toLowerCase() === "es-es") ??
+      voices.find((voice) => /^es(?:[-_]|$)/i.test(voice.lang));
+    utter.lang = voice?.lang ?? "es-ES";
+    if (voice) utter.voice = voice;
     utter.rate = slow ? 0.65 : 1;
-    utter.onerror = ({ error }) => {
-      if (error !== "canceled" && error !== "interrupted") onUnavailable?.();
+    const release = () => {
+      if (activeUtterance !== utter) return false;
+      activeUtterance = null;
+      return true;
     };
-    window.speechSynthesis.speak(utter);
+    utter.onend = release;
+    utter.onerror = ({ error }) => {
+      if (release() && error !== "canceled" && error !== "interrupted") onUnavailable?.();
+    };
+    // Keep a reference until playback ends and ignore callbacks from replaced audio.
+    activeUtterance = utter;
+    synthesis.cancel();
+    if (synthesis.paused) synthesis.resume();
+    synthesis.speak(utter);
   } catch {
+    activeUtterance = null;
     onUnavailable?.();
   }
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import confetti from "canvas-confetti";
+import type { Options, Shape } from "canvas-confetti";
 
 export type CelebrationPreset =
   | "lessonComplete"
@@ -56,8 +56,13 @@ function particleScale(): number {
   return window.innerWidth < 640 ? 0.6 : 1;
 }
 
-function fireSideCannons(colors: string[], scale: number, withStars = false): void {
-  const shapes: confetti.Shape[] = withStars ? ["star", "circle", "square"] : ["circle", "square"];
+function fireSideCannons(
+  confetti: (options: Options) => unknown,
+  colors: string[],
+  scale: number,
+  withStars = false,
+): void {
+  const shapes: Shape[] = withStars ? ["star", "circle", "square"] : ["circle", "square"];
   const count = Math.max(18, Math.round(36 * scale));
 
   void confetti({
@@ -88,9 +93,17 @@ function fireSideCannons(colors: string[], scale: number, withStars = false): vo
  * Respects `prefers-reduced-motion`, adapts particle volume for mobile,
  * and deduplicates repeated calls across renders/refreshes when `dedupeKey` is provided.
  */
-export function triggerCelebration(preset: CelebrationPreset, dedupeKey?: string): boolean {
+export async function triggerCelebration(
+  preset: CelebrationPreset,
+  dedupeKey?: string,
+): Promise<boolean> {
   if (typeof window === "undefined" || isReducedMotion()) return false;
   if (dedupeKey && hasCelebrated(dedupeKey)) return false;
+  const confetti = await import("canvas-confetti").then(
+    (module) => module.default,
+    () => null,
+  );
+  if (!confetti || isReducedMotion() || (dedupeKey && hasCelebrated(dedupeKey))) return false;
   if (dedupeKey) markCelebrated(dedupeKey);
 
   const scale = particleScale();
@@ -109,9 +122,9 @@ export function triggerCelebration(preset: CelebrationPreset, dedupeKey?: string
     }
 
     case "perfectScore": {
-      fireSideCannons(DUOLINGO_PALETTE, scale);
+      fireSideCannons(confetti, DUOLINGO_PALETTE, scale);
       setTimeout(() => {
-        if (!isReducedMotion()) fireSideCannons(DUOLINGO_PALETTE, scale * 0.85, true);
+        if (!isReducedMotion()) fireSideCannons(confetti, DUOLINGO_PALETTE, scale * 0.85, true);
       }, 240);
       return true;
     }
@@ -157,7 +170,7 @@ export function triggerCelebration(preset: CelebrationPreset, dedupeKey?: string
     }
 
     case "legendaryComplete": {
-      fireSideCannons(LEGENDARY_PALETTE, scale, true);
+      fireSideCannons(confetti, LEGENDARY_PALETTE, scale, true);
       setTimeout(() => {
         if (!isReducedMotion()) {
           void confetti({

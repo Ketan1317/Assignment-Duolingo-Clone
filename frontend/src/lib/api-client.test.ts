@@ -9,6 +9,17 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it("does not send a JSON content type on bodyless GET requests", async () => {
+  const fetchMock = vi.fn().mockResolvedValue(Response.json({}, { status: 503 }));
+  vi.stubGlobal("fetch", fetchMock);
+
+  await expect(leaderboardApi.getLeaderboard(25)).rejects.toMatchObject({ status: 503 });
+
+  const options = fetchMock.mock.calls[0][1] as RequestInit;
+  expect(options.method).toBe("GET");
+  expect(new Headers(options.headers).has("Content-Type")).toBe(false);
+});
+
 it("carries a validated lesson from start through feedback to earned XP", async () => {
   const sessionId = "0da384e0-832a-44c5-b8e9-aadc779f2f50";
   const exercise = {

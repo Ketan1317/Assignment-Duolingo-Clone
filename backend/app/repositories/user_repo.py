@@ -38,23 +38,6 @@ class UserRepository:
             self._db.scalars(select(UserLessonProgress).where(UserLessonProgress.user_id == user_id)).all()
         )
 
-    def furthest_unlocked_chapter(self, user_id: int, course_id: int) -> int:
-        return (
-            self._db.scalar(
-                select(func.max(Unit.order_index))
-                .select_from(UserLessonProgress)
-                .join(Lesson, Lesson.id == UserLessonProgress.lesson_id)
-                .join(Skill, Skill.id == Lesson.skill_id)
-                .join(Unit, Unit.id == Skill.unit_id)
-                .where(
-                    UserLessonProgress.user_id == user_id,
-                    UserLessonProgress.status.in_(("available", "completed")),
-                    Unit.course_id == course_id,
-                )
-            )
-            or 1
-        )
-
     def list_unlocked_lesson_ids(self, user_id: int) -> list[int]:
         return list(
             self._db.scalars(

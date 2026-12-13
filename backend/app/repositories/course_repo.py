@@ -1,7 +1,7 @@
 """Course, unit, skill, lesson, and exercise persistence queries."""
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.models.course import Course, Exercise, Lesson, Skill, Unit
 
@@ -31,7 +31,7 @@ class CourseRepository:
             select(Lesson)
             .where(Lesson.id == lesson_id)
             .options(
-                selectinload(Lesson.skill).selectinload(Skill.unit),
+                joinedload(Lesson.skill).joinedload(Skill.unit),
                 selectinload(Lesson.exercises.and_(Exercise.is_listening_practice.is_(False))).selectinload(
                     Exercise.options
                 ),
@@ -85,9 +85,8 @@ class CourseRepository:
         )
 
     def get_exercise_with_options(self, exercise_id: int) -> Exercise | None:
-        return self._db.scalar(
-            select(Exercise).where(Exercise.id == exercise_id).options(selectinload(Exercise.options))
-        )
+        stmt = select(Exercise).where(Exercise.id == exercise_id).options(joinedload(Exercise.options))
+        return self._db.scalars(stmt).unique().one_or_none()
 
     def get_course_language_for_exercise(self, exercise_id: int) -> tuple[str | None, str | None]:
         """Resolve (flag_code, target_language) for the course owning an exercise."""

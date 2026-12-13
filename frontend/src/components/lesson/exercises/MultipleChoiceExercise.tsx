@@ -119,11 +119,15 @@ export function MultipleChoiceExercise({
       {listening ? (
         <div className="rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-polar))] px-5 py-6">
           <h1 className="mb-4 text-2xl font-black">{exercise.prompt_instruction}</h1>
-          {soundEnabled && exercise.prompt_audio_text ? (
-            <PronunciationButtons text={exercise.prompt_audio_text} enabled showLabels />
+          {exercise.prompt_audio_text ? (
+            <PronunciationButtons
+              text={exercise.prompt_audio_text}
+              showLabels
+              requiredForListening
+            />
           ) : (
             <p role="status" className="text-sm font-bold">
-              Enable sound in Settings to hear the prompt.
+              This prompt has no audio.
             </p>
           )}
         </div>
@@ -146,7 +150,7 @@ export function MultipleChoiceExercise({
             <CompanionCharacter variant="zari" size={64} className="shrink-0" />
             <div className="inline-flex items-center gap-3 px-4 py-3 rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))]">
               {exercise.prompt_audio_text && (
-                <PronunciationButtons text={exercise.prompt_audio_text} enabled={soundEnabled} />
+                <PronunciationButtons text={exercise.prompt_audio_text} />
               )}
               <span className="text-[17px] font-extrabold text-[rgb(var(--color-black-text))] decoration-dotted underline underline-offset-4 decoration-[rgb(var(--color-hare))]">
                 {exercise.prompt_text}

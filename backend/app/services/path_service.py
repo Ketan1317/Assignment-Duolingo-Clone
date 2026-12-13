@@ -46,6 +46,7 @@ class PathService:
         progress_by_lesson = {row.lesson_id: row for row in progress_rows}
 
         units_out: list[UnitPathOut] = []
+        furthest_unlocked_chapter = 1
         for unit in sorted(course.units, key=lambda u: u.order_index):
             unit_completed = 0
             unit_total = 0
@@ -58,6 +59,8 @@ class PathService:
 
                 for lesson in skill_lessons:
                     prog = progress_by_lesson.get(lesson.id)
+                    if prog and prog.status in ("available", "completed"):
+                        furthest_unlocked_chapter = unit.order_index
                     status = prog.status if prog else ("available" if lesson.global_order == 1 else "locked")
                     if status == "completed":
                         skill_completed += 1
@@ -116,8 +119,6 @@ class PathService:
             course_code=course.code,
             course_title=course.title,
             flag_code=course.flag_code,
-            current_level=(self._user_repo.furthest_unlocked_chapter(user.id, course.id) - 1)
-            // CHAPTERS_PER_LEVEL
-            + 1,
+            current_level=(furthest_unlocked_chapter - 1) // CHAPTERS_PER_LEVEL + 1,
             units=units_out,
         )

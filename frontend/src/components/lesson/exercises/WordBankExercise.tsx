@@ -66,9 +66,7 @@ export function WordBankExercise({
         <CompanionCharacter variant="oscar" size={88} className="shrink-0" />
         <div className="relative rounded-2xl border-2 border-[rgb(var(--color-swan))] bg-[rgb(var(--color-snow))] px-5 py-3.5 flex items-center gap-3">
           <span className="absolute -left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 rotate-45 bg-[rgb(var(--color-snow))] border-l-2 border-b-2 border-[rgb(var(--color-swan))]" />
-          {exercise.prompt_audio_text && (
-            <PronunciationButtons text={exercise.prompt_audio_text} enabled={soundEnabled} />
-          )}
+          {exercise.prompt_audio_text && <PronunciationButtons text={exercise.prompt_audio_text} />}
           <p className="text-[17px] font-bold text-[rgb(var(--color-black-text))] underline decoration-dotted decoration-[rgb(var(--color-hare))] underline-offset-4">
             {exercise.prompt_text}
           </p>

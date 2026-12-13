@@ -3,7 +3,7 @@
 import { ArrowDown, ArrowUp, NotebookText } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { UnitSection } from "@/components/path/UnitSection";
 import { MascotLoader } from "@/components/ui/MascotLoader";
@@ -21,7 +21,7 @@ const LEVEL_NAMES: Record<number, string> = {
 };
 
 export default function LearnPage() {
-  const { data: path, isLoading, isError, refetch } = useLearningPathQuery();
+  const { data: path, isLoading, refetch } = useLearningPathQuery();
   const { data: me } = useMeQuery();
 
   const [openLessonId, setOpenLessonId] = useState<number | null>(null);
@@ -29,22 +29,45 @@ export default function LearnPage() {
   const [jumpDirection, setJumpDirection] = useState<"up" | "down" | null>(null);
   const scrolledRef = useRef(false);
   const headerRef = useRef<HTMLDivElement>(null);
+  const pathRef = useRef<HTMLDivElement>(null);
+  const levels = useMemo(() => {
+    const chaptersByLevel = new Map<number, NonNullable<typeof path>["units"]>();
+    for (const unit of path?.units ?? []) {
+      const chapters = chaptersByLevel.get(unit.level);
+      if (chapters) chapters.push(unit);
+      else chaptersByLevel.set(unit.level, [unit]);
+    }
+    return [...chaptersByLevel];
+  }, [path]);
+  const activeLessonId = useMemo(
+    () =>
+      path?.units
+        .filter((unit) => unit.level === path.current_level)
+        .flatMap((unit) => unit.skills.flatMap((skill) => skill.lessons))
+        .find((lesson) => lesson.status === "available")?.id,
+    [path],
+  );
 
   const syncScrollState = useCallback(() => {
     if (!path?.units.length) return;
 
     // 1. Determine which unit is currently active below the sticky header.
-    const unitEls = Array.from(document.querySelectorAll<HTMLElement>("[data-unit-order]"));
+    const unitEls = pathRef.current?.querySelectorAll<HTMLElement>("[data-unit-order]");
+    if (!unitEls?.length) return;
     const headerThreshold = headerRef.current?.getBoundingClientRect().bottom ?? 0;
     let currentOrder = path.units[0].order_index;
 
-    for (const el of unitEls) {
-      const rect = el.getBoundingClientRect();
-      if (rect.top <= headerThreshold) {
-        const parsed = Number(el.dataset.unitOrder);
-        if (!Number.isNaN(parsed)) {
-          currentOrder = parsed;
-        }
+    // Chapter rows are in vertical order, so the last row above the header needs only log(n) reads.
+    let low = 0;
+    let high = unitEls.length - 1;
+    while (low <= high) {
+      const middle = Math.floor((low + high) / 2);
+      const el = unitEls[middle];
+      if (el.getBoundingClientRect().top <= headerThreshold) {
+        currentOrder = Number(el.dataset.unitOrder);
+        low = middle + 1;
+      } else {
+        high = middle - 1;
       }
     }
     setActiveUnitOrder(currentOrder);
@@ -141,16 +164,11 @@ export default function LearnPage() {
     return <MascotLoader label="Loading your learning path…" />;
   }
 
-  if (isError || !path) return <LoadError label="your Spanish path" retry={() => void refetch()} />;
+  if (!path) return <LoadError label="your Spanish path" retry={() => void refetch()} />;
   if (!path.units.length) return <p role="status">No units are available yet.</p>;
 
   const activeUnit = path.units.find((u) => u.order_index === activeUnitOrder) ?? path.units[0];
   const activeTheme = getLevelTheme(activeUnit.level);
-  const levels = Array.from(new Set(path.units.map((unit) => unit.level)));
-  const activeLessonId = path.units
-    .filter((unit) => unit.level === path.current_level)
-    .flatMap((unit) => unit.skills.flatMap((skill) => skill.lessons))
-    .find((lesson) => lesson.status === "available")?.id;
 
   return (
     <div className="relative">
@@ -192,8 +210,8 @@ export default function LearnPage() {
         </div>
       </div>
 
-      <div className="space-y-9 pt-4">
-        {levels.map((level) => (
+      <div ref={pathRef} className="space-y-9 pt-4">
+        {levels.map(([level, chapters]) => (
           <section key={level} aria-labelledby={`path-level-${level}`}>
             <h2
               id={`path-level-${level}`}
@@ -205,19 +223,23 @@ export default function LearnPage() {
               </span>
             </h2>
             <div className="flex flex-col gap-3">
-              {path.units
-                .filter((unit) => unit.level === level)
-                .map((unit, index, chapters) => (
-                  <UnitSection
-                    key={unit.id}
-                    unit={unit}
-                    showMascot={index === Math.floor(chapters.length / 2)}
-                    activeLessonId={activeLessonId}
-                    openLessonId={openLessonId}
-                    setOpenLessonId={setOpenLessonId}
-                    userHearts={me?.hearts ?? 5}
-                  />
-                ))}
+              {chapters.map((unit, index) => (
+                <UnitSection
+                  key={unit.id}
+                  unit={unit}
+                  showMascot={index === Math.floor(chapters.length / 2)}
+                  activeLessonId={activeLessonId}
+                  openLessonId={
+                    unit.skills.some((skill) =>
+                      skill.lessons.some((lesson) => lesson.id === openLessonId),
+                    )
+                      ? openLessonId
+                      : null
+                  }
+                  setOpenLessonId={setOpenLessonId}
+                  userHearts={me?.hearts ?? 5}
+                />
+              ))}
             </div>
           </section>
         ))}

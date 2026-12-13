@@ -6,14 +6,16 @@ import { useUiStore } from "@/stores/uiStore";
 
 export function PronunciationButtons({
   text,
-  enabled,
   showLabels = false,
+  requiredForListening = false,
 }: {
   text: string;
-  enabled: boolean;
   showLabels?: boolean;
+  requiredForListening?: boolean;
 }) {
   const pushToast = useUiStore((state) => state.pushToast);
+  const pronunciationAudio = useUiStore((state) => state.pronunciationAudio);
+  const enabled = requiredForListening || pronunciationAudio;
   const play = (slow: boolean) =>
     speakSpanish(text, enabled, slow, () =>
       pushToast("Pronunciation audio is unavailable on this device.", "blue"),

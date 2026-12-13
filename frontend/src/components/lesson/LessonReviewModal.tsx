@@ -11,13 +11,12 @@ export function LessonReviewModal({
   items,
   open,
   onClose,
-  soundEnabled,
 }: {
   items: ReviewItem[];
   open: boolean;
   onClose: () => void;
-  soundEnabled: boolean;
 }) {
+  const pronunciationAudio = useUiStore((state) => state.pronunciationAudio);
   const pushToast = useUiStore((state) => state.pushToast);
   const correct = items.filter((item) => item.correct).length;
   const missed = items.length - correct;
@@ -68,12 +67,12 @@ export function LessonReviewModal({
                   <span lang={item.audioText ? "es" : undefined}>{item.solution}</span>
                 </p>
               </div>
-              {item.audioText && soundEnabled && (
+              {item.audioText && pronunciationAudio && (
                 <button
                   type="button"
                   aria-label={`Replay audio for answer ${index + 1}`}
                   onClick={() =>
-                    speakSpanish(item.audioText, soundEnabled, false, () =>
+                    speakSpanish(item.audioText, pronunciationAudio, false, () =>
                       pushToast("Pronunciation audio is unavailable on this device.", "blue"),
                     )
                   }

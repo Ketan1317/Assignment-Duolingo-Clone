@@ -6,19 +6,31 @@ import React, { useEffect, useState } from "react";
 
 import { ToastStack } from "@/components/ui/Toast";
 import { useMeQuery } from "@/features/gamification/hooks";
-import { readTheme, useUiStore } from "@/stores/uiStore";
+import {
+  PRONUNCIATION_STORAGE_KEY,
+  readPronunciationAudio,
+  readTheme,
+  useUiStore,
+} from "@/stores/uiStore";
 
 function ThemeSync() {
   const syncTheme = useUiStore((s) => s.syncTheme);
   useEffect(() => {
     const preference = matchMedia("(prefers-color-scheme: dark)");
     const sync = () => syncTheme(readTheme());
+    const syncPronunciation = () =>
+      useUiStore.setState({ pronunciationAudio: readPronunciationAudio() });
+    const onStorage = (event: StorageEvent) => {
+      sync();
+      if (event.key === PRONUNCIATION_STORAGE_KEY || event.key === null) syncPronunciation();
+    };
     sync();
+    syncPronunciation();
     preference.addEventListener("change", sync);
-    window.addEventListener("storage", sync);
+    window.addEventListener("storage", onStorage);
     return () => {
       preference.removeEventListener("change", sync);
-      window.removeEventListener("storage", sync);
+      window.removeEventListener("storage", onStorage);
     };
   }, [syncTheme]);
 

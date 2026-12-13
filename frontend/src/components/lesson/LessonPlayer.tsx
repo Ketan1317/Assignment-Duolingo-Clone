@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import {
   Check,
   Clock,
@@ -541,7 +542,6 @@ export function LessonPlayer({
         legendary={legendary}
         reviewLog={state.reviewLog}
         reviewOpen={state.reviewOpen}
-        soundEnabled={soundEnabled}
         onReviewOpenChange={(open) => dispatch({ type: "SET_REVIEW_OPEN", open })}
         onContinue={() => router.push(listening ? returnPath : "/learn")}
       />
@@ -846,7 +846,13 @@ export function LessonPlayer({
         maxWidthClassName="max-w-sm text-center"
         ariaLabel="Quit Lesson Confirmation"
       >
-        <DuoMascot mood="sad" size={84} className="mx-auto mb-3" />
+        <Image
+          src="/landing/duo-super.webp"
+          alt=""
+          width={84}
+          height={84}
+          className="mx-auto mb-3"
+        />
         <h3 className="text-xl font-black text-[rgb(var(--color-black-text))] mb-2">
           {motivationalMessagesEnabled ? "Wait, don't go!" : "End this session?"}
         </h3>
