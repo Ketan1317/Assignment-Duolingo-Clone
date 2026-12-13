@@ -19,7 +19,7 @@ An unofficial full-stack assignment that implements the core language-learning l
 | Responsive layout and dark mode | Implemented bonus | Desktop, tablet, and mobile navigation layouts. Light is the default, with Dark and System options saved in the browser. |
 | Accounts, purchases, friends, and other languages | Simplified or placeholders | All clients use the same seeded learner for a given backend. Gems and heart refills use simulated currency. Super, Streak Freeze, social features, and other courses appear as placeholders. |
 
-The welcome questions are a local simulation. Answers stay in memory for that visit and have no effect on placement, the daily XP goal, or stored progress. Direct links to `/learn` still open the dashboard. See the [original assignment](Assignment%20Duolingo%20Clone.docx) for the submission requirements.
+The welcome questions are a local simulation. Answers stay in memory for that visit and have no effect on placement, the daily XP goal, or stored progress. Direct links to `/learn` still open the dashboard.
 
 ## Architecture
 
@@ -63,7 +63,7 @@ The frontend runs on Node.js 20 in CI and uses Next.js 16, React, and TypeScript
 
 Standard lessons use their seeded XP reward, typically 15 XP, with a 5 XP perfect bonus. Heart-recovery practice awards 10 base XP and restores one heart up to the cap. Timed practice adds a 10 XP bonus and checks a stored deadline on the server. The listening round awards 10 XP without spending hearts or advancing the course. Legendary awards 40 XP on success and ends on a mistake without spending hearts.
 
-SQLite uses foreign keys, WAL, a busy timeout, and request-scoped connections through SQLAlchemy sessions. The single-writer deployment and lazy regeneration avoid a separate job scheduler. See the [lesson walkthrough](CODE_WALKTHROUGH.md) and [domain constants](backend/app/core/constants.py).
+SQLite uses foreign keys, WAL, a busy timeout, and request-scoped SQLAlchemy sessions. The single-writer deployment and lazy regeneration avoid a separate job scheduler. Gameplay limits and rewards are defined in the [domain constants](backend/app/core/constants.py).
 
 ## API
 
@@ -162,8 +162,12 @@ Mixed changes combine the relevant checks. Manual CI runs both suites. Manual ba
 
 The deployment configuration describes a single-instance demo with a short maintenance window during backend replacement. GitHub Actions reads `AWS_REGION`, `AWS_ACCOUNT_ID`, `AWS_ROLE_ARN`, `ECR_REPOSITORY`, `EC2_INSTANCE_ID`, `DEPLOY_DIRECTORY`, `BACKEND_URL`, and `FRONTEND_URL` from repository variables. The setup commands, IAM scopes, and recovery procedures are available in the [deployment runbook from Git history](https://github.com/Ketan1317/Assignment-Duolingo-Clone/blob/02a2820234cf7b22576c44a6e34eca65ab8d38d3/docs/DEPLOYMENT.md).
 
-## Design trade-offs and references
+## Design trade-offs
 
 The shared learner makes the demo directly accessible and also means that visitors affect the same saved XP, hearts, and preferences. SQLite and a single API worker keep operation simple, with serialized writes and no multi-instance write scaling. The leaderboard combines saved activity with seeded rivals. Paid and social screens demonstrate navigation and states using simulated data. Duolingo branding belongs to its owner.
 
-- [Engineering rules](AGENTS.md) for repository conventions.
+## Project policies and releases
+
+- [MIT License](LICENSE)
+- [Security policy and vulnerability reporting](SECURITY.md)
+- [Changelog](CHANGELOG.md)
