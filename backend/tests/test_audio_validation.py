@@ -71,6 +71,16 @@ def recordings(tmp_path_factory):
             "limit.webm", SPEECH_MAX_RECORDING_SECONDS, "-c:a", "libopus", "-live", "1"
         ).read_bytes(),
         "long_webm": generate("long.webm", 11, "-c:a", "libopus", "-live", "1").read_bytes(),
+        "gapped_webm": generate(
+            "gapped.webm",
+            12,
+            "-af",
+            "atrim=duration=0.4,asetpts='PTS+if(gte(T,0.2),11/TB,0)'",
+            "-c:a",
+            "libopus",
+            "-live",
+            "1",
+        ).read_bytes(),
     }
 
 
@@ -84,6 +94,18 @@ def test_probe_measures_real_audio_without_metadata(recordings, monkeypatch, ext
 def test_streaming_webm_at_the_duration_limit_is_allowed(recordings):
     seconds = audio_validation.get_audio_duration_seconds(recordings["limit_webm"], "audio/webm")
     assert seconds == pytest.approx(SPEECH_MAX_RECORDING_SECONDS)
+
+
+def test_truncated_streaming_webm_is_rejected(recordings):
+    with pytest.raises(SpeechValidationError) as error:
+        audio_validation.get_audio_duration_seconds(recordings["webm"][:-20], "audio/webm")
+    assert error.value.code == "SPEECH_INVALID_AUDIO"
+
+
+def test_streaming_webm_timestamp_gap_counts_toward_duration_limit(recordings):
+    with pytest.raises(SpeechValidationError) as error:
+        audio_validation.get_audio_duration_seconds(recordings["gapped_webm"], "audio/webm")
+    assert error.value.code == "SPEECH_AUDIO_TOO_LONG"
 
 
 def test_hachoir_missing_duration_returns_none(monkeypatch):

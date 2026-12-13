@@ -98,6 +98,10 @@ def _invalid_duration() -> SpeechValidationError:
 
 
 def _probe_duration(audio_bytes: bytes, demuxer: str) -> float:
+    # WebM already supplies packet boundaries and timestamps. FFmpeg 8's
+    # optional Opus parser can log an error even when every packet decodes.
+    # Keep full decoding and reject any demuxer or decoder errors on stderr.
+    input_options = ["-fflags", "+noparse+nofillin"] if demuxer == "matroska" else []
     try:
         # A local, seekable input also supports MP4 files whose metadata comes last.
         with TemporaryDirectory(prefix="duolingo-audio-") as directory:
@@ -116,6 +120,7 @@ def _probe_duration(audio_bytes: bytes, demuxer: str) -> float:
                     "1",
                     "-f",
                     demuxer,
+                    *input_options,
                     "-i",
                     str(recording),
                     "-select_streams",
